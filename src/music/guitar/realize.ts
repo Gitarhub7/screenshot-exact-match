@@ -1,0 +1,370 @@
+/**
+ * Turns abstract musical events into guitar notes (string + fret + pitch).
+ * The resulting PlayedNote list is the one source for tab, fretboard and audio,
+ * so they can never disagree. Nothing is ever placed above the maximum fret.
+ */
+import {
+  type ChordQuality,
+  type IntervalName,
+  type Key,
+  type Mode,
+  type Note,
+  SCALES,
+  functionOverChord,
+  interval,
+  intervalFromSemitones,
+  mod,
+  notePc,
+  transpose,
+} from "../core/theory";
+import {
+  type AbstractEvent,
+  type Articulation,
+  type Meter,
+  type PlanOptions,
+  type ProgressionContent,
+  type ResolvedChord,
+  type Segment,
+  type Variant,
+  METERS,
+  buildPlan,
+  resolveChord,
+} from "../core/progression";
+import type { LickContent } from "../core/content";
+import { OPEN_STRING_MIDI, STRING_COUNT, pcAt, pitchAt, positionWindow } from "./fretboard";
+import { type Voicing, voicingFor } from "./voicings";
+
+export interface GuitarSetup {
+  maxFret: number;
+  position: number;
+}
+
+export interface PlayedNote {
+  eventId: number;
+  start: number;
+  duration: number;
+  string: number;
+  fret: number;
+  midi: number;
+  note: Note;
+  /** Function of the note over the current chord (1, b3, 3, 5, b7, 7, ...). */
+  func: IntervalName;
+  role: "chord" | "bass" | "melody";
+  segment: number;
+  articulation?: Articulation;
+  bendSemitones?: number;
+  isTarget: boolean;
+}
+
+export interface RealizedSegment extends Segment {
+  resolved: ResolvedChord;
+  voicing: Voicing;
+}
+
+export interface RealizedPiece {
+  key: Key;
+  meter: Meter;
+  beatsPerBar: number;
+  totalBeats: number;
+  maxFret: number;
+  position: number;
+  segments: RealizedSegment[];
+  notes: PlayedNote[];
+  rests: { start: number; duration: number }[];
+}
+
+/** Correct spelling of a pitch class in a key (and over a chord, if given). */
+export function spellPc(pc: number, key: Key, chord?: ResolvedChord): Note {
+  const wanted = mod(pc, 12);
+  const fromChord = chord?.notes.find((note) => notePc(note) === wanted);
+  if (fromChord) return fromChord;
+  const scale = SCALES[key.mode === "major" ? "major" : "naturalMinor"].formula;
+  for (const name of scale) {
+    const note = transpose(key.tonic, name);
+    if (notePc(note) === wanted) return note;
+  }
+  return transpose(key.tonic, intervalFromSemitones(wanted - notePc(key.tonic)));
+}
+
+interface Placement {
+  string: number;
+  fret: number;
+  midi: number;
+}
+
+function placeInWindow(midi: number, low: number, high: number): Placement | null {
+  let best: Placement | null = null;
+  for (let string = 0; string < STRING_COUNT; string++) {
+    const fret = midi - (OPEN_STRING_MIDI[string] ?? 0);
+    if (fret < low || fret > high) continue;
+    if (!best || fret < best.fret) best = { string, fret, midi };
+  }
+  return best;
+}
+
+/**
+ * Places a melody (semitones above a tonic) inside a hand position.
+ * Picks the octave that fits the position; widens the window if needed,
+ * but never goes above maxFret.
+ */
+export function fretMelody(
+  semitones: number[],
+  tonicPc: number,
+  setup: GuitarSetup,
+): Placement[] {
+  if (semitones.length === 0) return [];
+  const [low, high] = positionWindow(setup.position, setup.maxFret);
+  for (let widen = 0; widen <= setup.maxFret; widen++) {
+    const lo = Math.max(0, low - widen);
+    const hi = Math.min(setup.maxFret, high + widen);
+    const center = pitchAt(3, (lo + hi) / 2);
+    let best: Placement[] | null = null;
+    let bestDistance = Infinity;
+    for (let tonic = 24 + mod(tonicPc, 12); tonic <= 96; tonic += 12) {
+      const placed: Placement[] = [];
+      for (const value of semitones) {
+        const placement = placeInWindow(tonic + value, lo, hi);
+        if (!placement) break;
+        placed.push(placement);
+      }
+      if (placed.length !== semitones.length) continue;
+      const average = placed.reduce((sum, p) => sum + p.midi, 0) / placed.length;
+      const distance = Math.abs(average - center);
+      if (distance < bestDistance) {
+        best = placed;
+        bestDistance = distance;
+      }
+    }
+    if (best) return best;
+  }
+  throw new Error("Melody cannot be placed on the fretboard");
+}
+
+function lowestNote(voicing: Voicing): Placement {
+  for (let string = 0; string < STRING_COUNT; string++) {
+    const fret = voicing.frets[string];
+    if (fret !== null && fret !== undefined) return { string, fret, midi: pitchAt(string, fret) };
+  }
+  return { string: 0, fret: 0, midi: pitchAt(0, 0) };
+}
+
+/** Bass passing tone on the low strings, close to the hand and to the next bass note. */
+function placeBass(pc: number, current: Voicing, next: Voicing, maxFret: number): Placement {
+  const target = lowestNote(next).midi;
+  const anchor = current.hasOpen ? 0 : current.lowFret;
+  let best: Placement | null = null;
+  let bestCost = Infinity;
+  for (let string = 0; string <= 3; string++) {
+    for (let fret = 0; fret <= maxFret; fret++) {
+      if (pcAt(string, fret) !== mod(pc, 12)) continue;
+      const midi = pitchAt(string, fret);
+      const reach = fret === 0 ? 0 : Math.max(0, anchor - 1 - fret, fret - (anchor + 4));
+      const value = Math.abs(midi - target) + 4 * reach;
+      if (value < bestCost) {
+        best = { string, fret, midi };
+        bestCost = value;
+      }
+    }
+  }
+  return best ?? lowestNote(current);
+}
+
+/** Hammer-ons, pull-offs and slides only work along one string. */
+function cleanArticulation(
+  articulation: Articulation | undefined,
+  previous: Placement | undefined,
+  current: Placement,
+): Articulation | undefined {
+  if (!articulation || articulation === "bend" || articulation === "vibrato") return articulation;
+  if (!previous || previous.string !== current.string || previous.fret === current.fret) {
+    return undefined;
+  }
+  if (articulation === "hammer" && current.fret < previous.fret) return "pull";
+  if (articulation === "pull" && current.fret > previous.fret) return "hammer";
+  return articulation;
+}
+
+function realizeEvents(
+  events: AbstractEvent[],
+  segments: RealizedSegment[],
+  key: Key,
+  setup: GuitarSetup,
+): { notes: PlayedNote[]; rests: { start: number; duration: number }[] } {
+  const notes: PlayedNote[] = [];
+  const rests: { start: number; duration: number }[] = [];
+  const tonicPc = notePc(key.tonic);
+
+  // Melody runs are fretted together so they stay in one hand position.
+  const melodyPlacement = new Map<number, { placement: Placement; articulation?: Articulation }>();
+  let run: AbstractEvent[] = [];
+  const flush = () => {
+    if (run.length === 0) return;
+    const values = run.map((e) => interval(e.degree ?? "1").semitones + 12 * (e.octave ?? 0));
+    const placed = fretMelody(values, tonicPc, setup);
+    run.forEach((event, i) => {
+      const placement = placed[i];
+      if (!placement) return;
+      const articulation = cleanArticulation(event.articulation, placed[i - 1], placement);
+      melodyPlacement.set(event.id, articulation ? { placement, articulation } : { placement });
+    });
+    run = [];
+  };
+  for (const event of events) {
+    if (event.kind === "note" && event.role !== "bass") run.push(event);
+    else if (event.kind === "rest") continue;
+    else flush();
+  }
+  flush();
+
+  for (const event of events) {
+    const segment = segments[event.segment];
+    if (!segment) continue;
+    if (event.kind === "rest") {
+      rests.push({ start: event.start, duration: event.duration });
+      continue;
+    }
+    if (event.kind === "chord") {
+      segment.voicing.frets.forEach((fret, string) => {
+        if (fret === null) return;
+        const midi = pitchAt(string, fret);
+        notes.push({
+          eventId: event.id,
+          start: event.start,
+          duration: event.duration,
+          string,
+          fret,
+          midi,
+          note: spellPc(midi, key, segment.resolved),
+          func: functionOverChord(segment.resolved.root, segment.resolved.quality, midi),
+          role: "chord",
+          segment: segment.index,
+          isTarget: false,
+        });
+      });
+      continue;
+    }
+    let placement: Placement;
+    let articulation = event.articulation;
+    if (event.role === "bass") {
+      const next = segments[mod(segment.index + 1, segments.length)] ?? segment;
+      const pc = tonicPc + interval(event.degree ?? "1").semitones;
+      placement = placeBass(pc, segment.voicing, next.voicing, setup.maxFret);
+    } else {
+      const placed = melodyPlacement.get(event.id);
+      if (!placed) continue;
+      placement = placed.placement;
+      articulation = placed.articulation;
+    }
+    const played: PlayedNote = {
+      eventId: event.id,
+      start: event.start,
+      duration: event.duration,
+      string: placement.string,
+      fret: placement.fret,
+      midi: placement.midi,
+      note: transposeDegree(key, event.degree ?? "1"),
+      func: functionOverChord(segment.resolved.root, segment.resolved.quality, placement.midi),
+      role: event.role === "bass" ? "bass" : "melody",
+      segment: segment.index,
+      isTarget: event.target === true,
+    };
+    if (articulation) played.articulation = articulation;
+    if (articulation === "bend") played.bendSemitones = event.bendSemitones ?? 2;
+    notes.push(played);
+  }
+  notes.sort((a, b) => a.start - b.start || a.string - b.string);
+  return { notes, rests };
+}
+
+const transposeDegree = (key: Key, degree: IntervalName): Note => transpose(key.tonic, degree);
+
+export interface RealizeOptions extends PlanOptions, GuitarSetup {}
+
+/** Realizes a degree-based progression in a key for a guitar. */
+export function realizeProgression(
+  content: ProgressionContent,
+  key: Key,
+  options: RealizeOptions,
+): RealizedPiece {
+  const plan = buildPlan(content, options);
+  const style = options.variant === "profi" ? "compact" : "full";
+  const segments: RealizedSegment[] = [];
+  let previous: Voicing | null = null;
+  for (const segment of plan.segments) {
+    const wanted = resolveChord(key, segment.chord);
+    const { voicing, quality } = voicingFor(wanted.root, wanted.quality, {
+      maxFret: options.maxFret,
+      position: options.position,
+      style,
+      previous,
+    });
+    // If only a simpler chord is playable here, show and play that one.
+    const chord = { root: segment.chord.root, quality };
+    segments.push({ ...segment, chord, resolved: resolveChord(key, chord), voicing });
+    previous = voicing;
+  }
+  const { notes, rests } = realizeEvents(plan.events, segments, key, options);
+  return {
+    key,
+    meter: options.meter,
+    beatsPerBar: METERS[options.meter].beatsPerBar,
+    totalBeats: plan.totalBeats,
+    maxFret: options.maxFret,
+    position: options.position,
+    segments,
+    notes,
+    rests,
+  };
+}
+
+const tonicQuality = (mode: Mode): ChordQuality => (mode === "minor" ? "m" : "maj");
+
+/** Realizes a lick template (degrees + rhythm + articulation) in a key. */
+export function realizeLick(lick: LickContent, key: Key, setup: GuitarSetup): RealizedPiece {
+  const chord = { root: "1" as const, quality: tonicQuality(lick.mode) };
+  const resolved = resolveChord(key, chord);
+  const { voicing } = voicingFor(resolved.root, resolved.quality, {
+    maxFret: setup.maxFret,
+    position: setup.position,
+    style: "full",
+  });
+  const segments: RealizedSegment[] = [
+    { index: 0, chordIndex: 0, chord, start: 0, duration: lick.beats, resolved, voicing },
+  ];
+  const events: AbstractEvent[] = lick.events.map((source, id) => {
+    const event: AbstractEvent = {
+      id,
+      kind: source.degree ? "note" : "rest",
+      start: source.start,
+      duration: source.duration,
+      segment: 0,
+    };
+    if (source.degree) {
+      event.degree = source.degree;
+      event.octave = source.octave ?? 0;
+      event.role = "melody";
+    }
+    if (source.articulation) event.articulation = source.articulation;
+    if (source.bendSemitones !== undefined) event.bendSemitones = source.bendSemitones;
+    if (source.target) event.target = true;
+    return event;
+  });
+  const { notes, rests } = realizeEvents(events, segments, key, setup);
+  return {
+    key,
+    meter: "4/4",
+    beatsPerBar: 4,
+    totalBeats: Math.ceil(lick.beats / 4) * 4,
+    maxFret: setup.maxFret,
+    position: setup.position,
+    segments,
+    notes,
+    rests,
+  };
+}
+
+export const DEFAULT_POSITION: Record<Variant, { western: number; electric: number }> = {
+  basis: { western: 0, electric: 0 },
+  aufgepeppt: { western: 0, electric: 0 },
+  profi: { western: 5, electric: 7 },
+};
