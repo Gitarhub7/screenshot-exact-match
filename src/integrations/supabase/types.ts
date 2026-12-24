@@ -14,7 +14,235 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      practice_sessions: {
+        Row: {
+          created_at: string
+          duration_seconds: number
+          guitar_type: string
+          id: string
+          key: string
+          repertoire_item_id: string | null
+          template_id: string | null
+          tempo_bpm: number
+          title: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_seconds: number
+          guitar_type: string
+          id?: string
+          key: string
+          repertoire_item_id?: string | null
+          template_id?: string | null
+          tempo_bpm: number
+          title?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          duration_seconds?: number
+          guitar_type?: string
+          id?: string
+          key?: string
+          repertoire_item_id?: string | null
+          template_id?: string | null
+          tempo_bpm?: number
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_sessions_repertoire_item_id_fkey"
+            columns: ["repertoire_item_id"]
+            isOneToOne: false
+            referencedRelation: "repertoire_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_sessions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          favorite_keys: string[]
+          guitar_type: string
+          id: string
+          learning_goals: string[]
+          max_fret: number
+          note_naming: string
+          onboarded_at: string | null
+          skill_level: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          favorite_keys?: string[]
+          guitar_type?: string
+          id: string
+          learning_goals?: string[]
+          max_fret?: number
+          note_naming?: string
+          onboarded_at?: string | null
+          skill_level?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          favorite_keys?: string[]
+          guitar_type?: string
+          id?: string
+          learning_goals?: string[]
+          max_fret?: number
+          note_naming?: string
+          onboarded_at?: string | null
+          skill_level?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      repertoire_items: {
+        Row: {
+          content: NonNullable<Json>
+          created_at: string
+          guitar_type: string
+          id: string
+          key: string
+          notes: string | null
+          parameters: NonNullable<Json>
+          position: number
+          title: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: NonNullable<Json>
+          created_at?: string
+          guitar_type: string
+          id?: string
+          key: string
+          notes?: string | null
+          parameters?: NonNullable<Json>
+          position?: number
+          title: string
+          type: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          created_at?: string
+          guitar_type?: string
+          id?: string
+          key?: string
+          notes?: string | null
+          parameters?: NonNullable<Json>
+          position?: number
+          title?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repertoire_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      skill_stats: {
+        Row: {
+          dimension: string
+          dimension_value: string
+          id: string
+          score: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dimension: string
+          dimension_value: string
+          id?: string
+          score?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          dimension?: string
+          dimension_value?: string
+          id?: string
+          score?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "skill_stats_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      templates: {
+        Row: {
+          content: NonNullable<Json>
+          created_at: string
+          description: string
+          difficulty: number
+          id: string
+          is_public: boolean
+          title: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: NonNullable<Json>
+          created_at?: string
+          description?: string
+          difficulty?: number
+          id?: string
+          is_public?: boolean
+          title: string
+          type: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          created_at?: string
+          description?: string
+          difficulty?: number
+          id?: string
+          is_public?: boolean
+          title?: string
+          type?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

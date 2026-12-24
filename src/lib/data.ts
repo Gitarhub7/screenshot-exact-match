@@ -1,0 +1,132 @@
+/** Browser-side data access. Row Level Security limits every query to the signed-in user. */
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json, Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+
+export type Profile = Tables<"profiles">;
+export type Template = Tables<"templates">;
+export type RepertoireItem = Tables<"repertoire_items">;
+export type PracticeSession = Tables<"practice_sessions">;
+
+async function currentUserId(): Promise<string> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) throw new Error("Nicht angemeldet");
+  return data.user.id;
+}
+
+export const profileQuery = queryOptions({
+  queryKey: ["profile"],
+  queryFn: async (): Promise<Profile> => {
+    const id = await currentUserId();
+    const existing = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
+    if (existing.error) throw existing.error;
+    if (existing.data) return existing.data;
+    const created = await supabase.from("profiles").insert({ id }).select("*").single();
+    if (created.error) throw created.error;
+    return created.data;
+  },
+  staleTime: 60_000,
+});
+
+export async function updateProfile(patch: TablesUpdate<"profiles">): Promise<Profile> {
+  const id = await currentUserId();
+  const { data, error } = await supabase.from("profiles").update(patch).eq("id", id).select("*").single();
+  if (error) throw error;
+  return data;
+}
+
+export const templatesQuery = queryOptions({
+  queryKey: ["templates"],
+  queryFn: async (): Promise<Template[]> => {
+    const { data, error } = await supabase
+      .from("templates")
+      .select("*")
+      .order("type")
+      .order("difficulty")
+      .order("id");
+    if (error) throw error;
+    return data;
+  },
+  staleTime: 10 * 60_000,
+});
+
+export const repertoireQuery = queryOptions({
+  queryKey: ["repertoire"],
+  queryFn: async (): Promise<RepertoireItem[]> => {
+    const { data, error } = await supabase
+      .from("repertoire_items")
+      .select("*")
+      .order("updated_at", { ascending: false });
+    if (error) throw error;
+    return data;
+  },
+});
+
+export async function saveRepertoireItem(
+  item: Omit<TablesInsert<"repertoire_items">, "user_id">,
+): Promise<RepertoireItem> {
+  const { data, error } = await supabase.from("repertoire_items").insert(item).select("*").single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateRepertoireItem(
+  id: string,
+  patch: TablesUpdate<"repertoire_items">,
+): Promise<RepertoireItem> {
+  const { data, error } = await supabase
+    .from("repertoire_items")
+    .update(patch)
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteRepertoireItem(id: string): Promise<void> {
+  const { error } = await supabase.from("repertoire_items").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export const sessionsQuery = queryOptions({
+  queryKey: ["sessions"],
+  queryFn: async (): Promise<PracticeSession[]> => {
+    const { data, error } = await supabase
+      .from("practice_sessions")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    return data;
+  },
+});
+
+export async function logPracticeSession(
+  session: Omit<TablesInsert<"practice_sessions">, "user_id">,
+): Promise<void> {
+  const userId = await currentUserId();
+  const { error } = await supabase.from("practice_sessions").insert(session);
+  if (error) throw error;
+  // Simple progress counter per key; failures here must not lose the session.
+  const existing = await supabase
+    .from("skill_stats")
+    .select("id, score")
+    .eq("user_id", userId)
+    .eq("dimension", "key")
+    .eq("dimension_value", session.key)
+    .maybeSingle();
+  if (existing.data) {
+    await supabase.from("skill_stats").update({ score: existing.data.score + 1 }).eq("id", existing.data.id);
+  } else if (!existing.error) {
+    await supabase.from("skill_stats").insert({ dimension: "key", dimension_value: session.key, score: 1 });
+  }
+}
+
+export const asJson = (value: unknown): Json => value as Json;
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error && "message" in error) return String(error.message);
+  return "Unbekannter Fehler";
+}
