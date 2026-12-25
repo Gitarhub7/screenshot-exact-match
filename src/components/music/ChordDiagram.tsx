@@ -1,0 +1,84 @@
+import { type ChordQuality, type Note, functionOverChord } from "@/music/core/theory";
+import { pitchAt } from "@/music/guitar/fretboard";
+import type { Voicing } from "@/music/guitar/voicings";
+
+interface Props {
+  voicing: Voicing;
+  root: Note;
+  quality: ChordQuality;
+  name: string;
+  caption?: string;
+  active?: boolean;
+  onClick?: () => void;
+}
+
+/** Chord box, low E on the left. Dots carry the interval of each note. */
+export function ChordDiagram({ voicing, root, quality, name, caption, active, onClick }: Props) {
+  const base = voicing.highFret <= 4 ? 1 : voicing.lowFret;
+  const rows = 4;
+  const gapX = 18;
+  const gapY = 24;
+  const left = 26;
+  const top = 30;
+  const width = left + 5 * gapX + 18;
+  const height = top + rows * gapY + 12;
+  const x = (string: number) => left + string * gapX;
+  const y = (fret: number) => top + (fret - base + 0.5) * gapY;
+  const Tag = onClick ? "button" : "div";
+
+  return (
+    <Tag
+      {...(onClick ? { type: "button" as const, onClick, "aria-pressed": active === true } : {})}
+      data-testid="chord-diagram"
+      data-frets={voicing.frets.map((fret) => (fret === null ? "x" : fret)).join("-")}
+      className={`flex shrink-0 flex-col items-center rounded-lg border px-2 pb-2 pt-3 text-left transition-colors ${
+        active ? "border-primary bg-accent" : "border-border bg-card"
+      } ${onClick ? "hover:border-primary/60" : ""}`}
+    >
+      <span className="font-display text-lg font-semibold leading-none">{name}</span>
+      {caption && <span className="mt-1 text-[11px] text-muted-foreground">{caption}</span>}
+      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={`Griffbild ${name}`}>
+        {base === 1 ? (
+          <rect x={left - 1} y={top - 3} width={5 * gapX + 2} height={4} className="fill-tone" />
+        ) : (
+          <text x={left - 8} y={y(base) + 4} textAnchor="end" className="fill-muted-foreground font-mono text-[10px]">
+            {base}
+          </text>
+        )}
+        {Array.from({ length: rows + 1 }, (_, i) => (
+          <line key={i} x1={left} x2={left + 5 * gapX} y1={top + i * gapY} y2={top + i * gapY} className="stroke-fret-wire" strokeWidth={1} />
+        ))}
+        {Array.from({ length: 6 }, (_, string) => (
+          <line key={string} x1={x(string)} x2={x(string)} y1={top} y2={top + rows * gapY} className="stroke-guitar-string" strokeWidth={1} />
+        ))}
+        {voicing.barre && (
+          <rect x={x(voicing.barre.from) - 8} y={y(voicing.barre.fret) - 8} width={x(voicing.barre.to) - x(voicing.barre.from) + 16} height={16} rx={8} className="fill-scale-note" />
+        )}
+        {voicing.frets.map((fret, string) => {
+          if (fret === null) {
+            return (
+              <text key={string} x={x(string)} y={top - 9} textAnchor="middle" className="fill-muted-foreground text-[11px]">×</text>
+            );
+          }
+          const func = functionOverChord(root, quality, pitchAt(string, fret));
+          const isRoot = func === "1";
+          if (fret === 0) {
+            return (
+              <text key={string} x={x(string)} y={top - 9} textAnchor="middle" className={`text-[10px] font-semibold ${isRoot ? "fill-primary" : "fill-foreground"}`}>
+                {func}
+              </text>
+            );
+          }
+          return (
+            <g key={string}>
+              <circle cx={x(string)} cy={y(fret)} r={8.5} className={isRoot ? "fill-primary" : "fill-tone"} />
+              <text x={x(string)} y={y(fret) + 3.5} textAnchor="middle" className={`text-[9px] font-bold ${isRoot ? "fill-primary-foreground" : "fill-tone-foreground"}`}>
+                {func}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </Tag>
+  );
+}

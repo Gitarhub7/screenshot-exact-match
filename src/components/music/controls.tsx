@@ -1,0 +1,156 @@
+import { type Key, type Mode, type Naming, allKeys, formatKey, formatNote, keyId } from "@/music/core/theory";
+import { GUITAR_TYPES, GUITAR_TYPE_IDS, type GuitarType, positionLabel } from "@/music/guitar/fretboard";
+import { cn } from "@/lib/utils";
+
+/** Large, thumb-friendly segmented control. */
+export function Segmented<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  options: { value: T; label: string; hint?: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className={cn("flex flex-wrap gap-1.5", className)}>
+      {options.map((option) => (
+        <button
+          key={String(option.value)}
+          type="button"
+          aria-pressed={option.value === value}
+          title={option.hint}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            "min-h-11 min-w-11 rounded-lg border px-3 text-sm font-medium transition-colors",
+            option.value === value
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-secondary text-secondary-foreground hover:border-primary/60",
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function GuitarTypeSwitch({ value, onChange }: { value: GuitarType; onChange: (value: GuitarType) => void }) {
+  return (
+    <Segmented
+      label="Gitarrentyp"
+      value={value}
+      onChange={onChange}
+      options={GUITAR_TYPE_IDS.map((id) => ({ value: id, label: GUITAR_TYPES[id].label, hint: GUITAR_TYPES[id].hint }))}
+    />
+  );
+}
+
+export function KeyPicker({
+  value,
+  onChange,
+  naming,
+  mode,
+  label = "Tonart",
+}: {
+  value: Key;
+  onChange: (key: Key) => void;
+  naming: Naming;
+  mode: Mode;
+  label?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+      {allKeys(mode).map((key) => {
+        const active = keyId(key) === keyId(value);
+        return (
+          <button
+            key={keyId(key)}
+            type="button"
+            aria-pressed={active}
+            aria-label={formatKey(key, naming)}
+            onClick={() => onChange(key)}
+            className={cn(
+              "min-h-11 rounded-lg border text-sm font-semibold transition-colors",
+              active
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-secondary text-secondary-foreground hover:border-primary/60",
+            )}
+          >
+            {formatNote(key.tonic, naming)}
+            {mode === "minor" ? "m" : ""}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Every exercise shows its constraints, so the limits are always clear. */
+export function ConstraintBar({
+  keyLabel,
+  guitarType,
+  position,
+  tempo,
+  maxFret,
+}: {
+  keyLabel: string;
+  guitarType: GuitarType;
+  position: number | null;
+  tempo?: number;
+  maxFret: number;
+}) {
+  const items = [
+    ["Tonart", keyLabel],
+    ["Gitarre", GUITAR_TYPES[guitarType].label],
+    ["Lage", position === null ? "ganzes Griffbrett" : positionLabel(position)],
+    ...(tempo ? [["Tempo", `${tempo} BPM`]] : []),
+    ["Höchster Bund", String(maxFret)],
+  ];
+  return (
+    <dl data-testid="constraints" className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
+      {items.map(([name, value]) => (
+        <div key={name} className="flex items-baseline gap-1.5">
+          <dt className="text-xs text-muted-foreground">{name}</dt>
+          <dd className="font-semibold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function PageHeader({ title, lead, children }: { title: string; lead?: string; children?: React.ReactNode }) {
+  return (
+    <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
+        {lead && <p className="mt-2 max-w-2xl text-muted-foreground">{lead}</p>}
+      </div>
+      {children && <div className="shrink-0">{children}</div>}
+    </header>
+  );
+}
+
+export function Panel({ title, hint, children, className }: { title?: string; hint?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={cn("rounded-xl border border-border bg-card p-4 shadow-soft sm:p-5", className)}>
+      {title && <h2 className="text-lg font-semibold">{title}</h2>}
+      {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
+      <div className={title || hint ? "mt-4" : undefined}>{children}</div>
+    </section>
+  );
+}
+
+export function StateMessage({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
+      <p className="font-display text-xl font-semibold">{title}</p>
+      {text && <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{text}</p>}
+      {children && <div className="mt-5 flex justify-center">{children}</div>}
+    </div>
+  );
+}
