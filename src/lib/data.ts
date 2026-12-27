@@ -130,3 +130,23 @@ export function errorMessage(error: unknown): string {
   if (typeof error === "object" && error && "message" in error) return String(error.message);
   return "Unbekannter Fehler";
 }
+
+/** Counts a completed exercise in the user's progress stats. */
+export async function bumpSkillStat(
+  dimension: "key" | "position" | "technique" | "target_note",
+  value: string,
+): Promise<void> {
+  const userId = await currentUserId();
+  const existing = await supabase
+    .from("skill_stats")
+    .select("id, score")
+    .eq("user_id", userId)
+    .eq("dimension", dimension)
+    .eq("dimension_value", value)
+    .maybeSingle();
+  if (existing.error) throw existing.error;
+  const result = existing.data
+    ? await supabase.from("skill_stats").update({ score: existing.data.score + 1 }).eq("id", existing.data.id)
+    : await supabase.from("skill_stats").insert({ dimension, dimension_value: value, score: 1 });
+  if (result.error) throw result.error;
+}
