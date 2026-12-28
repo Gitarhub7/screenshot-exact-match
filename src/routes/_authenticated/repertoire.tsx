@@ -136,7 +136,7 @@ function RepertoirePage() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button asChild className="h-11">
-                      <Link to="/akkordfolgen/spielen" search={repertoirePlaySearch(item)}>
+                      <Link to="/" search={repertoirePlaySearch(item)}>
                         Öffnen
                       </Link>
                     </Button>

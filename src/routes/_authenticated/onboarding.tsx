@@ -42,7 +42,7 @@ function Onboarding() {
       }),
     onSuccess: async (updated) => {
       queryClient.setQueryData(profileQuery.queryKey, updated);
-      await navigate({ to: "/dashboard", replace: true });
+      await navigate({ to: "/", replace: true });
     },
     onError: (error) => toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`),
   });

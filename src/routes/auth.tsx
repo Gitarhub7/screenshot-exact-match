@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { APP_NAME } from "@/config/app";
 import { supabase } from "@/integrations/supabase/client";
+import { takeReturnTo } from "@/lib/session";
 
 type AuthMode = "login" | "signup" | "forgot";
 
@@ -54,9 +55,18 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const goAfterAuth = () => {
+    const back = takeReturnTo();
+    if (back) {
+      window.location.assign(back);
+      return;
+    }
+    void navigate({ to: "/", replace: true });
+  };
+
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: "/dashboard", replace: true });
+      if (data.session) goAfterAuth();
     });
   }, [navigate]);
 
@@ -74,7 +84,7 @@ function AuthPage() {
       if (mode === "login") {
         const { error: failure } = await supabase.auth.signInWithPassword({ email, password });
         if (failure) throw failure;
-        await navigate({ to: "/dashboard", replace: true });
+        goAfterAuth();
       } else if (mode === "signup") {
         const { data, error: failure } = await supabase.auth.signUp({
           email,
@@ -82,7 +92,7 @@ function AuthPage() {
           options: { emailRedirectTo: window.location.origin, data: { display_name: name.trim() } },
         });
         if (failure) throw failure;
-        if (data.session) await navigate({ to: "/dashboard", replace: true });
+        if (data.session) goAfterAuth();
         else setNotice("Fast geschafft: Wir haben dir eine E-Mail geschickt. Bestätige den Link darin, dann kannst du dich anmelden.");
       } else {
         const { error: failure } = await supabase.auth.resetPasswordForEmail(email, {

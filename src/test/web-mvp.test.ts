@@ -6,9 +6,28 @@ import { colors, semantic, tokens } from "@/design/tokens";
 import { webTokenCss } from "@/design/web-css";
 import { parseRepertoireParameters, repertoirePlaySearch } from "@/lib/repertoire";
 import type { RepertoireItem } from "@/lib/data";
-import { SEED_PROGRESSIONS } from "@/music/core/seed-templates";
+import { bundledTemplates, DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
+import {
+  isFreeExercise,
+  nextOpenExercise,
+  rankExercises,
+} from "@/lib/exercises";
+import { DEFAULT_FRETBOARD_LAYERS, filterFretMarkers } from "@/lib/fretboard-layers";
+import { progressionOptionLabel } from "@/lib/progressions";
+import { phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
+import { SEED_EXERCISES, SEED_PROGRESSIONS } from "@/music/core/seed-templates";
 import { VARIANTS, clampBpm, MAX_BPM, MIN_BPM } from "@/music/core/progression";
-import { allKeys, formatNote, keyId, mustParseNote, notePc, resolveNaming } from "@/music/core/theory";
+import {
+  allKeys,
+  chordSymbol,
+  formatKey,
+  formatNote,
+  keyId,
+  mustParseNote,
+  notePc,
+  parseKeyId,
+  resolveNaming,
+} from "@/music/core/theory";
 import { GUITAR_TYPES, availablePositions, clampMaxFret } from "@/music/guitar/fretboard";
 import { realizeProgression } from "@/music/guitar/realize";
 import { buildTab, chordFocus, scaleMarkers } from "@/music/guitar/tab";
@@ -234,5 +253,147 @@ describe("repertoire reopen data", () => {
     expect(search.p).toBe(5);
     expect(search.bpm).toBe(84);
     expect(parseRepertoireParameters(item.parameters).bpm).toBe(84);
+  });
+});
+
+describe("guest workspace defaults and practice rules", () => {
+  it("opens guests on the A minor scale progression Am – F – C – G", () => {
+    const templates = bundledTemplates();
+    const progression = progressionTemplates(templates).find(
+      (entry) => entry.template.id === DEFAULT_PROGRESSION_ID,
+    );
+    const key = parseKeyId(DEFAULT_KEY_ID);
+    expect(progression?.content.mode).toBe("minor");
+    expect(key).not.toBeNull();
+    expect(formatKey(key!, "international")).toBe("A-Moll");
+    const piece = realizeProgression(progression!.content, key!, {
+      variant: "basis",
+      meter: "4/4",
+      barsPerChord: 1,
+      maxFret: 15,
+      position: 0,
+    });
+    expect(
+      piece.segments.map((segment) =>
+        chordSymbol(segment.resolved.root, segment.resolved.quality, "international"),
+      ),
+    ).toEqual(["Am", "F", "C", "G"]);
+  });
+
+  it("labels every progression dropdown entry with its mode", () => {
+    expect(progressionOptionLabel(SEED_PROGRESSIONS[0]!.content)).toBe("I – V – vi – IV · Dur");
+    expect(progressionOptionLabel(SEED_PROGRESSIONS[5]!.content)).toBe("i – VI – III – VII · Moll");
+  });
+
+  it("updates realized chords, diagrams and fretboard limits when control-bar values change", () => {
+    const template = SEED_PROGRESSIONS[0]!;
+    const cMajor = realizeProgression(template.content, allKeys("major")[0]!, {
+      variant: "basis",
+      meter: "4/4",
+      barsPerChord: 1,
+      maxFret: 15,
+      position: 0,
+    });
+    const gMajor = realizeProgression(template.content, allKeys("major")[7]!, {
+      variant: "aufgepeppt",
+      meter: "4/4",
+      barsPerChord: 1,
+      maxFret: 12,
+      position: 5,
+    });
+    expect(
+      cMajor.segments.map((segment) =>
+        chordSymbol(segment.resolved.root, segment.resolved.quality, "international"),
+      ),
+    ).toEqual(["C", "G", "Am", "F"]);
+    expect(
+      gMajor.segments.map((segment) =>
+        chordSymbol(segment.resolved.root, segment.resolved.quality, "international"),
+      ),
+    ).not.toEqual(
+      cMajor.segments.map((segment) =>
+        chordSymbol(segment.resolved.root, segment.resolved.quality, "international"),
+      ),
+    );
+    expect(gMajor.segments.some((segment) => segment.resolved.quality !== "maj" && segment.resolved.quality !== "m")).toBe(
+      true,
+    );
+    for (const note of gMajor.notes) expect(note.fret).toBeLessThanOrEqual(12);
+    const focus = chordFocus(gMajor, 0, {
+      labels: "notes",
+      naming: "international",
+      targetRole: "third",
+    });
+    for (const marker of focus.markers) expect(marker.fret).toBeLessThanOrEqual(12);
+  });
+
+  it("keeps fretboard layers independently toggleable and hides played notes by default", () => {
+    const template = SEED_PROGRESSIONS[5]!;
+    const piece = realizeProgression(template.content, parseKeyId("Am")!, {
+      variant: "basis",
+      meter: "4/4",
+      barsPerChord: 1,
+      maxFret: 15,
+      position: 0,
+    });
+    const focus = chordFocus(piece, 0, {
+      labels: "notes",
+      naming: "international",
+      targetRole: "third",
+    });
+    expect(DEFAULT_FRETBOARD_LAYERS.played).toBe(false);
+    const defaults = filterFretMarkers(focus.markers, DEFAULT_FRETBOARD_LAYERS);
+    expect(defaults.some((marker) => marker.played)).toBe(false);
+    expect(defaults.some((marker) => marker.kind === "root" || marker.kind === "tone")).toBe(true);
+    expect(defaults.some((marker) => marker.kind === "scale")).toBe(true);
+    const playedOnly = filterFretMarkers(focus.markers, {
+      scale: false,
+      chord: false,
+      target: false,
+      played: true,
+    });
+    expect(playedOnly.length).toBeGreaterThan(0);
+    expect(playedOnly.every((marker) => marker.played)).toBe(true);
+    const noChord = filterFretMarkers(focus.markers, {
+      ...DEFAULT_FRETBOARD_LAYERS,
+      chord: false,
+    });
+    expect(noChord.some((marker) => marker.kind === "root" || marker.kind === "tone")).toBe(false);
+  });
+
+  it("assigns existing exercises to levels, keeps chronological order and applies the free rule", () => {
+    const templates = bundledTemplates();
+    const ranked = rankExercises(targetExercises(templates), phrasingExercises(templates));
+    expect(ranked.map((entry) => entry.template.title)).toEqual([
+      "Grundton als Anker",
+      "Ein Ton pro Takt",
+      "Lande auf der Terz",
+      "Drei Töne, viel Luft",
+      "Quinte als offene Frage",
+      "Frage und Antwort",
+      "Ein Rhythmus, neue Töne",
+      "Septime als Farbe",
+    ]);
+    expect(ranked.map((entry) => entry.level)).toEqual([1, 1, 2, 3, 4, 5, 6, 7]);
+    expect(ranked.find((entry) => entry.template.title === "Lande auf der Terz")?.level).toBe(2);
+    expect(ranked.find((entry) => entry.template.title === "Drei Töne, viel Luft")?.level).toBe(3);
+    expect(SEED_EXERCISES).toHaveLength(8);
+    expect(ranked.every((entry, index) => index === 0 || entry.level >= ranked[index - 1]!.level)).toBe(
+      true,
+    );
+    const free = ranked.filter((entry) => isFreeExercise(entry, ranked));
+    expect(free.map((entry) => entry.template.title)).toEqual([
+      "Grundton als Anker",
+      "Lande auf der Terz",
+      "Drei Töne, viel Luft",
+      "Quinte als offene Frage",
+    ]);
+    expect(nextOpenExercise(ranked, new Set(), false)?.template.title).toBe("Grundton als Anker");
+    expect(isFreeExercise(ranked.find((entry) => entry.template.title === "Ein Ton pro Takt")!, ranked)).toBe(
+      false,
+    );
+    expect(isFreeExercise(ranked.find((entry) => entry.template.title === "Septime als Farbe")!, ranked)).toBe(
+      false,
+    );
   });
 });

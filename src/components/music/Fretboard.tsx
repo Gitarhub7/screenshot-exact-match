@@ -104,12 +104,22 @@ export function Fretboard({ markers, lowFret, highFret, naming, selected, onSele
   );
 }
 
-export function FretboardLegend({ withTarget = true, withPlayed = true }: { withTarget?: boolean; withPlayed?: boolean }) {
+export function FretboardLegend({
+  withTarget = true,
+  withPlayed = true,
+  withScale = true,
+  withChord = true,
+}: {
+  withTarget?: boolean;
+  withPlayed?: boolean;
+  withScale?: boolean;
+  withChord?: boolean;
+}) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-primary" />Grundton</li>
-      <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-tone" />Akkordton</li>
-      <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-scale-note" />Tonleiterton</li>
+      {withChord && <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-primary" />Grundton</li>}
+      {withChord && <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-tone" />Akkordton</li>}
+      {withScale && <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-scale-note" />Tonleiterton</li>}
       {withPlayed && <li className="flex items-center gap-1.5"><span className="size-3 rounded-full border-2 border-played bg-tone" />gegriffen</li>}
       {withTarget && <li className="flex items-center gap-1.5"><span className="size-3 rounded-full border-2 border-dashed border-primary" />Zielton</li>}
     </ul>

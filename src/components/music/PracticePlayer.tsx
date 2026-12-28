@@ -8,7 +8,7 @@ import { type Meter, MAX_BPM, METER_IDS, MIN_BPM, clampBpm } from "@/music/core/
 import { type Playback, audioSupported, startPlayback } from "@/music/audio/engine";
 import { backingAudioEvents, guitarAudioEvents } from "@/music/audio/schedule";
 import type { RealizedPiece } from "@/music/guitar/realize";
-import { Segmented } from "./controls";
+import { CompactSelect } from "./controls";
 
 export interface PlayerSettings {
   bpm: number;
@@ -130,7 +130,12 @@ export function PracticePlayer({ piece, settings, onSettings, fixedForm, onBeat,
     }
   };
 
-  if (!audioSupported()) {
+  const [canPlay, setCanPlay] = useState(true);
+  useEffect(() => {
+    setCanPlay(audioSupported());
+  }, []);
+
+  if (!canPlay) {
     return (
       <p role="alert" className="rounded-lg border border-destructive/50 px-4 py-3 text-sm">
         Dein Browser unterstützt keine Audio-Wiedergabe. Tabs und Griffbrett funktionieren trotzdem.
@@ -139,107 +144,93 @@ export function PracticePlayer({ piece, settings, onSettings, fixedForm, onBeat,
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
         <Button
           type="button"
           size="lg"
           onClick={toggle}
           disabled={starting}
-          className="h-16 w-16 shrink-0 rounded-full p-0 [&_svg]:size-6"
+          className="h-12 w-12 shrink-0 rounded-full p-0 [&_svg]:size-5"
           aria-label={playing ? "Stopp" : "Loop starten"}
         >
           {playing ? <Square /> : <Play />}
         </Button>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="secondary" size="icon-lg" className="h-11 w-11" aria-label="Tempo verringern" onClick={() => onSettings({ bpm: clampBpm(settings.bpm - 5) })}>
-              <Minus />
-            </Button>
-            <div className="min-w-24 text-center">
-              <span data-testid="bpm" className="font-display text-3xl font-semibold tabular-nums">{settings.bpm}</span>
-              <span className="ml-1 text-xs text-muted-foreground">BPM</span>
-            </div>
-            <Button type="button" variant="secondary" size="icon-lg" className="h-11 w-11" aria-label="Tempo erhöhen" onClick={() => onSettings({ bpm: clampBpm(settings.bpm + 5) })}>
-              <Plus />
-            </Button>
+        <div className="flex items-center gap-1.5">
+          <Button type="button" variant="secondary" size="icon-lg" className="h-11 w-11" aria-label="Tempo verringern" onClick={() => onSettings({ bpm: clampBpm(settings.bpm - 5) })}>
+            <Minus />
+          </Button>
+          <div className="min-w-16 text-center">
+            <span data-testid="bpm" className="font-display text-2xl font-semibold tabular-nums">{settings.bpm}</span>
+            <span className="ml-1 text-xs text-muted-foreground">BPM</span>
           </div>
-          <Slider
-            className="mt-3"
-            aria-label="Tempo"
-            min={MIN_BPM}
-            max={MAX_BPM}
-            step={1}
-            value={[settings.bpm]}
-            onValueChange={(value) => onSettings({ bpm: clampBpm(value[0] ?? settings.bpm) })}
+          <Button type="button" variant="secondary" size="icon-lg" className="h-11 w-11" aria-label="Tempo erhöhen" onClick={() => onSettings({ bpm: clampBpm(settings.bpm + 5) })}>
+            <Plus />
+          </Button>
+        </div>
+        <Slider
+          className="min-w-32 flex-1"
+          aria-label="Tempo"
+          min={MIN_BPM}
+          max={MAX_BPM}
+          step={1}
+          value={[settings.bpm]}
+          onValueChange={(value) => onSettings({ bpm: clampBpm(value[0] ?? settings.bpm) })}
+        />
+        {!fixedForm && (
+          <CompactSelect
+            label="Taktart"
+            value={settings.meter}
+            onChange={(meter) => onSettings({ meter })}
+            options={METER_IDS.map((id) => ({ value: id, label: id }))}
           />
-          <p className="mt-1 text-xs text-muted-foreground">{MIN_BPM}–{MAX_BPM} BPM</p>
+        )}
+        {!fixedForm && (
+          <CompactSelect
+            label="Takte"
+            value={settings.barsPerChord}
+            onChange={(barsPerChord) => onSettings({ barsPerChord })}
+            options={[
+              { value: 1, label: "1 / Akkord" },
+              { value: 2, label: "2 / Akkord" },
+            ]}
+          />
+        )}
+        <CompactSelect
+          label="Einzähler"
+          value={settings.countInBars}
+          onChange={(countInBars) => onSettings({ countInBars })}
+          options={[
+            { value: 0, label: "Aus" },
+            { value: 1, label: "1 Takt" },
+            { value: 2, label: "2 Takte" },
+          ]}
+        />
+        <div className="flex min-h-11 items-center gap-2">
+          <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
+          <Label htmlFor="layer-metronome">Metronom</Label>
+        </div>
+        <div className="flex min-h-11 items-center gap-2">
+          <Switch id="layer-band" checked={band} onCheckedChange={setBand} />
+          <Label htmlFor="layer-band">Band</Label>
+        </div>
+        <div className="flex min-h-11 items-center gap-2">
+          <Switch id="layer-guitar" checked={guitar} onCheckedChange={setGuitar} />
+          <Label htmlFor="layer-guitar">Gitarre</Label>
         </div>
       </div>
 
-      <p aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
+      <p aria-live="polite" className="text-sm text-muted-foreground">
         {starting && "Audio wird gestartet …"}
         {!starting && count !== null && `Einzähler: ${count}`}
-        {!starting && count === null && playing && `Loop läuft · ${formatDuration(elapsed)} geübt`}
+        {!starting && count === null && playing && `Loop läuft · ${formatDuration(elapsed)}`}
         {!starting && !playing && elapsed > 0 && `${formatDuration(elapsed)} geübt`}
-        {!starting && !playing && elapsed === 0 && "Tippe auf Play – der Ton startet erst dann."}
       </p>
       {error && (
         <p role="alert" className="rounded-lg border border-destructive/50 px-4 py-3 text-sm">
           {error} Prüfe, ob der Ton am Gerät an ist, und tippe noch einmal auf Play.
         </p>
       )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        {!fixedForm && (
-          <div>
-            <p className="mb-1.5 text-xs text-muted-foreground">Taktart</p>
-            <Segmented label="Taktart" value={settings.meter} onChange={(meter) => onSettings({ meter })} options={METER_IDS.map((id) => ({ value: id, label: id }))} />
-          </div>
-        )}
-        {!fixedForm && (
-          <div>
-            <p className="mb-1.5 text-xs text-muted-foreground">Loop-Länge</p>
-            <Segmented
-              label="Loop-Länge"
-              value={settings.barsPerChord}
-              onChange={(barsPerChord) => onSettings({ barsPerChord })}
-              options={[
-                { value: 1, label: "1 Takt pro Akkord" },
-                { value: 2, label: "2 Takte pro Akkord" },
-              ]}
-            />
-          </div>
-        )}
-        <div>
-          <p className="mb-1.5 text-xs text-muted-foreground">Einzähler</p>
-          <Segmented
-            label="Einzähler"
-            value={settings.countInBars}
-            onChange={(countInBars) => onSettings({ countInBars })}
-            options={[
-              { value: 0, label: "Aus" },
-              { value: 1, label: "1 Takt" },
-              { value: 2, label: "2 Takte" },
-            ]}
-          />
-        </div>
-        <div className="space-y-2.5">
-          <p className="text-xs text-muted-foreground">Was du hörst</p>
-          {(
-            [
-              ["band", "Begleitband (Bass & Drums)", band, setBand],
-              ["guitar", "Gitarre aus der Tabulatur", guitar, setGuitar],
-              ["metronome", "Metronom", metronome, setMetronome],
-            ] as const
-          ).map(([id, text, checked, set]) => (
-            <div key={id} className="flex min-h-9 items-center gap-3">
-              <Switch id={`layer-${id}`} checked={checked} onCheckedChange={set} />
-              <Label htmlFor={`layer-${id}`}>{text}</Label>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

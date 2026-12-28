@@ -2,6 +2,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import { bundledTemplates } from "@/lib/bundled-templates";
 
 export type Profile = Tables<"profiles">;
 export type Template = Tables<"templates">;
@@ -15,22 +16,42 @@ async function currentUserId(): Promise<string> {
   return data.user.id;
 }
 
+async function loadProfile(id: string): Promise<Profile> {
+  const existing = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
+  if (existing.error) throw existing.error;
+  if (existing.data) return existing.data;
+  const created = await supabase
+    .from("profiles")
+    .insert({ id, note_naming: "international" })
+    .select("*")
+    .single();
+  if (created.error) throw created.error;
+  return created.data;
+}
+
 export const profileQuery = queryOptions({
   queryKey: ["profile"],
-  queryFn: async (): Promise<Profile> => {
-    const id = await currentUserId();
-    const existing = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
-    if (existing.error) throw existing.error;
-    if (existing.data) return existing.data;
-    const created = await supabase
-      .from("profiles")
-      .insert({ id, note_naming: "international" })
-      .select("*")
-      .single();
-    if (created.error) throw created.error;
-    return created.data;
+  queryFn: async (): Promise<Profile> => loadProfile(await currentUserId()),
+  staleTime: 60_000,
+});
+
+export const optionalProfileQuery = queryOptions({
+  queryKey: ["profile", "optional"],
+  queryFn: async (): Promise<Profile | null> => {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return null;
+    return loadProfile(data.user.id);
   },
   staleTime: 60_000,
+});
+
+export const authUserQuery = queryOptions({
+  queryKey: ["auth-user"],
+  queryFn: async () => {
+    const { data } = await supabase.auth.getUser();
+    return data.user;
+  },
+  staleTime: 30_000,
 });
 
 export async function updateProfile(patch: TablesUpdate<"profiles">): Promise<Profile> {
@@ -48,6 +69,8 @@ export async function updateProfile(patch: TablesUpdate<"profiles">): Promise<Pr
 export const templatesQuery = queryOptions({
   queryKey: ["templates"],
   queryFn: async (): Promise<Template[]> => {
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return bundledTemplates();
     const { data, error } = await supabase
       .from("templates")
       .select("*")
@@ -55,7 +78,7 @@ export const templatesQuery = queryOptions({
       .order("difficulty")
       .order("id");
     if (error) throw error;
-    return data;
+    return data.length > 0 ? data : bundledTemplates();
   },
   staleTime: 10 * 60_000,
 });

@@ -48,7 +48,7 @@ function AppLayout() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
-    await navigate({ to: "/auth", replace: true });
+    await navigate({ to: "/", replace: true });
   }
 
   if (onboarding) return <Outlet />;
@@ -57,7 +57,7 @@ function AppLayout() {
     <div className="min-h-screen pb-24 md:pb-0">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-          <Link to="/dashboard" aria-label="Zur Übersicht">
+          <Link to="/" aria-label="Zur Startseite">
             <Logo />
           </Link>
           <nav aria-label="Hauptnavigation" className="hidden flex-1 items-center gap-1 md:flex">

@@ -19,8 +19,8 @@ import { Route as AuthenticatedGriffbrettRouteImport } from './routes/_authentic
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedProfilRouteImport } from './routes/_authenticated/profil'
 import { Route as AuthenticatedRepertoireRouteImport } from './routes/_authenticated/repertoire'
-import { Route as AuthenticatedAkkordfolgenIndexRouteImport } from './routes/_authenticated/akkordfolgen.index'
-import { Route as AuthenticatedAkkordfolgenSpielenRouteImport } from './routes/_authenticated/akkordfolgen.spielen'
+import { Route as AkkordfolgenIndexRouteImport } from './routes/akkordfolgen.index'
+import { Route as AkkordfolgenSpielenRouteImport } from './routes/akkordfolgen.spielen'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -71,18 +71,16 @@ const AuthenticatedRepertoireRoute = AuthenticatedRepertoireRouteImport.update({
   path: '/repertoire',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAkkordfolgenIndexRoute =
-  AuthenticatedAkkordfolgenIndexRouteImport.update({
-    id: '/akkordfolgen/',
-    path: '/akkordfolgen/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedAkkordfolgenSpielenRoute =
-  AuthenticatedAkkordfolgenSpielenRouteImport.update({
-    id: '/akkordfolgen/spielen',
-    path: '/akkordfolgen/spielen',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
+const AkkordfolgenIndexRoute = AkkordfolgenIndexRouteImport.update({
+  id: '/akkordfolgen/',
+  path: '/akkordfolgen/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AkkordfolgenSpielenRoute = AkkordfolgenSpielenRouteImport.update({
+  id: '/akkordfolgen/spielen',
+  path: '/akkordfolgen/spielen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -94,8 +92,8 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profil': typeof AuthenticatedProfilRoute
   '/repertoire': typeof AuthenticatedRepertoireRoute
-  '/akkordfolgen/spielen': typeof AuthenticatedAkkordfolgenSpielenRoute
-  '/akkordfolgen/': typeof AuthenticatedAkkordfolgenIndexRoute
+  '/akkordfolgen/spielen': typeof AkkordfolgenSpielenRoute
+  '/akkordfolgen/': typeof AkkordfolgenIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -107,8 +105,8 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profil': typeof AuthenticatedProfilRoute
   '/repertoire': typeof AuthenticatedRepertoireRoute
-  '/akkordfolgen/spielen': typeof AuthenticatedAkkordfolgenSpielenRoute
-  '/akkordfolgen': typeof AuthenticatedAkkordfolgenIndexRoute
+  '/akkordfolgen/spielen': typeof AkkordfolgenSpielenRoute
+  '/akkordfolgen': typeof AkkordfolgenIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -122,8 +120,8 @@ export interface FileRoutesById {
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/profil': typeof AuthenticatedProfilRoute
   '/_authenticated/repertoire': typeof AuthenticatedRepertoireRoute
-  '/_authenticated/akkordfolgen/spielen': typeof AuthenticatedAkkordfolgenSpielenRoute
-  '/_authenticated/akkordfolgen/': typeof AuthenticatedAkkordfolgenIndexRoute
+  '/akkordfolgen/spielen': typeof AkkordfolgenSpielenRoute
+  '/akkordfolgen/': typeof AkkordfolgenIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -164,8 +162,8 @@ export interface FileRouteTypes {
     | '/_authenticated/onboarding'
     | '/_authenticated/profil'
     | '/_authenticated/repertoire'
-    | '/_authenticated/akkordfolgen/spielen'
-    | '/_authenticated/akkordfolgen/'
+    | '/akkordfolgen/spielen'
+    | '/akkordfolgen/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -173,6 +171,8 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  AkkordfolgenSpielenRoute: typeof AkkordfolgenSpielenRoute
+  AkkordfolgenIndexRoute: typeof AkkordfolgenIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -247,19 +247,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRepertoireRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/akkordfolgen/': {
-      id: '/_authenticated/akkordfolgen/'
+    '/akkordfolgen/': {
+      id: '/akkordfolgen/'
       path: '/akkordfolgen'
       fullPath: '/akkordfolgen/'
-      preLoaderRoute: typeof AuthenticatedAkkordfolgenIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      preLoaderRoute: typeof AkkordfolgenIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/akkordfolgen/spielen': {
-      id: '/_authenticated/akkordfolgen/spielen'
+    '/akkordfolgen/spielen': {
+      id: '/akkordfolgen/spielen'
       path: '/akkordfolgen/spielen'
       fullPath: '/akkordfolgen/spielen'
-      preLoaderRoute: typeof AuthenticatedAkkordfolgenSpielenRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      preLoaderRoute: typeof AkkordfolgenSpielenRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -271,8 +271,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedProfilRoute: typeof AuthenticatedProfilRoute
   AuthenticatedRepertoireRoute: typeof AuthenticatedRepertoireRoute
-  AuthenticatedAkkordfolgenSpielenRoute: typeof AuthenticatedAkkordfolgenSpielenRoute
-  AuthenticatedAkkordfolgenIndexRoute: typeof AuthenticatedAkkordfolgenIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -282,8 +280,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedProfilRoute: AuthenticatedProfilRoute,
   AuthenticatedRepertoireRoute: AuthenticatedRepertoireRoute,
-  AuthenticatedAkkordfolgenSpielenRoute: AuthenticatedAkkordfolgenSpielenRoute,
-  AuthenticatedAkkordfolgenIndexRoute: AuthenticatedAkkordfolgenIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -294,6 +290,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  AkkordfolgenSpielenRoute: AkkordfolgenSpielenRoute,
+  AkkordfolgenIndexRoute: AkkordfolgenIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

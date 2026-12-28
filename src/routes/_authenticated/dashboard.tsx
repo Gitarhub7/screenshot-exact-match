@@ -99,7 +99,7 @@ function Dashboard() {
               )}
               <Button asChild className="mt-4 h-11">
                 <Link
-                  to="/akkordfolgen/spielen"
+                  to="/"
                   search={{
                     t: suggestion.template.id,
                     ...(favorite ? { k: favorite } : {}),
@@ -131,7 +131,7 @@ function Dashboard() {
                   : lastItem.key}
               </p>
               <Button asChild className="mt-4 h-11">
-                <Link to="/akkordfolgen/spielen" search={repertoirePlaySearch(lastItem)}>
+                <Link to="/" search={repertoirePlaySearch(lastItem)}>
                   Eintrag öffnen
                 </Link>
               </Button>

@@ -175,6 +175,40 @@ export function KeyPicker({
   );
 }
 
+export function CompactSelect<T extends string | number>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: { value: T; label: string }[];
+}) {
+  return (
+    <label className="flex min-w-28 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+      {label}
+      <select
+        aria-label={label}
+        className="h-11 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground"
+        value={String(value)}
+        onChange={(event) => {
+          const raw = event.target.value;
+          const match = options.find((option) => String(option.value) === raw);
+          if (match) onChange(match.value);
+        }}
+      >
+        {options.map((option) => (
+          <option key={String(option.value)} value={String(option.value)}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** Every exercise shows its constraints, so the limits are always clear. */
 export function ConstraintBar({
   keyLabel,

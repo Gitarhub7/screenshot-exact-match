@@ -2,7 +2,6 @@ import { parseProgressionContent } from "@/music/core/content";
 import type { ProgressionContent, Variant } from "@/music/core/progression";
 import { METER_IDS, type Meter, clampBpm } from "@/music/core/progression";
 import { parseKeyId } from "@/music/core/theory";
-import { isGuitarType, type GuitarType } from "@/music/guitar/fretboard";
 import { compact, encodeProgression, isVariant } from "@/lib/workspace-params";
 import type { Json } from "@/integrations/supabase/types";
 import type { RepertoireItem } from "@/lib/data";
@@ -34,9 +33,6 @@ export function parseRepertoireContent(item: RepertoireItem): ProgressionContent
 export function repertoirePlaySearch(item: RepertoireItem) {
   const content = parseRepertoireContent(item);
   const parameters = parseRepertoireParameters(item.parameters);
-  const guitar: GuitarType | undefined = isGuitarType(item.guitar_type)
-    ? item.guitar_type
-    : undefined;
   return compact({
     item: item.id,
     n: item.title,
@@ -45,7 +41,6 @@ export function repertoirePlaySearch(item: RepertoireItem) {
     t: parameters.templateId ?? undefined,
     v: parameters.variant,
     p: item.position,
-    g: guitar,
     ov: parameters.overrides ?? undefined,
     bpm: parameters.bpm,
     m: parameters.meter,
