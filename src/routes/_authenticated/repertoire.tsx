@@ -39,7 +39,12 @@ import {
 } from "@/lib/repertoire";
 import { romanNumeral } from "@/music/core/progression";
 import { formatKey, keyFromPc, keyId, notePc, parseKeyId } from "@/music/core/theory";
-import { availablePositions, positionLabel } from "@/music/guitar/fretboard";
+import {
+  GUITAR_TYPES,
+  availablePositions,
+  isGuitarType,
+  positionLabel,
+} from "@/music/guitar/fretboard";
 
 export const Route = createFileRoute("/_authenticated/repertoire")({
   head: () => ({ meta: [{ title: `Repertoire – ${APP_NAME}` }] }),
@@ -55,7 +60,7 @@ export const Route = createFileRoute("/_authenticated/repertoire")({
 
 function RepertoirePage() {
   const { data: items } = useSuspenseQuery(repertoireQuery);
-  const { naming, maxFret } = useGuitar();
+  const { naming, maxFret, profileGuitar } = useGuitar();
   const queryClient = useQueryClient();
   const [renameItem, setRenameItem] = useState<RepertoireItem | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -201,7 +206,11 @@ function RepertoirePage() {
             <TransposeForm
               item={editItem}
               naming={naming}
-              maxFret={maxFret}
+              maxFret={
+                isGuitarType(editItem.guitar_type) && editItem.guitar_type !== profileGuitar
+                  ? GUITAR_TYPES[editItem.guitar_type].defaultMaxFret
+                  : maxFret
+              }
               busy={update.isPending}
               onSave={(patch) => {
                 update.mutate({ id: editItem.id, patch });
@@ -257,13 +266,14 @@ function TransposeForm({
   const [key, setKey] = useState(parsed ?? keyFromPc(0, mode));
   const [position, setPosition] = useState(item.position);
   const positions = availablePositions(maxFret);
+  const selectedPosition = positions.includes(position) ? position : (positions[0] ?? 0);
 
   return (
     <div className="space-y-4">
       <KeyPicker value={key} mode={mode} naming={naming} onChange={setKey} />
       <Segmented
         label="Lage"
-        value={position}
+        value={selectedPosition}
         onChange={setPosition}
         options={positions.map((value) => ({
           value,
@@ -274,7 +284,9 @@ function TransposeForm({
       <Button
         className="h-11"
         disabled={busy}
-        onClick={() => onSave({ key: keyId(keyFromPc(notePc(key.tonic), mode)), position })}
+        onClick={() =>
+          onSave({ key: keyId(keyFromPc(notePc(key.tonic), mode)), position: selectedPosition })
+        }
       >
         Übernehmen
       </Button>

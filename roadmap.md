@@ -13,7 +13,7 @@ Stand: 28. Dezember 2026. Nur nachweislich erledigte oder weiterhin offene Punkt
 ## Erledigt
 
 - Bestandsaufnahme und Ausgangstest: 23 Tests grün, Build grün, Typecheck und Lint mit bestehenden Fehlern.
-- Branch `grok/web-mvp`.
+- Arbeitsbranch `web-mvp` (lokal zusätzlich `grok/web-mvp`).
 - Zentrale Design-Tokens in `src/design/tokens.ts`, Web-Mapping über CSS-Variablen.
 - Zentraler App-Name `Gitarhub` und Navigationslabels.
 - Dashboard / Heute.
@@ -22,14 +22,17 @@ Stand: 28. Dezember 2026. Nur nachweislich erledigte oder weiterhin offene Punkt
 - Repertoire: öffnen, umbenennen, transponieren, Lage wechseln, löschen mit Bestätigung.
 - Profil: Gitarrentyp, Maximalbund, Schreibweise, Ziele, Lieblingstonarten.
 - Übungsseite kann gespeicherte Repertoire-Einträge wieder öffnen.
-- Zusätzliche Tests für Maximalbund, H/B-Schreibweise, Transposition, Varianten, Tab/Griffbrett/Audio und Repertoire-Suche.
+- Zusätzliche Tests für Maximalbund, H/B-Schreibweise, Transposition, Varianten, Tab/Griffbrett/Audio, Repertoire-Suche und Sus4-Zielton.
+- Testkonto `gitarhub7@gmail.com` ist bestätigt; Login funktioniert.
+- Kernfluss im Browser mit echtem Konto: Login → Onboarding → Vorlage und eigene Folge → Basis/Aufgepeppt/Profi → Griffbilder, Tab, Griffbrett → Tonart, Lage, Gitarrentyp → Zielton- und Phrasenübung sichtbar → Loop starten/stoppen → Übung eintragen → Speichern → Logout → erneut öffnen.
+- Nach dem Browserlauf behoben: Sus4-Zielton heißt Quarte statt Terz; kurze Übungen erscheinen in Sekunden; Repertoire-Lage folgt dem Gitarrentyp des Eintrags.
 
 ## Weiterhin offen
 
-- Vollständiger Kernfluss im Browser mit einem echten Konto: Login → Onboarding → Übung → Speichern → Logout → erneut öffnen. Ohne bestätigtes Testkonto nicht manuell durchgespielt.
-- Backing Track und Metronom im Browser mit Ton: Code und Event-Erzeugung sind vorhanden und getestet, die hörbare Wiedergabe ist ungeprüft.
+- Hörbare Wiedergabe von Backing Track und Metronom: der Loop startet im Browser ohne Fehlermeldung, der Ton selbst wurde nicht gehört.
 - Typecheck bleibt wegen der generierten Datei `src/integrations/supabase/client.ts` rot (`noPropertyAccessFromIndexSignature`).
 - Gesamtes Lint bleibt wegen bestehender Prettier-Abweichungen im Altbestand rot.
+- Lovable veröffentlicht `main`. Der Web-MVP liegt auf `web-mvp` und ist noch nicht nach `main` übernommen.
 - Design-Relaunch und neue Headline sind bewusst nicht Teil dieser Phase.
 - Native Expo-App liegt außerhalb dieses Arbeitspakets.
 - Schemaänderungen wurden nicht vorgenommen.

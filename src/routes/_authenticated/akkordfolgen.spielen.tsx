@@ -153,6 +153,14 @@ const ROLE_LABEL: Record<ChordToneRole, string> = {
   seventh: "Septime",
 };
 
+function targetToneCaption(role: ChordToneRole, intervalName: string): string {
+  if (role === "third" && intervalName === "4") return "Quarte";
+  if (role === "third" && intervalName === "2") return "Sekunde";
+  if (role === "third" && intervalName === "b3") return "kleine Terz";
+  if (role === "seventh" && intervalName === "6") return "Sexte";
+  return ROLE_LABEL[role];
+}
+
 function ExerciseCard({
   kind,
   exercises,
@@ -573,7 +581,7 @@ function Workspace() {
             ? `Griffbrett · ${chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}`
             : "Griffbrett"
         }
-        hint={`Zielton für den nächsten Wechsel: ${ROLE_LABEL[targetRole]} (${focus.targetLabel}) = ${focus.targetNote}.`}
+        hint={`Zielton für den nächsten Wechsel: ${targetToneCaption(targetRole, focus.targetLabel)} (${focus.targetLabel}) = ${focus.targetNote}.`}
       >
         <div className="mb-3">
           <Segmented

@@ -83,6 +83,25 @@ describe("library and fretboard stay inside the maximum fret", () => {
     expect(availablePositions(15).includes(14)).toBe(false);
     expect(availablePositions(22).includes(19)).toBe(true);
   });
+
+  it("uses the fourth as target tone when the next chord is a sus4", () => {
+    const template = SEED_PROGRESSIONS[0]!;
+    const piece = realizeProgression(template.content, allKeys("major")[0]!, {
+      variant: "aufgepeppt",
+      meter: "4/4",
+      barsPerChord: 1,
+      maxFret: 15,
+      position: 0,
+    });
+    const next = piece.segments[1];
+    expect(next?.resolved.quality).toBe("sus4");
+    const focus = chordFocus(piece, 0, {
+      labels: "intervals",
+      naming: "german",
+      targetRole: "third",
+    });
+    expect(focus.targetLabel).toBe("4");
+  });
 });
 
 describe("simplified chord quality", () => {

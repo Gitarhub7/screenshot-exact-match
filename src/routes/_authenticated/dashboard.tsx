@@ -158,7 +158,10 @@ function Dashboard() {
                 >
                   <span>{session.title ?? "Übung"}</span>
                   <span className="text-muted-foreground">
-                    {session.tempo_bpm} BPM · {Math.round(session.duration_seconds / 60)} min
+                    {session.tempo_bpm} BPM ·{" "}
+                    {session.duration_seconds < 60
+                      ? `${session.duration_seconds} s`
+                      : `${Math.round(session.duration_seconds / 60)} min`}
                   </span>
                 </li>
               ))}
