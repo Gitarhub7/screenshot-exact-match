@@ -1,6 +1,45 @@
-import { type Key, type Mode, type Naming, allKeys, formatKey, formatNote, keyId } from "@/music/core/theory";
-import { GUITAR_TYPES, GUITAR_TYPE_IDS, type GuitarType, positionLabel } from "@/music/guitar/fretboard";
+import {
+  type Key,
+  type Mode,
+  type Naming,
+  allKeys,
+  formatKey,
+  formatNote,
+  keyId,
+} from "@/music/core/theory";
+import {
+  GUITAR_TYPES,
+  GUITAR_TYPE_IDS,
+  type GuitarType,
+  positionLabel,
+} from "@/music/guitar/fretboard";
 import { cn } from "@/lib/utils";
+
+export function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors",
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-secondary hover:border-primary/60",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
 
 /** Large, thumb-friendly segmented control. */
 export function Segmented<T extends string | number>({
@@ -39,13 +78,23 @@ export function Segmented<T extends string | number>({
   );
 }
 
-export function GuitarTypeSwitch({ value, onChange }: { value: GuitarType; onChange: (value: GuitarType) => void }) {
+export function GuitarTypeSwitch({
+  value,
+  onChange,
+}: {
+  value: GuitarType;
+  onChange: (value: GuitarType) => void;
+}) {
   return (
     <Segmented
       label="Gitarrentyp"
       value={value}
       onChange={onChange}
-      options={GUITAR_TYPE_IDS.map((id) => ({ value: id, label: GUITAR_TYPES[id].label, hint: GUITAR_TYPES[id].hint }))}
+      options={GUITAR_TYPE_IDS.map((id) => ({
+        value: id,
+        label: GUITAR_TYPES[id].label,
+        hint: GUITAR_TYPES[id].hint,
+      }))}
     />
   );
 }
@@ -112,7 +161,10 @@ export function ConstraintBar({
     ["Höchster Bund", String(maxFret)],
   ];
   return (
-    <dl data-testid="constraints" className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
+    <dl
+      data-testid="constraints"
+      className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-border bg-card px-4 py-2.5 text-sm"
+    >
       {items.map(([name, value]) => (
         <div key={name} className="flex items-baseline gap-1.5">
           <dt className="text-xs text-muted-foreground">{name}</dt>
@@ -123,7 +175,15 @@ export function ConstraintBar({
   );
 }
 
-export function PageHeader({ title, lead, children }: { title: string; lead?: string; children?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  lead,
+  children,
+}: {
+  title: string;
+  lead?: string;
+  children?: React.ReactNode;
+}) {
   return (
     <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
@@ -135,9 +195,21 @@ export function PageHeader({ title, lead, children }: { title: string; lead?: st
   );
 }
 
-export function Panel({ title, hint, children, className }: { title?: string; hint?: string; children: React.ReactNode; className?: string }) {
+export function Panel({
+  title,
+  hint,
+  children,
+  className,
+}: {
+  title?: string;
+  hint?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <section className={cn("rounded-xl border border-border bg-card p-4 shadow-soft sm:p-5", className)}>
+    <section
+      className={cn("rounded-xl border border-border bg-card p-4 shadow-soft sm:p-5", className)}
+    >
       {title && <h2 className="text-lg font-semibold">{title}</h2>}
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
       <div className={title || hint ? "mt-4" : undefined}>{children}</div>
@@ -145,7 +217,15 @@ export function Panel({ title, hint, children, className }: { title?: string; hi
   );
 }
 
-export function StateMessage({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) {
+export function StateMessage({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text?: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
       <p className="font-display text-xl font-semibold">{title}</p>

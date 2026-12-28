@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
+import { webTokenCss } from "@/design/web-css";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -116,6 +117,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="de">
       <head>
         <HeadContent />
+        <style dangerouslySetInnerHTML={{ __html: webTokenCss() }} />
       </head>
       <body>
         {children}

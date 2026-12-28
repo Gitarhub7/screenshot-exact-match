@@ -1,0 +1,212 @@
+import { describe, expect, it } from "vitest";
+import { APP_NAME, NAV_ITEMS } from "@/config/app";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { colors, semantic, tokens } from "@/design/tokens";
+import { webTokenCss } from "@/design/web-css";
+import { parseRepertoireParameters, repertoirePlaySearch } from "@/lib/repertoire";
+import type { RepertoireItem } from "@/lib/data";
+import { SEED_PROGRESSIONS } from "@/music/core/seed-templates";
+import { VARIANTS, clampBpm, MAX_BPM, MIN_BPM } from "@/music/core/progression";
+import { allKeys, formatNote, mustParseNote, notePc } from "@/music/core/theory";
+import { GUITAR_TYPES, availablePositions, clampMaxFret } from "@/music/guitar/fretboard";
+import { realizeProgression } from "@/music/guitar/realize";
+import { buildTab, chordFocus, scaleMarkers } from "@/music/guitar/tab";
+import { voicingFor } from "@/music/guitar/voicings";
+import { backingAudioEvents, guitarAudioEvents } from "@/music/audio/schedule";
+import { pitchAt } from "@/music/guitar/fretboard";
+
+describe("shared design and naming", () => {
+  it("keeps the product name and navigation labels in one place", () => {
+    expect(APP_NAME).toBe("Gitarhub");
+    expect(NAV_ITEMS.map((item) => item.to)).toEqual([
+      "/dashboard",
+      "/akkordfolgen",
+      "/bibliothek",
+      "/griffbrett",
+      "/repertoire",
+      "/profil",
+    ]);
+  });
+
+  it("exposes semantic music colors and maps them to CSS variables", () => {
+    expect(semantic.root).toBe(colors.primary);
+    expect(tokens.semantic.target).toBe(colors.target);
+    const css = webTokenCss();
+    expect(css).toContain(`--primary: ${colors.primary}`);
+    expect(css).toContain(`--success: ${colors.success}`);
+    expect(css).toContain(`--warning: ${colors.warning}`);
+    expect(css).toContain(`--error: ${colors.error}`);
+    expect(css).toContain(`--extra-tone: ${colors.extraTone}`);
+    const sheet = readFileSync(resolve("src/design/tokens.css"), "utf8");
+    expect(sheet).toContain(`--primary: ${colors.primary}`);
+    expect(sheet).toContain(`--success: ${colors.success}`);
+    expect(sheet).toContain(`--warning: ${colors.warning}`);
+  });
+});
+
+describe("guitar defaults and naming", () => {
+  it("uses fret 15 for western and 22 for electric guitars", () => {
+    expect(GUITAR_TYPES.western.defaultMaxFret).toBe(15);
+    expect(GUITAR_TYPES.electric.defaultMaxFret).toBe(22);
+    expect(clampMaxFret(9)).toBe(12);
+    expect(clampMaxFret(30)).toBe(24);
+  });
+
+  it("writes H and B in German by default", () => {
+    expect(formatNote(mustParseNote("B"), "german")).toBe("H");
+    expect(formatNote(mustParseNote("Bb"), "german")).toBe("B");
+  });
+});
+
+describe("library and fretboard stay inside the maximum fret", () => {
+  it("never marks a scale note above the maximum fret", () => {
+    for (const maxFret of [12, 15, 22]) {
+      for (const key of allKeys("major")) {
+        const markers = scaleMarkers(key, "major", {
+          labels: "notes",
+          naming: "german",
+          maxFret,
+          position: null,
+        });
+        expect(markers.length).toBeGreaterThan(0);
+        for (const marker of markers) {
+          expect(marker.fret).toBeLessThanOrEqual(maxFret);
+          expect(marker.midi).toBe(pitchAt(marker.string, marker.fret));
+        }
+      }
+    }
+  });
+
+  it("offers higher positions only when the maximum fret allows them", () => {
+    expect(availablePositions(15).includes(12)).toBe(true);
+    expect(availablePositions(15).includes(14)).toBe(false);
+    expect(availablePositions(22).includes(19)).toBe(true);
+  });
+});
+
+describe("simplified chord quality", () => {
+  it("shows and plays the same quality that the voicing search actually used", () => {
+    const qualities = ["maj7", "m7", "dim7", "add9", "7"] as const;
+    for (const quality of qualities) {
+      const template = { mode: "major" as const, chords: [{ root: "1" as const, quality }] };
+      for (const maxFret of [12, 15, 22]) {
+        for (const position of availablePositions(maxFret)) {
+          const piece = realizeProgression(template, allKeys("major")[0]!, {
+            variant: "basis",
+            meter: "4/4",
+            barsPerChord: 1,
+            maxFret,
+            position,
+          });
+          const segment = piece.segments[0]!;
+          const requested = voicingFor(mustParseNote("C"), quality, {
+            maxFret,
+            position,
+            style: "full",
+          });
+          expect(segment.chord.quality).toBe(requested.quality);
+          expect(segment.resolved.quality).toBe(requested.quality);
+          const chordPcs = new Set(segment.resolved.notes.map(notePc));
+          for (const note of piece.notes.filter((entry) => entry.role === "chord")) {
+            expect(chordPcs.has(note.midi % 12)).toBe(true);
+            expect(note.fret).toBeLessThanOrEqual(maxFret);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("tab, fretboard, audio and backing track", () => {
+  it("keeps tab, fretboard and guitar audio on the same events after transposition", () => {
+    const template = SEED_PROGRESSIONS[0]!;
+    for (const key of allKeys("major")) {
+      for (const { id: variant } of VARIANTS) {
+        const piece = realizeProgression(template.content, key, {
+          variant,
+          meter: "4/4",
+          barsPerChord: 1,
+          maxFret: 15,
+          position: variant === "profi" ? 5 : 0,
+        });
+        const audio = guitarAudioEvents(piece);
+        const tab = buildTab(piece).flatMap((bar) => bar.cells);
+        expect(audio.map((event) => event.midi)).toEqual(piece.notes.map((note) => note.midi));
+        expect(tab.map((cell) => cell.midi).sort()).toEqual(
+          audio.map((event) => event.midi).sort(),
+        );
+        const focus = chordFocus(piece, 0, {
+          labels: "notes",
+          naming: "german",
+          targetRole: "third",
+        });
+        for (const note of piece.notes.filter((entry) => entry.segment === 0)) {
+          expect(focus.markers.some((marker) => marker.played && marker.midi === note.midi)).toBe(
+            true,
+          );
+        }
+      }
+    }
+  });
+
+  it("builds backing events in every key without changing tempo-related beat length", () => {
+    const template = SEED_PROGRESSIONS[5]!;
+    const lengths = allKeys("minor").map((key) => {
+      const piece = realizeProgression(template.content, key, {
+        variant: "basis",
+        meter: "4/4",
+        barsPerChord: 1,
+        maxFret: 15,
+        position: 0,
+      });
+      const backing = backingAudioEvents(piece);
+      expect(backing.length).toBeGreaterThan(0);
+      expect(
+        backing.every((event) => event.time >= 0 && event.time < piece.totalBeats + 1e-6),
+      ).toBe(true);
+      return piece.totalBeats;
+    });
+    expect(new Set(lengths).size).toBe(1);
+  });
+
+  it("clamps tempo independently of key", () => {
+    expect(clampBpm(10)).toBe(MIN_BPM);
+    expect(clampBpm(400)).toBe(MAX_BPM);
+    expect(clampBpm(96)).toBe(96);
+  });
+});
+
+describe("repertoire reopen data", () => {
+  it("restores key, variant, position and tempo from a saved item", () => {
+    const item = {
+      id: "item-1",
+      user_id: "user-1",
+      type: "progression",
+      title: "Pop in G",
+      key: "G",
+      guitar_type: "western",
+      position: 5,
+      notes: null,
+      created_at: "",
+      updated_at: "",
+      content: SEED_PROGRESSIONS[0]!.content,
+      parameters: {
+        variant: "profi",
+        meter: "4/4",
+        barsPerChord: 1,
+        bpm: 84,
+        overrides: null,
+        templateId: SEED_PROGRESSIONS[0]!.id,
+      },
+    } as unknown as RepertoireItem;
+
+    const search = repertoirePlaySearch(item);
+    expect(search.item).toBe("item-1");
+    expect(search.k).toBe("G");
+    expect(search.v).toBe("profi");
+    expect(search.p).toBe(5);
+    expect(search.bpm).toBe(84);
+    expect(parseRepertoireParameters(item.parameters).bpm).toBe(84);
+  });
+});

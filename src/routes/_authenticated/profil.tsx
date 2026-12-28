@@ -1,0 +1,186 @@
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import {
+  Chip,
+  GuitarTypeSwitch,
+  PageHeader,
+  Panel,
+  Segmented,
+  StateMessage,
+} from "@/components/music/controls";
+import { APP_NAME } from "@/config/app";
+import { errorMessage, profileQuery, updateProfile } from "@/lib/data";
+import { LEARNING_GOALS, SKILL_LEVELS } from "@/lib/templates";
+import { allKeys, formatNote, keyId } from "@/music/core/theory";
+import {
+  GUITAR_TYPES,
+  MAX_MAX_FRET,
+  MIN_MAX_FRET,
+  type GuitarType,
+  clampMaxFret,
+  isGuitarType,
+} from "@/music/guitar/fretboard";
+
+export const Route = createFileRoute("/_authenticated/profil")({
+  head: () => ({ meta: [{ title: `Profil – ${APP_NAME}` }] }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(profileQuery),
+  component: ProfilePage,
+  errorComponent: () => (
+    <StateMessage
+      title="Das Profil konnte nicht geladen werden"
+      text="Prüfe deine Verbindung und lade die Seite neu."
+    />
+  ),
+});
+
+function ProfilePage() {
+  const { data: profile } = useSuspenseQuery(profileQuery);
+  const queryClient = useQueryClient();
+  const [displayName, setDisplayName] = useState(profile.display_name ?? "");
+  const [guitar, setGuitar] = useState<GuitarType>(
+    isGuitarType(profile.guitar_type) ? profile.guitar_type : "western",
+  );
+  const [maxFret, setMaxFret] = useState(clampMaxFret(profile.max_fret));
+  const [naming, setNaming] = useState<"german" | "international">(
+    profile.note_naming === "international" ? "international" : "german",
+  );
+  const [skill, setSkill] = useState(profile.skill_level ?? "");
+  const [goals, setGoals] = useState<string[]>(profile.learning_goals);
+  const [keys, setKeys] = useState<string[]>(profile.favorite_keys);
+  const toggle = (list: string[], value: string) =>
+    list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
+
+  const save = useMutation({
+    mutationFn: () =>
+      updateProfile({
+        display_name: displayName.trim() || null,
+        guitar_type: guitar,
+        max_fret: clampMaxFret(maxFret),
+        note_naming: naming,
+        skill_level: skill || null,
+        learning_goals: goals,
+        favorite_keys: keys,
+      }),
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(profileQuery.queryKey, updated);
+      toast.success("Profil gespeichert.");
+    },
+    onError: (error) => toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`),
+  });
+
+  return (
+    <>
+      <PageHeader
+        title="Profil"
+        lead="Gitarre, Bundgrenze, Schreibweise und Ziele gelten für alle Übungen."
+      />
+      <div className="space-y-5">
+        <Panel title="Name">
+          <Label htmlFor="display-name">Anzeigename</Label>
+          <Input
+            id="display-name"
+            className="mt-1.5 h-11 max-w-md"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            maxLength={60}
+          />
+        </Panel>
+
+        <Panel
+          title="Gitarre und höchster Bund"
+          hint="Westerngitarre startet bei 15, E-Gitarre bei 22. Du kannst den Wert danach frei setzen."
+        >
+          <GuitarTypeSwitch
+            value={guitar}
+            onChange={(next) => {
+              setGuitar(next);
+              setMaxFret(GUITAR_TYPES[next].defaultMaxFret);
+            }}
+          />
+          <div className="mt-5 max-w-md space-y-2">
+            <Label htmlFor="max-fret">Höchster Bund: {maxFret}</Label>
+            <Slider
+              id="max-fret"
+              min={MIN_MAX_FRET}
+              max={MAX_MAX_FRET}
+              step={1}
+              value={[maxFret]}
+              onValueChange={(value) => setMaxFret(clampMaxFret(value[0] ?? maxFret))}
+            />
+            <p className="text-xs text-muted-foreground">
+              Erlaubt sind {MIN_MAX_FRET} bis {MAX_MAX_FRET}. Kein Griff und keine Lage geht darüber
+              hinaus.
+            </p>
+          </div>
+        </Panel>
+
+        <Panel title="Notenschreibweise">
+          <Segmented
+            label="Schreibweise"
+            value={naming}
+            onChange={setNaming}
+            options={[
+              {
+                value: "german",
+                label: "Deutsch: H und B",
+                hint: "H ist das internationale B, B ist Bb",
+              },
+              { value: "international", label: "International: B und Bb" },
+            ]}
+          />
+        </Panel>
+
+        <Panel title="Niveau">
+          <Segmented
+            label="Niveau"
+            value={skill}
+            onChange={setSkill}
+            options={SKILL_LEVELS.map((entry) => ({
+              value: entry.value,
+              label: entry.label,
+              hint: entry.hint,
+            }))}
+          />
+        </Panel>
+
+        <Panel title="Ziele">
+          <div className="flex flex-wrap gap-1.5">
+            {LEARNING_GOALS.map((goal) => (
+              <Chip
+                key={goal.value}
+                active={goals.includes(goal.value)}
+                onClick={() => setGoals(toggle(goals, goal.value))}
+              >
+                {goal.label}
+              </Chip>
+            ))}
+          </div>
+        </Panel>
+
+        <Panel title="Lieblingstonarten">
+          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+            {allKeys("major").map((key) => (
+              <Chip
+                key={keyId(key)}
+                active={keys.includes(keyId(key))}
+                onClick={() => setKeys(toggle(keys, keyId(key)))}
+              >
+                {formatNote(key.tonic, naming)}
+              </Chip>
+            ))}
+          </div>
+        </Panel>
+
+        <Button className="h-12 px-8" disabled={save.isPending} onClick={() => save.mutate()}>
+          {save.isPending ? "Wird gespeichert …" : "Profil speichern"}
+        </Button>
+      </div>
+    </>
+  );
+}

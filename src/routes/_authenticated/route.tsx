@@ -1,8 +1,16 @@
-import { createFileRoute, Link, Outlet, redirect, useMatchRoute, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useMatchRoute,
+  useNavigate,
+} from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Guitar, Home, ListMusic, LogOut, Music2, User } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
+import { NAV_ITEMS } from "@/config/app";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQuery } from "@/lib/data";
 
@@ -19,14 +27,16 @@ export const Route = createFileRoute("/_authenticated")({
   component: AppLayout,
 });
 
-const NAV = [
-  { to: "/dashboard", label: "Heute", icon: Home },
-  { to: "/akkordfolgen", label: "Akkordfolgen", icon: Music2 },
-  { to: "/bibliothek", label: "Bibliothek", icon: BookOpen },
-  { to: "/griffbrett", label: "Griffbrett", icon: Guitar },
-  { to: "/repertoire", label: "Repertoire", icon: ListMusic },
-  { to: "/profil", label: "Profil", icon: User },
-] as const;
+const NAV_ICONS = {
+  "/dashboard": Home,
+  "/akkordfolgen": Music2,
+  "/bibliothek": BookOpen,
+  "/griffbrett": Guitar,
+  "/repertoire": ListMusic,
+  "/profil": User,
+} as const;
+
+const NAV = NAV_ITEMS.map((item) => ({ ...item, icon: NAV_ICONS[item.to] }));
 
 function AppLayout() {
   const matchRoute = useMatchRoute();
@@ -47,7 +57,9 @@ function AppLayout() {
     <div className="min-h-screen pb-24 md:pb-0">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-          <Link to="/dashboard" aria-label="Zur Übersicht"><Logo /></Link>
+          <Link to="/dashboard" aria-label="Zur Übersicht">
+            <Logo />
+          </Link>
           <nav aria-label="Hauptnavigation" className="hidden flex-1 items-center gap-1 md:flex">
             {NAV.map((item) => (
               <Link
@@ -68,7 +80,10 @@ function AppLayout() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
         <Outlet />
       </main>
-      <nav aria-label="Hauptnavigation mobil" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-background md:hidden">
+      <nav
+        aria-label="Hauptnavigation mobil"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-background md:hidden"
+      >
         {NAV.map((item) => (
           <Link
             key={item.to}

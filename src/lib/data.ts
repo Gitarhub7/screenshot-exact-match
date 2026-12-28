@@ -7,6 +7,7 @@ export type Profile = Tables<"profiles">;
 export type Template = Tables<"templates">;
 export type RepertoireItem = Tables<"repertoire_items">;
 export type PracticeSession = Tables<"practice_sessions">;
+export type SkillStat = Tables<"skill_stats">;
 
 async function currentUserId(): Promise<string> {
   const { data, error } = await supabase.auth.getUser();
@@ -30,7 +31,12 @@ export const profileQuery = queryOptions({
 
 export async function updateProfile(patch: TablesUpdate<"profiles">): Promise<Profile> {
   const id = await currentUserId();
-  const { data, error } = await supabase.from("profiles").update(patch).eq("id", id).select("*").single();
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(patch)
+    .eq("id", id)
+    .select("*")
+    .single();
   if (error) throw error;
   return data;
 }
@@ -61,6 +67,20 @@ export const repertoireQuery = queryOptions({
     return data;
   },
 });
+
+export const repertoireItemQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["repertoire", id],
+    queryFn: async (): Promise<RepertoireItem | null> => {
+      const { data, error } = await supabase
+        .from("repertoire_items")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
 
 export async function saveRepertoireItem(
   item: Omit<TablesInsert<"repertoire_items">, "user_id">,
@@ -117,13 +137,30 @@ export async function logPracticeSession(
     .eq("dimension_value", session.key)
     .maybeSingle();
   if (existing.data) {
-    await supabase.from("skill_stats").update({ score: existing.data.score + 1 }).eq("id", existing.data.id);
+    await supabase
+      .from("skill_stats")
+      .update({ score: existing.data.score + 1 })
+      .eq("id", existing.data.id);
   } else if (!existing.error) {
-    await supabase.from("skill_stats").insert({ dimension: "key", dimension_value: session.key, score: 1 });
+    await supabase
+      .from("skill_stats")
+      .insert({ dimension: "key", dimension_value: session.key, score: 1 });
   }
 }
 
-export const asJson = (value: unknown): Json => value as Json;
+export const skillStatsQuery = queryOptions({
+  queryKey: ["skill-stats"],
+  queryFn: async (): Promise<SkillStat[]> => {
+    const { data, error } = await supabase
+      .from("skill_stats")
+      .select("*")
+      .order("score", { ascending: false });
+    if (error) throw error;
+    return data;
+  },
+});
+
+export const asJson = (value: unknown): NonNullable<Json> => value as NonNullable<Json>;
 
 export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -146,7 +183,10 @@ export async function bumpSkillStat(
     .maybeSingle();
   if (existing.error) throw existing.error;
   const result = existing.data
-    ? await supabase.from("skill_stats").update({ score: existing.data.score + 1 }).eq("id", existing.data.id)
+    ? await supabase
+        .from("skill_stats")
+        .update({ score: existing.data.score + 1 })
+        .eq("id", existing.data.id)
     : await supabase.from("skill_stats").insert({ dimension, dimension_value: value, score: 1 });
   if (result.error) throw result.error;
 }

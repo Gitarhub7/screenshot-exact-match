@@ -1,44 +1,117 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
-import { ConstraintBar, GuitarTypeSwitch, KeyPicker, Panel, Segmented, StateMessage } from "@/components/music/controls";
+import {
+  ConstraintBar,
+  GuitarTypeSwitch,
+  KeyPicker,
+  Panel,
+  Segmented,
+  StateMessage,
+} from "@/components/music/controls";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
-import { PracticePlayer, type PlayerSettings, formatDuration } from "@/components/music/PracticePlayer";
+import {
+  PracticePlayer,
+  type PlayerSettings,
+  formatDuration,
+} from "@/components/music/PracticePlayer";
 import { TabLegend, TabView } from "@/components/music/TabView";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
-import { asJson, bumpSkillStat, errorMessage, logPracticeSession, saveRepertoireItem, templatesQuery, updateRepertoireItem } from "@/lib/data";
-import { type Parsed, phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
-import { compact, decodeOverrides, decodeProgression, encodeOverrides, encodeProgression, isVariant, num, str } from "@/lib/workspace-params";
+import {
+  asJson,
+  bumpSkillStat,
+  errorMessage,
+  logPracticeSession,
+  repertoireItemQuery,
+  saveRepertoireItem,
+  templatesQuery,
+  updateRepertoireItem,
+} from "@/lib/data";
+import { parseRepertoireContent, parseRepertoireParameters } from "@/lib/repertoire";
+import {
+  type Parsed,
+  phrasingExercises,
+  progressionTemplates,
+  targetExercises,
+} from "@/lib/templates";
+import {
+  compact,
+  decodeOverrides,
+  decodeProgression,
+  encodeOverrides,
+  encodeProgression,
+  isVariant,
+  num,
+  str,
+} from "@/lib/workspace-params";
 import type { ExerciseContent } from "@/music/core/content";
-import { type Meter, type Variant, METER_IDS, VARIANTS, clampBpm, romanNumeral } from "@/music/core/progression";
-import { CHORD_QUALITIES, CHORD_QUALITY_IDS, type ChordQuality, type ChordToneRole, chordSymbol, formatKey, isChordQuality, keyFromPc, keyId, notePc, parseKeyId } from "@/music/core/theory";
-import { availablePositions, clampPosition, isGuitarType, positionLabel, type GuitarType } from "@/music/guitar/fretboard";
+import {
+  type Meter,
+  type Variant,
+  METER_IDS,
+  VARIANTS,
+  clampBpm,
+  romanNumeral,
+} from "@/music/core/progression";
+import {
+  CHORD_QUALITIES,
+  CHORD_QUALITY_IDS,
+  type ChordQuality,
+  type ChordToneRole,
+  chordSymbol,
+  formatKey,
+  isChordQuality,
+  keyFromPc,
+  keyId,
+  notePc,
+  parseKeyId,
+} from "@/music/core/theory";
+import {
+  availablePositions,
+  clampPosition,
+  isGuitarType,
+  positionLabel,
+  type GuitarType,
+} from "@/music/guitar/fretboard";
 import { DEFAULT_POSITION, realizeProgression } from "@/music/guitar/realize";
 import { type LabelMode, chordFocus } from "@/music/guitar/tab";
 
 interface Search {
-  t?: string;
-  c?: string;
-  k?: string;
-  v?: Variant;
-  p?: number;
-  g?: GuitarType;
-  ov?: string;
-  item?: string;
-  n?: string;
-  bpm?: number;
-  m?: Meter;
-  len?: number;
+  t?: string | undefined;
+  c?: string | undefined;
+  k?: string | undefined;
+  v?: Variant | undefined;
+  p?: number | undefined;
+  g?: GuitarType | undefined;
+  ov?: string | undefined;
+  item?: string | undefined;
+  n?: string | undefined;
+  bpm?: number | undefined;
+  m?: Meter | undefined;
+  len?: number | undefined;
 }
 
 export const Route = createFileRoute("/_authenticated/akkordfolgen/spielen")({
@@ -64,11 +137,21 @@ export const Route = createFileRoute("/_authenticated/akkordfolgen/spielen")({
   head: () => ({ meta: [{ title: `Akkordfolge üben – ${APP_NAME}` }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(templatesQuery),
   component: Workspace,
-  errorComponent: () => <StateMessage title="Die Übung konnte nicht geladen werden" text="Prüfe deine Verbindung und lade die Seite neu." />,
+  errorComponent: () => (
+    <StateMessage
+      title="Die Übung konnte nicht geladen werden"
+      text="Prüfe deine Verbindung und lade die Seite neu."
+    />
+  ),
   notFoundComponent: () => <StateMessage title="Nicht gefunden" />,
 });
 
-const ROLE_LABEL: Record<ChordToneRole, string> = { root: "Grundton", third: "Terz", fifth: "Quinte", seventh: "Septime" };
+const ROLE_LABEL: Record<ChordToneRole, string> = {
+  root: "Grundton",
+  third: "Terz",
+  fifth: "Quinte",
+  seventh: "Septime",
+};
 
 function ExerciseCard({
   kind,
@@ -94,10 +177,14 @@ function ExerciseCard({
   return (
     <div className="space-y-4">
       <Select value={selected.template.id} onValueChange={onSelect}>
-        <SelectTrigger className="h-11" aria-label={`${kind} wählen`}><SelectValue /></SelectTrigger>
+        <SelectTrigger className="h-11" aria-label={`${kind} wählen`}>
+          <SelectValue />
+        </SelectTrigger>
         <SelectContent>
           {exercises.map((entry) => (
-            <SelectItem key={entry.template.id} value={entry.template.id}>{entry.template.title}</SelectItem>
+            <SelectItem key={entry.template.id} value={entry.template.id}>
+              {entry.template.title}
+            </SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -108,14 +195,25 @@ function ExerciseCard({
           const id = `${selected.template.id}:${index}`;
           return (
             <li key={id} className="flex min-h-9 items-start gap-3">
-              <Checkbox id={id} className="mt-0.5 size-5" checked={checked[id] === true} onCheckedChange={(value) => setChecked((state) => ({ ...state, [id]: value === true }))} />
-              <Label htmlFor={id} className="text-sm font-normal leading-snug">{step}</Label>
+              <Checkbox
+                id={id}
+                className="mt-0.5 size-5"
+                checked={checked[id] === true}
+                onCheckedChange={(value) =>
+                  setChecked((state) => ({ ...state, [id]: value === true }))
+                }
+              />
+              <Label htmlFor={id} className="text-sm font-normal leading-snug">
+                {step}
+              </Label>
             </li>
           );
         })}
       </ol>
       {isDone ? (
-        <p role="status" className="flex items-center gap-2 text-sm font-semibold text-success"><Check className="size-4" /> Geschafft – in deinem Fortschritt gezählt.</p>
+        <p role="status" className="flex items-center gap-2 text-sm font-semibold text-success">
+          <Check className="size-4" /> Geschafft – in deinem Fortschritt gezählt.
+        </p>
       ) : (
         <Button
           variant="secondary"
@@ -130,7 +228,9 @@ function ExerciseCard({
             }
           }}
         >
-          {allChecked ? "Übung abschließen" : `Noch ${steps.filter((_, i) => !checked[`${selected.template.id}:${i}`]).length} Schritte`}
+          {allChecked
+            ? "Übung abschließen"
+            : `Noch ${steps.filter((_, i) => !checked[`${selected.template.id}:${i}`]).length} Schritte`}
         </Button>
       )}
     </div>
@@ -142,11 +242,22 @@ function Workspace() {
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const { data: templates } = useSuspenseQuery(templatesQuery);
-  const { guitarType, maxFret, naming } = useGuitar(search.g);
+  const itemQuery = useQuery({
+    ...repertoireItemQuery(search.item ?? ""),
+    enabled: Boolean(search.item),
+  });
+  const saved = itemQuery.data ?? null;
+  const savedContent = saved ? parseRepertoireContent(saved) : null;
+  const savedParameters = saved ? parseRepertoireParameters(saved.parameters) : null;
+  const { guitarType, maxFret, naming } = useGuitar(
+    search.g ?? (saved && isGuitarType(saved.guitar_type) ? saved.guitar_type : undefined),
+  );
 
   const progressions = progressionTemplates(templates);
-  const template = progressions.find((entry) => entry.template.id === search.t);
-  const content = decodeProgression(search.c) ?? template?.content ?? null;
+  const template = progressions.find(
+    (entry) => entry.template.id === (search.t ?? savedParameters?.templateId ?? undefined),
+  );
+  const content = decodeProgression(search.c) ?? savedContent ?? template?.content ?? null;
   const targets = targetExercises(templates);
   const phrasings = phrasingExercises(templates);
 
@@ -166,14 +277,33 @@ function Workspace() {
     countInBars: 1,
   });
 
+  useEffect(() => {
+    if (!savedParameters) return;
+    setPlayer((state) => ({
+      ...state,
+      bpm: search.bpm ?? savedParameters.bpm,
+      meter: search.m ?? savedParameters.meter,
+      barsPerChord: search.len === 2 ? 2 : search.len === 1 ? 1 : savedParameters.barsPerChord,
+    }));
+  }, [savedParameters, search.bpm, search.m, search.len]);
+
   const mode = content?.mode ?? "major";
-  const parsedKey = parseKeyId(search.k);
-  const key = parsedKey ? keyFromPc(notePc(parsedKey.tonic), mode) : keyFromPc(mode === "major" ? 0 : 9, mode);
-  const variant: Variant = search.v ?? "basis";
-  const position = clampPosition(search.p ?? DEFAULT_POSITION[variant][guitarType], maxFret);
-  const overrides = useMemo(() => decodeOverrides(search.ov), [search.ov]);
+  const parsedKey = parseKeyId(search.k ?? saved?.key);
+  const key = parsedKey
+    ? keyFromPc(notePc(parsedKey.tonic), mode)
+    : keyFromPc(mode === "major" ? 0 : 9, mode);
+  const variant: Variant = search.v ?? savedParameters?.variant ?? "basis";
+  const position = clampPosition(
+    search.p ?? saved?.position ?? DEFAULT_POSITION[variant][guitarType],
+    maxFret,
+  );
+  const overrides = useMemo(
+    () => decodeOverrides(search.ov ?? savedParameters?.overrides ?? undefined),
+    [search.ov, savedParameters?.overrides],
+  );
   const targetExercise = targets.find((entry) => entry.template.id === targetId) ?? targets[0];
-  const phrasingExercise = phrasings.find((entry) => entry.template.id === phrasingId) ?? phrasings[0];
+  const phrasingExercise =
+    phrasings.find((entry) => entry.template.id === phrasingId) ?? phrasings[0];
   const targetRole: ChordToneRole = targetExercise?.content.tone ?? "third";
 
   const piece = useMemo(
@@ -190,10 +320,19 @@ function Workspace() {
         : null,
     // key is derived from its id
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [content && encodeProgression(content), keyId(key), variant, player.meter, player.barsPerChord, overrides, maxFret, position],
+    [
+      content && encodeProgression(content),
+      keyId(key),
+      variant,
+      player.meter,
+      player.barsPerChord,
+      overrides,
+      maxFret,
+      position,
+    ],
   );
 
-  const title = search.n ?? template?.template.title ?? "Akkordfolge";
+  const title = search.n ?? saved?.title ?? template?.template.title ?? "Akkordfolge";
   const [saveTitle, setSaveTitle] = useState("");
 
   const parameters = () => ({
@@ -223,7 +362,11 @@ function Workspace() {
       await queryClient.invalidateQueries({ queryKey: ["repertoire"] });
       setSaveOpen(false);
       toast.success(`„${item.title}“ ist in deinem Repertoire.`);
-      await navigate({ to: ".", search: (prev) => ({ ...prev, item: item.id, n: item.title }), replace: true });
+      await navigate({
+        to: ".",
+        search: (prev: Search) => ({ ...prev, item: item.id, n: item.title }),
+        replace: true,
+      });
     },
     onError: (error) => toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`),
   });
@@ -247,19 +390,43 @@ function Workspace() {
     onError: (error) => toast.error(`Eintragen fehlgeschlagen: ${errorMessage(error)}`),
   });
 
+  if (search.item && itemQuery.isLoading) {
+    return (
+      <StateMessage
+        title="Repertoire wird geladen"
+        text="Der gespeicherte Eintrag wird geöffnet."
+      />
+    );
+  }
+
   if (!content || !piece) {
     return (
-      <StateMessage title="Diese Akkordfolge gibt es nicht" text="Wähle eine Vorlage oder gib deine eigene Folge ein.">
-        <Button asChild><Link to="/akkordfolgen">Zu den Akkordfolgen</Link></Button>
+      <StateMessage
+        title="Diese Akkordfolge gibt es nicht"
+        text="Wähle eine Vorlage oder gib deine eigene Folge ein."
+      >
+        <Button asChild>
+          <Link to="/akkordfolgen">Zu den Akkordfolgen</Link>
+        </Button>
       </StateMessage>
     );
   }
 
   const update = (patch: Partial<Search>) =>
-    void navigate({ to: ".", search: (prev) => compact({ ...prev, ...patch }), replace: true, resetScroll: false });
+    void navigate({
+      to: ".",
+      search: (prev: Search) => compact({ ...prev, ...patch }),
+      replace: true,
+      resetScroll: false,
+    });
 
-  const playingSegment = beat === null ? null : piece.segments.find((s) => beat >= s.start && beat < s.start + s.duration);
-  const focusIndex = playingSegment ? playingSegment.index : Math.min(selectedSegment, piece.segments.length - 1);
+  const playingSegment =
+    beat === null
+      ? null
+      : piece.segments.find((s) => beat >= s.start && beat < s.start + s.duration);
+  const focusIndex = playingSegment
+    ? playingSegment.index
+    : Math.min(selectedSegment, piece.segments.length - 1);
   const focusSegment = piece.segments[focusIndex];
   const focus = chordFocus(piece, focusIndex, { labels, naming, targetRole });
   const unlogged = Math.round(elapsed - loggedAt);
@@ -270,14 +437,18 @@ function Workspace() {
   return (
     <div className="space-y-5">
       <div>
-        <Link to="/akkordfolgen" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          to="/akkordfolgen"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-4" /> Alle Akkordfolgen
         </Link>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
             <p className="mt-1 text-muted-foreground">
-              {content.chords.map((chord) => romanNumeral(chord, mode)).join(" – ")} in {formatKey(key, naming)}
+              {content.chords.map((chord) => romanNumeral(chord, mode)).join(" – ")} in{" "}
+              {formatKey(key, naming)}
             </p>
           </div>
           <Button
@@ -296,13 +467,24 @@ function Workspace() {
         </div>
       </div>
 
-      <ConstraintBar keyLabel={formatKey(key, naming)} guitarType={guitarType} position={position} tempo={player.bpm} maxFret={maxFret} />
+      <ConstraintBar
+        keyLabel={formatKey(key, naming)}
+        guitarType={guitarType}
+        position={position}
+        tempo={player.bpm}
+        maxFret={maxFret}
+      />
 
       <Panel>
         <div className="space-y-5">
           <div>
             <p className="mb-1.5 text-xs text-muted-foreground">Tonart</p>
-            <KeyPicker value={key} mode={mode} naming={naming} onChange={(next) => update({ k: keyId(next) })} />
+            <KeyPicker
+              value={key}
+              mode={mode}
+              naming={naming}
+              onChange={(next) => update({ k: keyId(next) })}
+            />
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
             <div>
@@ -311,14 +493,20 @@ function Workspace() {
                 label="Variante"
                 value={variant}
                 onChange={(next) => update({ v: next, p: undefined })}
-                options={VARIANTS.map((entry) => ({ value: entry.id, label: entry.label, hint: entry.hint }))}
+                options={VARIANTS.map((entry) => ({
+                  value: entry.id,
+                  label: entry.label,
+                  hint: entry.hint,
+                }))}
               />
               <p className="mt-2 text-sm text-muted-foreground">{variantInfo?.hint}</p>
             </div>
             <div>
               <p className="mb-1.5 text-xs text-muted-foreground">Gitarre</p>
               <GuitarTypeSwitch value={guitarType} onChange={(next) => update({ g: next })} />
-              <p className="mt-2 text-sm text-muted-foreground">Die Idee bleibt – Lage und Griffe passen sich an, nichts über Bund {maxFret}.</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Die Idee bleibt – Lage und Griffe passen sich an, nichts über Bund {maxFret}.
+              </p>
             </div>
           </div>
           <div>
@@ -327,13 +515,20 @@ function Workspace() {
               label="Lage"
               value={position}
               onChange={(next) => update({ p: next })}
-              options={positions.map((value) => ({ value, label: value === 0 ? "Offen" : `${value}. Bund`, hint: positionLabel(value) }))}
+              options={positions.map((value) => ({
+                value,
+                label: value === 0 ? "Offen" : `${value}. Bund`,
+                hint: positionLabel(value),
+              }))}
             />
           </div>
         </div>
       </Panel>
 
-      <Panel title="Griffbilder" hint="Tippe auf einen Akkord, um ihn auf dem Griffbrett zu sehen. Die Zahlen sind die Intervalle im Akkord.">
+      <Panel
+        title="Griffbilder"
+        hint="Tippe auf einen Akkord, um ihn auf dem Griffbrett zu sehen. Die Zahlen sind die Intervalle im Akkord."
+      >
         <div className="flex gap-3 overflow-x-auto pb-2">
           {piece.segments.map((segment) => (
             <ChordDiagram
@@ -349,19 +544,35 @@ function Workspace() {
           ))}
         </div>
         {focusSegment && (
-          <Button variant="link" className="mt-1 h-auto p-0" onClick={() => setEditChord(focusSegment.chordIndex)}>
-            Akkordtyp von {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)} ändern
+          <Button
+            variant="link"
+            className="mt-1 h-auto p-0"
+            onClick={() => setEditChord(focusSegment.chordIndex)}
+          >
+            Akkordtyp von{" "}
+            {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)} ändern
           </Button>
         )}
       </Panel>
 
-      <Panel title="Tabulatur" hint="Mit Notenwerten unter jedem Anschlag. Der markierte Ton ist der Zielton der Phrase.">
-        <div className="overflow-x-auto pb-1"><TabView piece={piece} naming={naming} beat={beat} /></div>
-        <div className="mt-3"><TabLegend /></div>
+      <Panel
+        title="Tabulatur"
+        hint="Mit Notenwerten unter jedem Anschlag. Der markierte Ton ist der Zielton der Phrase."
+      >
+        <div className="overflow-x-auto pb-1">
+          <TabView piece={piece} naming={naming} beat={beat} />
+        </div>
+        <div className="mt-3">
+          <TabLegend />
+        </div>
       </Panel>
 
       <Panel
-        title={focusSegment ? `Griffbrett · ${chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}` : "Griffbrett"}
+        title={
+          focusSegment
+            ? `Griffbrett · ${chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}`
+            : "Griffbrett"
+        }
         hint={`Zielton für den nächsten Wechsel: ${ROLE_LABEL[targetRole]} (${focus.targetLabel}) = ${focus.targetNote}.`}
       >
         <div className="mb-3">
@@ -369,14 +580,28 @@ function Workspace() {
             label="Beschriftung"
             value={labels}
             onChange={setLabels}
-            options={[{ value: "intervals", label: "Intervalle" }, { value: "notes", label: "Notennamen" }]}
+            options={[
+              { value: "intervals", label: "Intervalle" },
+              { value: "notes", label: "Notennamen" },
+            ]}
           />
         </div>
-        <Fretboard markers={focus.markers} lowFret={focus.lowFret} highFret={focus.highFret} naming={naming} label="Griffbrett mit Akkordtönen und Zielton" />
-        <div className="mt-3"><FretboardLegend /></div>
+        <Fretboard
+          markers={focus.markers}
+          lowFret={focus.lowFret}
+          highFret={focus.highFret}
+          naming={naming}
+          label="Griffbrett mit Akkordtönen und Zielton"
+        />
+        <div className="mt-3">
+          <FretboardLegend />
+        </div>
       </Panel>
 
-      <Panel title="Üben mit Begleit-Loop" hint="Der Loop wird live aus den Noten erzeugt – in jeder Tonart und jedem Tempo.">
+      <Panel
+        title="Üben mit Begleit-Loop"
+        hint="Der Loop wird live aus den Noten erzeugt – in jeder Tonart und jedem Tempo."
+      >
         <PracticePlayer
           piece={piece}
           settings={player}
@@ -385,7 +610,12 @@ function Workspace() {
           onElapsed={setElapsed}
         />
         <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center">
-          <Button variant="secondary" className="h-11" disabled={unlogged < 5 || log.isPending} onClick={() => log.mutate()}>
+          <Button
+            variant="secondary"
+            className="h-11"
+            disabled={unlogged < 5 || log.isPending}
+            onClick={() => log.mutate()}
+          >
             {log.isPending ? "Wird eingetragen …" : "Übung eintragen"}
           </Button>
           <p className="text-sm text-muted-foreground">
@@ -408,7 +638,13 @@ function Workspace() {
           />
         </Panel>
         <Panel title="Phrasierungs-Übung">
-          <ExerciseCard kind="Phrasierungs-Übung" exercises={phrasings} selected={phrasingExercise} onSelect={setPhrasingId} onDone={() => bumpSkillStat("technique", "phrasing")} />
+          <ExerciseCard
+            kind="Phrasierungs-Übung"
+            exercises={phrasings}
+            selected={phrasingExercise}
+            onSelect={setPhrasingId}
+            onDone={() => bumpSkillStat("technique", "phrasing")}
+          />
         </Panel>
       </div>
 
@@ -416,7 +652,10 @@ function Workspace() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Im Repertoire speichern</DialogTitle>
-            <DialogDescription>Gespeichert werden Tonart, Variante, Lage, Gitarre und Tempo. Du kannst später transponieren.</DialogDescription>
+            <DialogDescription>
+              Gespeichert werden Tonart, Variante, Lage, Gitarre und Tempo. Du kannst später
+              transponieren.
+            </DialogDescription>
           </DialogHeader>
           <form
             onSubmit={(event) => {
@@ -427,10 +666,19 @@ function Workspace() {
           >
             <div className="space-y-1.5">
               <Label htmlFor="save-title">Name</Label>
-              <Input id="save-title" className="h-11" value={saveTitle} onChange={(e) => setSaveTitle(e.target.value)} maxLength={120} required />
+              <Input
+                id="save-title"
+                className="h-11"
+                value={saveTitle}
+                onChange={(e) => setSaveTitle(e.target.value)}
+                maxLength={120}
+                required
+              />
             </div>
             <DialogFooter>
-              <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? "Wird gespeichert …" : "Speichern"}</Button>
+              <Button type="submit" className="h-11" disabled={save.isPending}>
+                {save.isPending ? "Wird gespeichert …" : "Speichern"}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -440,7 +688,10 @@ function Workspace() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Akkordtyp ändern</DialogTitle>
-            <DialogDescription>Deine Änderung gilt für diesen Akkord in allen Tonarten und wird mit dem Repertoire gespeichert.</DialogDescription>
+            <DialogDescription>
+              Deine Änderung gilt für diesen Akkord in allen Tonarten und wird mit dem Repertoire
+              gespeichert.
+            </DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap gap-1.5">
             {CHORD_QUALITY_IDS.map((quality) => {
