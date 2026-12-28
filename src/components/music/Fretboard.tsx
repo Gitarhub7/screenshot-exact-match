@@ -92,7 +92,7 @@ export function Fretboard({ markers, lowFret, highFret, naming, selected, onSele
                 <circle cx={cx} cy={cy} r={17} className="target-pulse fill-none stroke-primary" strokeWidth={2} strokeDasharray="4 3" />
               )}
               {isSelected && <circle cx={cx} cy={cy} r={17} className="fill-none stroke-foreground" strokeWidth={2} />}
-              <circle cx={cx} cy={cy} r={12} className={fill} stroke={marker.played ? "var(--foreground)" : "none"} strokeWidth={marker.played ? 2 : 0} />
+              <circle cx={cx} cy={cy} r={12} className={fill} stroke={marker.played ? "var(--played)" : "none"} strokeWidth={marker.played ? 2.5 : 0} />
               <text x={cx} y={cy + 4} textAnchor="middle" className={`${text} text-[11px] font-semibold`}>
                 {marker.label}
               </text>
@@ -110,7 +110,7 @@ export function FretboardLegend({ withTarget = true, withPlayed = true }: { with
       <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-primary" />Grundton</li>
       <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-tone" />Akkordton</li>
       <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-scale-note" />Tonleiterton</li>
-      {withPlayed && <li className="flex items-center gap-1.5"><span className="size-3 rounded-full border-2 border-foreground" />gegriffen</li>}
+      {withPlayed && <li className="flex items-center gap-1.5"><span className="size-3 rounded-full border-2 border-played bg-tone" />gegriffen</li>}
       {withTarget && <li className="flex items-center gap-1.5"><span className="size-3 rounded-full border-2 border-dashed border-primary" />Zielton</li>}
     </ul>
   );

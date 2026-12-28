@@ -4,6 +4,13 @@
  */
 
 export type Naming = "german" | "international";
+
+/** App default: international B / Bb. German H / B remains available in the profile. */
+export const DEFAULT_NAMING: Naming = "international";
+
+export function resolveNaming(value: string | null | undefined): Naming {
+  return value === "german" ? "german" : DEFAULT_NAMING;
+}
 export type Mode = "major" | "minor";
 
 /** A spelled note: letter 0..6 = C D E F G A B, acc = number of sharps (+) or flats (-). */
@@ -42,7 +49,7 @@ export function mustParseNote(text: string): Note {
 }
 
 /** German naming: B natural is H, B flat is B. International: B / Bb. */
-export function formatNote(note: Note, naming: Naming = "german"): string {
+export function formatNote(note: Note, naming: Naming = DEFAULT_NAMING): string {
   const letterName = LETTER_NAMES[note.letter] ?? "C";
   if (naming === "german" && note.letter === 6) {
     if (note.acc === -1) return "B";
@@ -185,7 +192,7 @@ export function parseKeyId(id: string | null | undefined): Key | null {
   return keyFromPc(notePc(note), minor ? "minor" : "major");
 }
 
-export function formatKey(key: Key, naming: Naming = "german"): string {
+export function formatKey(key: Key, naming: Naming = DEFAULT_NAMING): string {
   return `${formatNote(key.tonic, naming)}-${key.mode === "major" ? "Dur" : "Moll"}`;
 }
 
@@ -231,7 +238,7 @@ export function chordNotes(root: Note, quality: ChordQuality): Note[] {
   return chordFormula(quality).map((name) => transpose(root, name));
 }
 
-export function chordSymbol(root: Note, quality: ChordQuality, naming: Naming = "german"): string {
+export function chordSymbol(root: Note, quality: ChordQuality, naming: Naming = DEFAULT_NAMING): string {
   return `${formatNote(root, naming)}${CHORD_QUALITIES[quality].suffix}`;
 }
 
@@ -301,7 +308,7 @@ export interface ParsedChord {
  * Parses a chord symbol such as "F#m7", "Hm" or "Bbmaj7".
  * In German naming a plain "B" means B flat and "H" means B natural.
  */
-export function parseChordSymbol(text: string, naming: Naming = "german"): ParsedChord | null {
+export function parseChordSymbol(text: string, naming: Naming = DEFAULT_NAMING): ParsedChord | null {
   const cleaned = text.trim().replace(/\s+/g, "").split("/")[0] ?? "";
   const match = /^([A-Ha-h])(#|b)?(.*)$/.exec(cleaned);
   if (!match) return null;

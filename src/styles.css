@@ -83,6 +83,7 @@
   --color-scale-note: var(--scale-note);
   --color-extra-tone: var(--extra-tone);
   --color-target: var(--target);
+  --color-played: var(--played);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-error: var(--error);

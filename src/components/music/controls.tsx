@@ -99,6 +99,42 @@ export function GuitarTypeSwitch({
   );
 }
 
+export function favoriteKeyLabel(key: Key, naming: Naming): string {
+  return `${formatNote(key.tonic, naming)}${key.mode === "minor" ? "m" : ""}`;
+}
+
+export function FavoriteKeyPicker({
+  value,
+  onChange,
+  naming,
+}: {
+  value: string[];
+  onChange: (keys: string[]) => void;
+  naming: Naming;
+}) {
+  const toggle = (id: string) =>
+    onChange(value.includes(id) ? value.filter((entry) => entry !== id) : [...value, id]);
+  return (
+    <div className="space-y-3">
+      {(["major", "minor"] as const).map((mode) => (
+        <div key={mode}>
+          <p className="mb-1.5 text-xs text-muted-foreground">{mode === "major" ? "Dur" : "Moll"}</p>
+          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+            {allKeys(mode).map((key) => {
+              const id = keyId(key);
+              return (
+                <Chip key={id} active={value.includes(id)} onClick={() => toggle(id)}>
+                  {favoriteKeyLabel(key, naming)}
+                </Chip>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function KeyPicker({
   value,
   onChange,

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { profileQuery } from "@/lib/data";
-import type { Naming } from "@/music/core/theory";
+import { type Naming, resolveNaming } from "@/music/core/theory";
 import { GUITAR_TYPES, type GuitarType, clampMaxFret, isGuitarType } from "@/music/guitar/fretboard";
 
 /**
@@ -20,6 +20,6 @@ export function useGuitar(override?: GuitarType): {
     guitarType === profileGuitar && profile
       ? clampMaxFret(profile.max_fret)
       : GUITAR_TYPES[guitarType].defaultMaxFret;
-  const naming: Naming = profile?.note_naming === "international" ? "international" : "german";
+  const naming: Naming = resolveNaming(profile?.note_naming);
   return { guitarType, maxFret, naming, profileGuitar };
 }

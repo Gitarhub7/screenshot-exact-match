@@ -47,6 +47,7 @@ export function webTokenCss(): string {
   --scale-note: ${colors.scaleNote};
   --extra-tone: ${colors.extraTone};
   --target: ${colors.target};
+  --played: ${colors.played};
   --success: ${colors.success};
   --warning: ${colors.warning};
   --error: ${colors.error};

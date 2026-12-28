@@ -22,7 +22,11 @@ export const profileQuery = queryOptions({
     const existing = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
     if (existing.error) throw existing.error;
     if (existing.data) return existing.data;
-    const created = await supabase.from("profiles").insert({ id }).select("*").single();
+    const created = await supabase
+      .from("profiles")
+      .insert({ id, note_naming: "international" })
+      .select("*")
+      .single();
     if (created.error) throw created.error;
     return created.data;
   },

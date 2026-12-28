@@ -24,7 +24,7 @@ export const STRING_COUNT = 6;
 export const OPEN_STRING_MIDI = [40, 45, 50, 55, 59, 64] as const;
 const OPEN_STRING_NOTES = ["E", "A", "D", "G", "B", "E"].map(mustParseNote);
 
-export function stringName(stringIndex: number, naming: Naming = "german"): string {
+export function stringName(stringIndex: number, naming: Naming = "international"): string {
   const note = OPEN_STRING_NOTES[stringIndex];
   if (!note) return "";
   const name = formatNote(note, naming);

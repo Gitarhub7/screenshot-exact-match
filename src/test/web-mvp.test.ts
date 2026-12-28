@@ -8,7 +8,7 @@ import { parseRepertoireParameters, repertoirePlaySearch } from "@/lib/repertoir
 import type { RepertoireItem } from "@/lib/data";
 import { SEED_PROGRESSIONS } from "@/music/core/seed-templates";
 import { VARIANTS, clampBpm, MAX_BPM, MIN_BPM } from "@/music/core/progression";
-import { allKeys, formatNote, mustParseNote, notePc } from "@/music/core/theory";
+import { allKeys, formatNote, keyId, mustParseNote, notePc, resolveNaming } from "@/music/core/theory";
 import { GUITAR_TYPES, availablePositions, clampMaxFret } from "@/music/guitar/fretboard";
 import { realizeProgression } from "@/music/guitar/realize";
 import { buildTab, chordFocus, scaleMarkers } from "@/music/guitar/tab";
@@ -37,6 +37,7 @@ describe("shared design and naming", () => {
     expect(css).toContain(`--success: ${colors.success}`);
     expect(css).toContain(`--warning: ${colors.warning}`);
     expect(css).toContain(`--error: ${colors.error}`);
+    expect(css).toContain(`--played: ${colors.played}`);
     expect(css).toContain(`--extra-tone: ${colors.extraTone}`);
     const sheet = readFileSync(resolve("src/design/tokens.css"), "utf8");
     expect(sheet).toContain(`--primary: ${colors.primary}`);
@@ -53,9 +54,15 @@ describe("guitar defaults and naming", () => {
     expect(clampMaxFret(30)).toBe(24);
   });
 
-  it("writes H and B in German by default", () => {
+  it("defaults to international B and Bb, and still supports German H and B", () => {
+    expect(formatNote(mustParseNote("B"))).toBe("B");
+    expect(formatNote(mustParseNote("Bb"))).toBe("Bb");
     expect(formatNote(mustParseNote("B"), "german")).toBe("H");
     expect(formatNote(mustParseNote("Bb"), "german")).toBe("B");
+    expect(resolveNaming(undefined)).toBe("international");
+    expect(resolveNaming("german")).toBe("german");
+    expect(keyId(allKeys("minor")[0]!)).toBe("Cm");
+    expect(keyId(allKeys("minor")[11]!)).toBe("Bm");
   });
 });
 

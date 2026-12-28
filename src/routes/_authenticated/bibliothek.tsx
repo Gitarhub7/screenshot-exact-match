@@ -41,7 +41,7 @@ function LibraryPage() {
   const [keyPc, setKeyPc] = useState(0);
   const [quality, setQuality] = useState<ChordQuality>("maj");
   const [scale, setScale] = useState<ScaleId>("major");
-  const [labels, setLabels] = useState<LabelMode>("intervals");
+  const [labels, setLabels] = useState<LabelMode>("notes");
   const [position, setPosition] = useState<number | null>(null);
 
   const key = keyFromPc(keyPc, mode);

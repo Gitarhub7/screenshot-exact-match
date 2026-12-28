@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate as useRouterNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +28,9 @@ import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -167,6 +179,8 @@ function ExerciseCard({
   selected,
   onSelect,
   detail,
+  active,
+  onStart,
   onDone,
 }: {
   kind: string;
@@ -174,6 +188,8 @@ function ExerciseCard({
   selected: Parsed<ExerciseContent> | undefined;
   onSelect: (id: string) => void;
   detail?: string;
+  active: boolean;
+  onStart: () => void;
   onDone: () => Promise<void>;
 }) {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
@@ -198,6 +214,9 @@ function ExerciseCard({
       </Select>
       <p className="text-sm text-muted-foreground">{selected.template.description}</p>
       {detail && <p className="rounded-lg bg-accent px-3 py-2 text-sm font-medium">{detail}</p>}
+      <Button className="h-11" variant={active ? "secondary" : "default"} onClick={onStart}>
+        {active ? "Übung läuft" : "Übung starten"}
+      </Button>
       <ol className="space-y-2">
         {steps.map((step, index) => {
           const id = `${selected.template.id}:${index}`;
@@ -273,7 +292,15 @@ function Workspace() {
   const [phrasingId, setPhrasingId] = useState<string | null>(null);
   const [selectedSegment, setSelectedSegment] = useState(0);
   const [beat, setBeat] = useState<number | null>(null);
-  const [labels, setLabels] = useState<LabelMode>("intervals");
+  const [labels, setLabels] = useState<LabelMode>("notes");
+  const [activeExercise, setActiveExercise] = useState<{
+    kind: "target" | "phrasing";
+    id: string;
+  } | null>(null);
+  const [leaveTarget, setLeaveTarget] = useState<
+    { type: "list" } | { type: "template"; id: string } | null
+  >(null);
+  const routerNavigate = useRouterNavigate();
   const [elapsed, setElapsed] = useState(0);
   const [loggedAt, setLoggedAt] = useState(0);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -312,7 +339,17 @@ function Workspace() {
   const targetExercise = targets.find((entry) => entry.template.id === targetId) ?? targets[0];
   const phrasingExercise =
     phrasings.find((entry) => entry.template.id === phrasingId) ?? phrasings[0];
-  const targetRole: ChordToneRole = targetExercise?.content.tone ?? "third";
+  const activeTarget =
+    activeExercise?.kind === "target"
+      ? (targets.find((entry) => entry.template.id === activeExercise.id) ?? targetExercise)
+      : undefined;
+  const activePhrasing =
+    activeExercise?.kind === "phrasing"
+      ? (phrasings.find((entry) => entry.template.id === activeExercise.id) ?? phrasingExercise)
+      : undefined;
+  const targetRole: ChordToneRole = activeTarget?.content.tone ?? "third";
+  const hasManualChordChanges =
+    Boolean(search.ov) && (search.ov ?? "") !== (savedParameters?.overrides ?? "");
 
   const piece = useMemo(
     () =>
@@ -343,6 +380,22 @@ function Workspace() {
   const title = search.n ?? saved?.title ?? template?.template.title ?? "Akkordfolge";
   const [saveTitle, setSaveTitle] = useState("");
 
+  const leaveTo = async (target: { type: "list" } | { type: "template"; id: string }) => {
+    if (target.type === "list") {
+      await routerNavigate({ to: "/akkordfolgen" });
+      return;
+    }
+    await routerNavigate({
+      to: "/akkordfolgen/spielen",
+      search: compact({ t: target.id, k: search.k }),
+    });
+  };
+
+  const requestLeave = (target: { type: "list" } | { type: "template"; id: string }) => {
+    if (hasManualChordChanges) setLeaveTarget(target);
+    else void leaveTo(target);
+  };
+
   const parameters = () => ({
     variant,
     meter: player.meter,
@@ -370,6 +423,12 @@ function Workspace() {
       await queryClient.invalidateQueries({ queryKey: ["repertoire"] });
       setSaveOpen(false);
       toast.success(`„${item.title}“ ist in deinem Repertoire.`);
+      const pendingLeave = leaveTarget;
+      setLeaveTarget(null);
+      if (pendingLeave) {
+        await leaveTo(pendingLeave);
+        return;
+      }
       await navigate({
         to: ".",
         search: (prev: Search) => ({ ...prev, item: item.id, n: item.title }),
@@ -437,6 +496,18 @@ function Workspace() {
     : Math.min(selectedSegment, piece.segments.length - 1);
   const focusSegment = piece.segments[focusIndex];
   const focus = chordFocus(piece, focusIndex, { labels, naming, targetRole });
+  const fretMarkers = activeTarget
+    ? focus.markers
+    : focus.markers.map((marker) => ({ ...marker, target: false }));
+  const romanLine = content.chords.map((chord) => romanNumeral(chord, mode)).join(" – ");
+  const chordLine = piece.segments
+    .map((segment) => chordSymbol(segment.resolved.root, segment.resolved.quality, naming))
+    .join(" – ");
+  const nextSegment =
+    piece.segments.find(
+      (segment) =>
+        segment.index > focusIndex && segment.chordIndex !== piece.segments[focusIndex]?.chordIndex,
+    ) ?? piece.segments.find((segment) => segment.chordIndex !== piece.segments[focusIndex]?.chordIndex);
   const unlogged = Math.round(elapsed - loggedAt);
   const positions = availablePositions(maxFret);
   const variantInfo = VARIANTS.find((entry) => entry.id === variant);
@@ -445,17 +516,47 @@ function Workspace() {
   return (
     <div className="space-y-5">
       <div>
-        <Link
-          to="/akkordfolgen"
+        <button
+          type="button"
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          onClick={() => requestLeave({ type: "list" })}
         >
           <ArrowLeft className="size-4" /> Alle Akkordfolgen
-        </Link>
+        </button>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
-            <p className="mt-1 text-muted-foreground">
-              {content.chords.map((chord) => romanNumeral(chord, mode)).join(" – ")} in{" "}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <h1 className="text-3xl font-semibold sm:text-4xl">{romanLine}</h1>
+              <Select
+                value={template?.template.id ?? ""}
+                onValueChange={(id) => {
+                  if (id && id !== template?.template.id) requestLeave({ type: "template", id });
+                }}
+              >
+                <SelectTrigger className="h-11 w-full sm:w-72" aria-label="Akkordfolge wechseln">
+                  <SelectValue placeholder="Akkordfolge wählen" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(["major", "minor"] as const).map((group) => (
+                    <SelectGroup key={group}>
+                      <SelectLabel>{group === "major" ? "Dur" : "Moll"}</SelectLabel>
+                      {progressions
+                        .filter((entry) => entry.content.mode === group)
+                        .map((entry) => (
+                          <SelectItem key={entry.template.id} value={entry.template.id}>
+                            {entry.content.chords
+                              .map((chord) => romanNumeral(chord, entry.content.mode))
+                              .join(" – ")}
+                          </SelectItem>
+                        ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="mt-1 text-lg font-medium">{chordLine}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {title !== romanLine ? `${title} · ` : ""}
               {formatKey(key, naming)}
             </p>
           </div>
@@ -581,7 +682,11 @@ function Workspace() {
             ? `Griffbrett · ${chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}`
             : "Griffbrett"
         }
-        hint={`Zielton für den nächsten Wechsel: ${targetToneCaption(targetRole, focus.targetLabel)} (${focus.targetLabel}) = ${focus.targetNote}.`}
+        {...(activeTarget
+          ? {
+              hint: `Zielton für den nächsten Wechsel: ${targetToneCaption(targetRole, focus.targetLabel)} (${focus.targetLabel}) = ${focus.targetNote}.`,
+            }
+          : {})}
       >
         <div className="mb-3">
           <Segmented
@@ -589,20 +694,83 @@ function Workspace() {
             value={labels}
             onChange={setLabels}
             options={[
-              { value: "intervals", label: "Intervalle" },
               { value: "notes", label: "Notennamen" },
+              { value: "intervals", label: "Intervalle" },
             ]}
           />
         </div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0">
         <Fretboard
-          markers={focus.markers}
+          markers={fretMarkers}
           lowFret={focus.lowFret}
           highFret={focus.highFret}
           naming={naming}
           label="Griffbrett mit Akkordtönen und Zielton"
         />
         <div className="mt-3">
-          <FretboardLegend />
+          <FretboardLegend withTarget={Boolean(activeTarget)} />
+        </div>
+        <div className="mt-4">
+          <p className="mb-2 text-xs text-muted-foreground">Aktuelle Akkordfolge</p>
+          <ol className="flex flex-wrap gap-1.5">
+            {piece.segments.map((segment) => {
+              const name = chordSymbol(segment.resolved.root, segment.resolved.quality, naming);
+              const current = segment.index === focusIndex;
+              const next = nextSegment?.index === segment.index && !current;
+              return (
+                <li key={segment.index}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSegment(segment.index)}
+                    className={
+                      current
+                        ? "min-h-11 rounded-lg border border-primary bg-primary px-3 text-sm font-semibold text-primary-foreground"
+                        : next
+                          ? "min-h-11 rounded-lg border border-played bg-secondary px-3 text-sm font-semibold"
+                          : "min-h-11 rounded-lg border border-border bg-secondary px-3 text-sm"
+                    }
+                  >
+                    {name}
+                    {current ? " · jetzt" : next ? " · als Nächstes" : ""}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+          </div>
+          {(activeTarget || activePhrasing) && (
+            <aside className="rounded-lg border border-border bg-accent/40 p-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+                Aktive Übung
+              </p>
+              <h3 className="mt-2 text-lg font-semibold">
+                {(activeTarget ?? activePhrasing)?.template.title}
+              </h3>
+              <p className="mt-2 text-sm">
+                {(activeTarget ?? activePhrasing)?.template.description}
+              </p>
+              {activeTarget && (
+                <p className="mt-2 text-sm font-medium">
+                  Auf dem Griffbrett pulsiert jeweils die{" "}
+                  {targetToneCaption(targetRole, focus.targetLabel)} des nächsten Akkords.
+                </p>
+              )}
+              <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
+                {(activeTarget ?? activePhrasing)?.content.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <Button
+                variant="secondary"
+                className="mt-4 h-11"
+                onClick={() => setActiveExercise(null)}
+              >
+                Übung beenden
+              </Button>
+            </aside>
+          )}
         </div>
       </Panel>
 
@@ -641,8 +809,14 @@ function Workspace() {
             exercises={targets}
             selected={targetExercise}
             onSelect={setTargetId}
-            detail={`Auf dem Griffbrett pulsiert jeweils die ${ROLE_LABEL[targetRole]} des nächsten Akkords.`}
-            onDone={() => bumpSkillStat("target_note", targetRole)}
+            detail={`Auf dem Griffbrett pulsiert jeweils die ${ROLE_LABEL[targetExercise?.content.tone ?? "third"]} des nächsten Akkords.`}
+            active={activeExercise?.kind === "target" && activeExercise.id === targetExercise?.template.id}
+            onStart={() => {
+              if (!targetExercise) return;
+              setTargetId(targetExercise.template.id);
+              setActiveExercise({ kind: "target", id: targetExercise.template.id });
+            }}
+            onDone={() => bumpSkillStat("target_note", targetExercise?.content.tone ?? "third")}
           />
         </Panel>
         <Panel title="Phrasierungs-Übung">
@@ -651,10 +825,61 @@ function Workspace() {
             exercises={phrasings}
             selected={phrasingExercise}
             onSelect={setPhrasingId}
+            active={
+              activeExercise?.kind === "phrasing" &&
+              activeExercise.id === phrasingExercise?.template.id
+            }
+            onStart={() => {
+              if (!phrasingExercise) return;
+              setPhrasingId(phrasingExercise.template.id);
+              setActiveExercise({ kind: "phrasing", id: phrasingExercise.template.id });
+            }}
             onDone={() => bumpSkillStat("technique", "phrasing")}
           />
         </Panel>
       </div>
+
+      <AlertDialog
+        open={leaveTarget !== null && !saveOpen}
+        onOpenChange={(open) => {
+          if (!open && !saveOpen) setLeaveTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Akkordänderungen speichern?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Du hast Akkordtypen geändert. Sollen sie im Repertoire gespeichert werden, bevor du
+              die Akkordfolge wechselst?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <Button
+              variant="secondary"
+              className="h-11"
+              onClick={() => {
+                const target = leaveTarget;
+                setLeaveTarget(null);
+                if (target) void leaveTo(target);
+              }}
+            >
+              Ohne Speichern wechseln
+            </Button>
+            <AlertDialogAction
+              onClick={() => {
+                if (search.item) save.mutate(title);
+                else {
+                  setSaveTitle(`${title} in ${formatKey(key, naming)} (${variantInfo?.label ?? ""})`);
+                  setSaveOpen(true);
+                }
+              }}
+            >
+              Speichern
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
         <DialogContent>

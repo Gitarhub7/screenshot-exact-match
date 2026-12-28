@@ -4,11 +4,11 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
-import { Chip, GuitarTypeSwitch, Segmented } from "@/components/music/controls";
+import { Chip, FavoriteKeyPicker, GuitarTypeSwitch, Segmented } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { errorMessage, profileQuery, updateProfile } from "@/lib/data";
 import { LEARNING_GOALS, SKILL_LEVELS } from "@/lib/templates";
-import { allKeys, formatNote, keyId } from "@/music/core/theory";
+import { resolveNaming } from "@/music/core/theory";
 import { GUITAR_TYPES, type GuitarType, isGuitarType } from "@/music/guitar/fretboard";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
@@ -37,6 +37,7 @@ function Onboarding() {
         guitar_type: guitar,
         max_fret: GUITAR_TYPES[guitar].defaultMaxFret,
         onboarded_at: new Date().toISOString(),
+        note_naming: resolveNaming(profile.note_naming),
         ...(skip ? {} : { skill_level: skill || null, learning_goals: goals, favorite_keys: keys }),
       }),
     onSuccess: async (updated) => {
@@ -102,17 +103,11 @@ function Onboarding() {
           <p className="mb-3 mt-1 text-sm text-muted-foreground">
             Damit du in vertrauten Tonarten startest und von dort aus neue erschließt.
           </p>
-          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
-            {allKeys("major").map((key) => (
-              <Chip
-                key={keyId(key)}
-                active={keys.includes(keyId(key))}
-                onClick={() => setKeys(toggle(keys, keyId(key)))}
-              >
-                {formatNote(key.tonic, "german")}
-              </Chip>
-            ))}
-          </div>
+          <FavoriteKeyPicker
+            value={keys}
+            onChange={setKeys}
+            naming={resolveNaming(profile.note_naming)}
+          />
         </section>
       </div>
 

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import {
   Chip,
+  FavoriteKeyPicker,
   GuitarTypeSwitch,
   PageHeader,
   Panel,
@@ -17,7 +18,7 @@ import {
 import { APP_NAME } from "@/config/app";
 import { errorMessage, profileQuery, updateProfile } from "@/lib/data";
 import { LEARNING_GOALS, SKILL_LEVELS } from "@/lib/templates";
-import { allKeys, formatNote, keyId } from "@/music/core/theory";
+import { resolveNaming } from "@/music/core/theory";
 import {
   GUITAR_TYPES,
   MAX_MAX_FRET,
@@ -47,9 +48,7 @@ function ProfilePage() {
     isGuitarType(profile.guitar_type) ? profile.guitar_type : "western",
   );
   const [maxFret, setMaxFret] = useState(clampMaxFret(profile.max_fret));
-  const [naming, setNaming] = useState<"german" | "international">(
-    profile.note_naming === "international" ? "international" : "german",
-  );
+  const [naming, setNaming] = useState<"german" | "international">(resolveNaming(profile.note_naming));
   const [skill, setSkill] = useState(profile.skill_level ?? "");
   const [goals, setGoals] = useState<string[]>(profile.learning_goals);
   const [keys, setKeys] = useState<string[]>(profile.favorite_keys);
@@ -126,12 +125,12 @@ function ProfilePage() {
             value={naming}
             onChange={setNaming}
             options={[
+              { value: "international", label: "International: B und Bb" },
               {
                 value: "german",
                 label: "Deutsch: H und B",
                 hint: "H ist das internationale B, B ist Bb",
               },
-              { value: "international", label: "International: B und Bb" },
             ]}
           />
         </Panel>
@@ -163,18 +162,8 @@ function ProfilePage() {
           </div>
         </Panel>
 
-        <Panel title="Lieblingstonarten">
-          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
-            {allKeys("major").map((key) => (
-              <Chip
-                key={keyId(key)}
-                active={keys.includes(keyId(key))}
-                onClick={() => setKeys(toggle(keys, keyId(key)))}
-              >
-                {formatNote(key.tonic, naming)}
-              </Chip>
-            ))}
-          </div>
+        <Panel title="Lieblingstonarten" hint="Dur und Moll getrennt, in der gewählten Schreibweise.">
+          <FavoriteKeyPicker value={keys} onChange={setKeys} naming={naming} />
         </Panel>
 
         <Button className="h-12 px-8" disabled={save.isPending} onClick={() => save.mutate()}>
