@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { colors, semantic, tokens } from "@/design/tokens";
 import { webTokenCss } from "@/design/web-css";
+import { bundledExercises } from "@/lib/bundled-exercises";
 import { bundledTemplates, DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
 import {
   guestExercisePool,
@@ -29,7 +30,7 @@ import {
   progressionRomanLabel,
   relativeAxisHint,
 } from "@/lib/progressions";
-import { phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
+import { progressionTemplates } from "@/lib/templates";
 import { SEED_EXERCISES, SEED_PROGRESSIONS } from "@/music/core/seed-templates";
 import { VARIANTS, clampBpm, MAX_BPM, MIN_BPM } from "@/music/core/progression";
 import {
@@ -379,9 +380,8 @@ describe("guest workspace defaults and practice rules", () => {
   });
 
   it("assigns existing exercises to levels, keeps chronological order and applies the free rule", () => {
-    const templates = bundledTemplates();
-    const ranked = rankExercises(targetExercises(templates), phrasingExercises(templates));
-    expect(ranked.map((entry) => entry.template.title)).toEqual([
+    const ranked = rankExercises(bundledExercises());
+    expect(ranked.map((entry) => entry.title)).toEqual([
       "Grundton als Anker",
       "Ein Ton pro Takt",
       "Lande auf der Terz",
@@ -392,44 +392,35 @@ describe("guest workspace defaults and practice rules", () => {
       "Septime als Farbe",
     ]);
     expect(ranked.map((entry) => entry.level)).toEqual([1, 1, 2, 3, 4, 5, 6, 7]);
-    expect(ranked.find((entry) => entry.template.title === "Lande auf der Terz")?.level).toBe(2);
-    expect(ranked.find((entry) => entry.template.title === "Drei Töne, viel Luft")?.level).toBe(3);
+    expect(ranked.find((entry) => entry.title === "Lande auf der Terz")?.level).toBe(2);
+    expect(ranked.find((entry) => entry.title === "Drei Töne, viel Luft")?.level).toBe(3);
     expect(SEED_EXERCISES).toHaveLength(8);
     expect(
       ranked.every((entry, index) => index === 0 || entry.level >= ranked[index - 1]!.level),
     ).toBe(true);
-    const free = ranked.filter((entry) => isFreeExercise(entry, ranked));
-    expect(free.map((entry) => entry.template.title)).toEqual([
+    const free = ranked.filter((entry) => isFreeExercise(entry));
+    expect(free.map((entry) => entry.title)).toEqual([
       "Grundton als Anker",
       "Lande auf der Terz",
       "Drei Töne, viel Luft",
       "Quinte als offene Frage",
     ]);
-    expect(nextOpenExercise(ranked, new Set(), false)?.template.title).toBe("Grundton als Anker");
-    expect(
-      isFreeExercise(
-        ranked.find((entry) => entry.template.title === "Ein Ton pro Takt")!,
-        ranked,
-      ),
-    ).toBe(false);
-    expect(
-      isFreeExercise(
-        ranked.find((entry) => entry.template.title === "Septime als Farbe")!,
-        ranked,
-      ),
-    ).toBe(false);
+    expect(nextOpenExercise(ranked, new Set(), false)?.title).toBe("Grundton als Anker");
+    expect(isFreeExercise(ranked.find((entry) => entry.title === "Ein Ton pro Takt")!)).toBe(false);
+    expect(isFreeExercise(ranked.find((entry) => entry.title === "Septime als Farbe")!)).toBe(false);
     const guestPool = guestExercisePool(ranked);
     expect(guestPool).toHaveLength(4);
     expect(guestPool.map((entry) => entry.level)).toEqual([1, 2, 3, 4]);
-    expect(practiceExercisePair(guestPool, new Set()).map((entry) => entry.template.title)).toEqual(
-      ["Grundton als Anker", "Lande auf der Terz"],
-    );
+    expect(practiceExercisePair(guestPool, new Set()).map((entry) => entry.title)).toEqual([
+      "Grundton als Anker",
+      "Lande auf der Terz",
+    ]);
     expect(
       practiceExercisePair(guestPool, new Set(["00000000-0000-4000-8000-000000000202"])).map(
-        (entry) => entry.template.title,
+        (entry) => entry.title,
       ),
     ).toEqual(["Lande auf der Terz", "Drei Töne, viel Luft"]);
-    expect(practiceExercisePair(ranked, new Set()).map((entry) => entry.template.title)).toEqual([
+    expect(practiceExercisePair(ranked, new Set()).map((entry) => entry.title)).toEqual([
       "Grundton als Anker",
       "Ein Ton pro Takt",
     ]);

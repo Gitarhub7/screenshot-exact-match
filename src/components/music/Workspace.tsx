@@ -40,6 +40,7 @@ import {
   authUserQuery,
   bumpSkillStat,
   errorMessage,
+  exercisesQuery,
   logPracticeSession,
   templatesQuery,
 } from "@/lib/data";
@@ -59,7 +60,7 @@ import {
   type FretboardLayers,
 } from "@/lib/fretboard-layers";
 import { progressionChordLine, progressionOptionLabel, relativeAxisHint } from "@/lib/progressions";
-import { phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
+import { progressionTemplates } from "@/lib/templates";
 import {
   compact,
   decodeOverrides,
@@ -129,6 +130,7 @@ export function Workspace({
   const queryClient = useQueryClient();
   const routerNavigate = useRouterNavigate();
   const { data: templates } = useSuspenseQuery(templatesQuery);
+  const { data: exercises } = useSuspenseQuery(exercisesQuery);
   const { data: user } = useQuery(authUserQuery);
   const signedIn = Boolean(user);
   const { guitarType, maxFret, naming } = useGuitar(undefined, search.f);
@@ -142,7 +144,7 @@ export function Workspace({
   );
   const content =
     decodeProgression(search.c) ?? template?.content ?? defaultTemplate?.content ?? null;
-  const ranked = rankExercises(targetExercises(templates), phrasingExercises(templates));
+  const ranked = rankExercises(exercises);
 
   const [selectedSegment, setSelectedSegment] = useState(0);
   const [beat, setBeat] = useState<number | null>(null);
@@ -271,7 +273,7 @@ export function Workspace({
     ? playingSegment.index
     : Math.min(selectedSegment, piece.segments.length - 1);
   const focusSegment = piece.segments[focusIndex];
-  const activeTarget = activeExercise?.kind === "target" ? activeExercise : undefined;
+  const activeTarget = activeExercise?.kind === "target_note" ? activeExercise : undefined;
   const targetRole: ChordToneRole = activeTarget?.content.tone ?? "third";
   const focus = chordFocus(piece, focusIndex, { labels, naming, targetRole });
   const fretMarkers = filterFretMarkers(focus.markers, {
@@ -300,11 +302,11 @@ export function Workspace({
   );
 
   const markDone = async (exercise: RankedExercise) => {
-    const next = [...completed, exercise.template.id];
+    const next = [...completed, exercise.id];
     writeCompletedExercises(user?.id ?? null, next);
     setCompleted(next);
     if (!signedIn) return;
-    if (exercise.kind === "target") {
+    if (exercise.kind === "target_note") {
       await bumpSkillStat("target_note", exercise.content.tone ?? "third");
     } else {
       await bumpSkillStat("technique", "phrasing");
@@ -485,7 +487,7 @@ export function Workspace({
                 <p className="text-xs font-semibold text-primary">Aktive Übung</p>
                 <div className="mt-2 flex items-start gap-3">
                   <LevelRing level={activeExercise.level} />
-                  <h3 className="text-lg font-semibold">{activeExercise.template.title}</h3>
+                  <h3 className="text-lg font-semibold">{activeExercise.title}</h3>
                 </div>
                 <p className="mt-2 text-sm">{activeExercise.instruction}</p>
                 {activeTarget && (
@@ -495,7 +497,7 @@ export function Workspace({
                   </p>
                 )}
                 <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
-                  {activeExercise.content.steps.map((step) => (
+                  {activeExercise.steps.map((step) => (
                     <li key={step}>{step}</li>
                   ))}
                 </ol>
@@ -597,11 +599,11 @@ export function Workspace({
           <ol className="grid gap-3 lg:grid-cols-2">
             {visibleExercises.map((exercise) => (
               <ExerciseCard
-                key={exercise.template.id}
+                key={exercise.id}
                 exercise={exercise}
-                done={completedSet.has(exercise.template.id)}
-                highlighted={nextExercise?.template.id === exercise.template.id}
-                active={activeExercise?.template.id === exercise.template.id}
+                done={completedSet.has(exercise.id)}
+                highlighted={nextExercise?.id === exercise.id}
+                active={activeExercise?.id === exercise.id}
                 onStart={() => startExercise(exercise)}
                 onDone={() => markDone(exercise)}
               />
@@ -678,27 +680,27 @@ export function Workspace({
           <ol className="space-y-2">
             {exercisePool.map((exercise) => (
               <li
-                key={exercise.template.id}
+                key={exercise.id}
                 className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
               >
                 <div className="min-w-0">
                   <p className="font-medium">
-                    {exercise.level} · {exercise.template.title}
+                    {exercise.level} · {exercise.title}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {completedSet.has(exercise.template.id)
+                    {completedSet.has(exercise.id)
                       ? "Geschafft"
-                      : nextExercise?.template.id === exercise.template.id
+                      : nextExercise?.id === exercise.id
                         ? "Als Nächstes"
                         : "Offen"}
                   </p>
                 </div>
                 <Button
                   className="h-10 shrink-0"
-                  variant={activeExercise?.template.id === exercise.template.id ? "secondary" : "default"}
+                  variant={activeExercise?.id === exercise.id ? "secondary" : "default"}
                   onClick={() => startExercise(exercise)}
                 >
-                  {activeExercise?.template.id === exercise.template.id ? "Läuft" : "Starten"}
+                  {activeExercise?.id === exercise.id ? "Läuft" : "Starten"}
                 </Button>
               </li>
             ))}
@@ -781,7 +783,7 @@ function ExerciseCard({
         <LevelRing level={exercise.level} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-semibold">{exercise.template.title}</h3>
+            <h3 className="text-lg font-semibold">{exercise.title}</h3>
             {done && (
               <span className="inline-flex items-center gap-1 text-sm font-semibold text-success">
                 <Check className="size-4" /> Geschafft
@@ -801,7 +803,7 @@ function ExerciseCard({
             <ExerciseSteps exercise={exercise} done={done} onDone={onDone} />
           ) : (
             <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-              {exercise.content.steps.map((step) => (
+              {exercise.steps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
@@ -822,15 +824,15 @@ function ExerciseSteps({
   onDone: () => Promise<void>;
 }) {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
-  const steps = exercise.content.steps;
-  const remaining = steps.filter((_, index) => !checked[`${exercise.template.id}:${index}`]).length;
+  const steps = exercise.steps;
+  const remaining = steps.filter((_, index) => !checked[`${exercise.id}:${index}`]).length;
   const allChecked = remaining === 0;
   return (
     <div className="mt-3 space-y-2">
       <p className="text-xs text-muted-foreground">Hake die Schritte ab, wenn du sie gespielt hast.</p>
       <ol className="space-y-2">
         {steps.map((step, index) => {
-          const id = `${exercise.template.id}:${index}`;
+          const id = `${exercise.id}:${index}`;
           return (
             <li key={id} className="flex min-h-9 items-start gap-3">
               <Checkbox

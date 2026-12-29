@@ -209,6 +209,61 @@ export type Database = {
           },
         ]
       }
+      exercises: {
+        Row: {
+          category: string
+          content: NonNullable<Json>
+          created_at: string
+          description: string
+          id: string
+          instruction: string
+          is_free: boolean
+          kind: string
+          level: number
+          slug: string
+          sort_order: number
+          status: string
+          steps: NonNullable<Json>
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          content?: NonNullable<Json>
+          created_at?: string
+          description?: string
+          id?: string
+          instruction?: string
+          is_free?: boolean
+          kind: string
+          level?: number
+          slug: string
+          sort_order?: number
+          status?: string
+          steps?: NonNullable<Json>
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          content?: NonNullable<Json>
+          created_at?: string
+          description?: string
+          id?: string
+          instruction?: string
+          is_free?: boolean
+          kind?: string
+          level?: number
+          slug?: string
+          sort_order?: number
+          status?: string
+          steps?: NonNullable<Json>
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       templates: {
         Row: {
           content: NonNullable<Json>

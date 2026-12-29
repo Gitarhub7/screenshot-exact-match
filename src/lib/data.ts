@@ -3,11 +3,17 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { bundledTemplates } from "@/lib/bundled-templates";
+import {
+  resolvePublishedExercises,
+  type ExerciseRecord,
+  type ExerciseRow,
+} from "@/lib/exercise-catalog";
 
 export type Profile = Tables<"profiles">;
 export type Template = Tables<"templates">;
 export type PracticeSession = Tables<"practice_sessions">;
 export type SkillStat = Tables<"skill_stats">;
+export type Exercise = Tables<"exercises">;
 
 async function currentUserId(): Promise<string> {
   const { data, error } = await supabase.auth.getUser();
@@ -79,6 +85,60 @@ export const templatesQuery = queryOptions({
     if (error) throw error;
     return data.length > 0 ? data : bundledTemplates();
   },
+  staleTime: 10 * 60_000,
+});
+
+const EXERCISE_LOAD_TIMEOUT_MS = 4000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Zeitüberschreitung")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+async function loadPublishedExerciseRows(): Promise<{
+  rows: ExerciseRow[] | null;
+  failed: boolean;
+}> {
+  try {
+    const { data, error } = await withTimeout(
+      Promise.resolve(
+        supabase
+          .from("exercises")
+          .select("*")
+          .eq("status", "published")
+          .order("level")
+          .order("sort_order")
+          .order("slug"),
+      ),
+      EXERCISE_LOAD_TIMEOUT_MS,
+    );
+    if (error) return { rows: null, failed: true };
+    return { rows: data, failed: false };
+  } catch {
+    return { rows: null, failed: true };
+  }
+}
+
+/** Published exercises, sorted by level and sort_order. Falls back when the table is missing or empty. */
+export async function loadPublishedExercises(): Promise<ExerciseRecord[]> {
+  const result = await loadPublishedExerciseRows();
+  return resolvePublishedExercises(result.rows, result.failed);
+}
+
+export const exercisesQuery = queryOptions({
+  queryKey: ["exercises"],
+  queryFn: loadPublishedExercises,
   staleTime: 10 * 60_000,
 });
 

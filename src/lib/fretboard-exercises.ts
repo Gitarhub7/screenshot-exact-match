@@ -4,10 +4,12 @@ import { STRING_COUNT } from "@/music/guitar/fretboard";
 export interface FretboardExercise {
   id: string;
   level: number;
+  sort_order?: number;
   title: string;
   instruction: string;
   steps: string[];
-  kind: "strings" | "scale" | "random" | "intervals";
+  kind: "strings" | "scale" | "random" | "intervals" | "chord_builder";
+  is_free?: boolean;
   direction?: "up" | "down";
   mode?: Mode;
   scale?: ScaleId;
@@ -201,7 +203,12 @@ export function orderedFretboardExercises(
 ): FretboardExercise[] {
   return catalog
     .map((exercise, index) => ({ exercise, index }))
-    .sort((a, b) => a.exercise.level - b.exercise.level || a.index - b.index)
+    .sort(
+      (a, b) =>
+        a.exercise.level - b.exercise.level ||
+        (a.exercise.sort_order ?? a.index) - (b.exercise.sort_order ?? b.index) ||
+        a.index - b.index,
+    )
     .map((entry) => entry.exercise);
 }
 

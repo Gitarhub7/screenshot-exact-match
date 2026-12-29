@@ -6,14 +6,21 @@ import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { resolveDashboardPractice } from "@/lib/dashboard";
-import { authUserQuery, profileQuery, sessionsQuery, skillStatsQuery, templatesQuery } from "@/lib/data";
+import {
+  authUserQuery,
+  exercisesQuery,
+  profileQuery,
+  sessionsQuery,
+  skillStatsQuery,
+  templatesQuery,
+} from "@/lib/data";
 import {
   nextOpenExercise,
   rankExercises,
   readCompletedExercises,
 } from "@/lib/exercises";
 import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
-import { LEARNING_GOALS, phrasingExercises, targetExercises } from "@/lib/templates";
+import { LEARNING_GOALS } from "@/lib/templates";
 import { formatKey, keyId, parseKeyId } from "@/music/core/theory";
 import { GUITAR_TYPES } from "@/music/guitar/fretboard";
 
@@ -23,6 +30,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     Promise.all([
       context.queryClient.ensureQueryData(profileQuery),
       context.queryClient.ensureQueryData(templatesQuery),
+      context.queryClient.ensureQueryData(exercisesQuery),
       context.queryClient.ensureQueryData(sessionsQuery),
       context.queryClient.ensureQueryData(skillStatsQuery),
     ]),
@@ -38,6 +46,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Dashboard() {
   const { data: profile } = useSuspenseQuery(profileQuery);
   const { data: templates } = useSuspenseQuery(templatesQuery);
+  const { data: exercises } = useSuspenseQuery(exercisesQuery);
   const { data: sessions } = useSuspenseQuery(sessionsQuery);
   const { data: stats } = useSuspenseQuery(skillStatsQuery);
   const { data: user } = useQuery(authUserQuery);
@@ -54,8 +63,8 @@ function Dashboard() {
   const practicedKeys = stats.filter((stat) => stat.dimension === "key").slice(0, 6);
   const greeting = profile.display_name ? `Hallo ${profile.display_name}` : "Heute üben";
   const ranked = useMemo(
-    () => rankExercises(targetExercises(templates), phrasingExercises(templates)),
-    [templates],
+    () => rankExercises(exercises),
+    [exercises],
   );
   const nextExercise = nextOpenExercise(ranked, new Set(completed), true);
   const practice = resolveDashboardPractice({
@@ -76,7 +85,7 @@ function Dashboard() {
         <Panel title="Weiter üben">
           {nextExercise ? (
             <>
-              <p className="font-display text-2xl font-semibold">{nextExercise.template.title}</p>
+              <p className="font-display text-2xl font-semibold">{nextExercise.title}</p>
               <p className="mt-2 text-sm text-muted-foreground">
                 Level {nextExercise.level}. Die Schritte startest du auf der Übungsseite.
               </p>

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Workspace } from "@/components/music/Workspace";
 import { StateMessage } from "@/components/music/controls";
 import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
-import { templatesQuery } from "@/lib/data";
+import { exercisesQuery, templatesQuery } from "@/lib/data";
 import { compact } from "@/lib/workspace-params";
 import { parseWorkspaceSearch, type WorkspaceSearch } from "@/lib/workspace-search";
 
@@ -18,7 +18,11 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(templatesQuery),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(templatesQuery),
+      context.queryClient.ensureQueryData(exercisesQuery),
+    ]),
   component: HomeWorkspace,
   errorComponent: () => (
     <StateMessage

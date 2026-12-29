@@ -35,7 +35,9 @@ import {
   writeCompletedFretboardExercises,
   type FretboardExercise,
 } from "@/lib/fretboard-exercises";
-import { authUserQuery } from "@/lib/data";
+import { bundledExercises } from "@/lib/bundled-exercises";
+import { authUserQuery, exercisesQuery } from "@/lib/data";
+import { fretboardExercisesFromCatalog } from "@/lib/exercise-catalog";
 import {
   CHORD_QUALITIES,
   CHORD_QUALITY_IDS,
@@ -109,7 +111,24 @@ const INTERVAL_CHOICES = [...INTERVAL_NAMES].sort(
 function FretboardPage() {
   const { naming, maxFret } = useGuitar();
   const { data: user } = useQuery(authUserQuery);
-  const catalog = useMemo(() => orderedFretboardExercises(), []);
+  const { data: exerciseRows } = useQuery({
+    ...exercisesQuery,
+    placeholderData: bundledExercises(),
+  });
+  const catalog = useMemo(
+    () =>
+      orderedFretboardExercises(
+        fretboardExercisesFromCatalog(exerciseRows ?? bundledExercises(), "fretboard_scale"),
+      ),
+    [exerciseRows],
+  );
+  const chordCatalog = useMemo(
+    () =>
+      orderedFretboardExercises(
+        fretboardExercisesFromCatalog(exerciseRows ?? bundledExercises(), "fretboard_chord"),
+      ),
+    [exerciseRows],
+  );
   const [view, setView] = useState<BoardView>("scales");
   const [mode, setMode] = useState<Mode>("minor");
   const [keyPc, setKeyPc] = useState(4);
@@ -134,8 +153,9 @@ function FretboardPage() {
   const chordKey = keyFromPc(keyPc, "major");
   const positions = availablePositions(maxFret);
   const completedSet = useMemo(() => new Set(completed), [completed]);
-  const visible = fretboardExercisePair(catalog, completedSet);
-  const nextExercise = nextFretboardExercise(catalog, completedSet);
+  const activeCatalog = view === "chords" ? chordCatalog : catalog;
+  const visible = fretboardExercisePair(activeCatalog, completedSet);
+  const nextExercise = nextFretboardExercise(activeCatalog, completedSet);
   const labelMode = labels === "degrees" ? "intervals" : "notes";
   const baseMarkers = useMemo(
     () => scaleMarkers(scaleKey, scale, { labels: labelMode, naming, maxFret, position }),
@@ -170,7 +190,7 @@ function FretboardPage() {
 
   const startExercise = (exercise: FretboardExercise) => {
     setActive(exercise);
-    setView("scales");
+    setView(exercise.kind === "chord_builder" ? "chords" : "scales");
     setSelected(null);
     if (exercise.scale) {
       setScale(exercise.scale);
@@ -255,6 +275,10 @@ function FretboardPage() {
         randomCount: state.randomCount + 1,
         feedback: "Richtig.",
       }));
+      return;
+    }
+    if (active.kind === "chord_builder") {
+      setSelected({ string: marker.string, fret: marker.fret });
       return;
     }
     if (active.kind === "intervals") {
@@ -538,30 +562,39 @@ function FretboardPage() {
         </Panel>
       )}
 
-      {view === "scales" && (
-        <>
-          <Panel className="mt-4" title="Übungen">
-            <ol className="grid gap-3 lg:grid-cols-2">
-              {visible.map((exercise) => (
-                <FretboardExerciseCard
-                  key={exercise.id}
-                  exercise={exercise}
-                  done={completedSet.has(exercise.id)}
-                  highlighted={nextExercise?.id === exercise.id}
-                  active={active?.id === exercise.id}
-                  onStart={() => startExercise(exercise)}
-                  onDone={() => markDone(exercise)}
-                />
-              ))}
-            </ol>
-          </Panel>
+      <Panel className="mt-4" title="Übungen">
+        {activeCatalog.length === 0 ? (
+          <StateMessage
+            title={view === "chords" ? "Noch keine Akkordübungen" : "Noch keine Griffbrettübungen"}
+            text={
+              view === "chords"
+                ? "Für Akkorde sind noch keine Übungen hinterlegt. Die Griffe kannst du oben nachschlagen."
+                : "Für Skalen sind gerade keine Übungen hinterlegt."
+            }
+          />
+        ) : (
+          <ol className="grid gap-3 lg:grid-cols-2">
+            {visible.map((exercise) => (
+              <FretboardExerciseCard
+                key={exercise.id}
+                exercise={exercise}
+                done={completedSet.has(exercise.id)}
+                highlighted={nextExercise?.id === exercise.id}
+                active={active?.id === exercise.id}
+                onStart={() => startExercise(exercise)}
+                onDone={() => markDone(exercise)}
+              />
+            ))}
+          </ol>
+        )}
+      </Panel>
 
-          <div className="mt-4 flex flex-wrap justify-center gap-2 pb-6">
-            <Button variant="secondary" className="h-11" onClick={() => setAllOpen(true)}>
-              Alle Übungen
-            </Button>
-          </div>
-        </>
+      {activeCatalog.length > 0 && (
+        <div className="mt-4 flex flex-wrap justify-center gap-2 pb-6">
+          <Button variant="secondary" className="h-11" onClick={() => setAllOpen(true)}>
+            Alle Übungen
+          </Button>
+        </div>
       )}
 
       <Dialog open={allOpen} onOpenChange={setAllOpen}>
@@ -573,7 +606,7 @@ function FretboardPage() {
             </DialogDescription>
           </DialogHeader>
           <ol className="space-y-2">
-            {catalog.map((exercise) => (
+            {activeCatalog.map((exercise) => (
               <li
                 key={exercise.id}
                 className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
@@ -745,6 +778,9 @@ function exercisePrompt({
   }
   if (active.kind === "random") {
     return `Spiele und klicke: ${note(run.randomPc)}.`;
+  }
+  if (active.kind === "chord_builder") {
+    return "Spiele den Akkord auf der Gitarre und hake die Schritte ab.";
   }
   if (active.kind === "intervals") {
     const root = roots[run.rootIndex] ?? keyPc;
