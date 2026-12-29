@@ -31,10 +31,12 @@
   --fretboard-edge: oklch(0.2 0.04 44);
   --fret-wire: oklch(0.78 0.015 90);
   --guitar-string: oklch(0.86 0.03 88);
-  --inlay: oklch(0.62 0.04 80);
+  --inlay: oklch(0.74 0.04 80);
   --tone: oklch(0.93 0.018 85);
   --tone-foreground: oklch(0.18 0.025 55);
   --scale-note: oklch(0.5 0.022 72);
+  --fret-scale: oklch(0.7 0.018 75);
+  --fret-scale-foreground: oklch(0.17 0.02 55);
   --extra-tone: oklch(0.62 0.08 250);
   --target: oklch(0.67 0.19 25);
   --played: oklch(0.62 0.21 22);
@@ -43,5 +45,5 @@
   --error: oklch(0.64 0.2 25);
   --shadow-soft: 0 14px 36px -20px oklch(0 0 0 / 72%);
   --shadow-raised: 0 28px 56px -24px oklch(0 0 0 / 80%);
-  --fretboard-tilt: 15deg;
+  --fretboard-tilt: 4deg;
 }

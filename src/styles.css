@@ -61,6 +61,8 @@
   --color-tone: var(--tone);
   --color-tone-foreground: var(--tone-foreground);
   --color-scale-note: var(--scale-note);
+  --color-fret-scale: var(--fret-scale);
+  --color-fret-scale-foreground: var(--fret-scale-foreground);
   --color-extra-tone: var(--extra-tone);
   --color-target: var(--target);
   --color-played: var(--played);
@@ -141,39 +143,31 @@
 }
 
 .fretboard-stage {
-  perspective: 1600px;
-  padding: 0.35rem 0 0.85rem;
-  -webkit-overflow-scrolling: touch;
+  perspective: 4000px;
+  perspective-origin: center;
+  padding: 0.25rem 0 0.5rem;
 }
 
 .fretboard-neck {
-  transform: rotateX(var(--fretboard-tilt, 13deg));
-  transform-origin: center 85%;
-  transform-style: preserve-3d;
-  border-radius: 0.45rem;
+  transform: rotateX(var(--fretboard-tilt, 4deg));
+  transform-origin: center;
+  border-radius: 0.6rem;
   box-shadow:
-    var(--shadow-raised),
+    var(--shadow-soft),
     inset 0 1px 0 oklch(0.7 0.04 70 / 18%);
   width: 100%;
-  max-width: 32rem;
-  margin-inline: auto;
-  touch-action: none;
+  overflow: hidden;
 }
 
 @media (max-width: 768px) {
   :root {
-    --fretboard-tilt: 7deg;
-  }
-
-  .fretboard-stage {
-    perspective: 1100px;
-    padding-bottom: 0.65rem;
+    --fretboard-tilt: 2deg;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --fretboard-tilt: 3deg;
+    --fretboard-tilt: 0deg;
   }
 
   .target-pulse,
@@ -182,6 +176,6 @@
   }
 
   .fretboard-neck {
-    transform: rotateX(3deg);
+    transform: none;
   }
 }

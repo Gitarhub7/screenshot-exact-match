@@ -222,6 +222,9 @@ export function CompactSelect<T extends string | number>({
   options,
   className,
   disabled = false,
+  prominent = false,
+  groupLabel,
+  describedBy,
 }: {
   label: string;
   value: T;
@@ -229,14 +232,34 @@ export function CompactSelect<T extends string | number>({
   options: { value: T; label: string }[];
   className?: string;
   disabled?: boolean;
+  /** Larger label and field for the main controls of a page. */
+  prominent?: boolean;
+  /** Heading shown above the options inside the open list. */
+  groupLabel?: string;
+  describedBy?: string;
 }) {
+  const items = options.map((option) => (
+    <option key={String(option.value)} value={String(option.value)}>
+      {option.label}
+    </option>
+  ));
   return (
-    <label className={cn("flex flex-col gap-0.5 text-[11px] text-muted-foreground", className)}>
+    <label
+      className={cn(
+        "flex flex-col gap-0.5 text-[11px] text-muted-foreground",
+        prominent && "min-w-0 gap-1 text-sm font-medium text-foreground/85",
+        className,
+      )}
+    >
       {label}
       <select
         aria-label={label}
+        aria-describedby={describedBy}
         disabled={disabled}
-        className="h-10 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70"
+        className={cn(
+          "h-10 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
+          prominent && "h-11 w-full min-w-0 px-2.5 text-[15px]",
+        )}
         value={String(value)}
         onChange={(event) => {
           const raw = event.target.value;
@@ -244,11 +267,7 @@ export function CompactSelect<T extends string | number>({
           if (match) onChange(match.value);
         }}
       >
-        {options.map((option) => (
-          <option key={String(option.value)} value={String(option.value)}>
-            {option.label}
-          </option>
-        ))}
+        {groupLabel ? <optgroup label={groupLabel}>{items}</optgroup> : items}
       </select>
     </label>
   );

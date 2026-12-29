@@ -555,12 +555,12 @@ describe("login return path and consistent dashboard keys", () => {
   });
 
   it("maps a panned or zoomed neck window back to the nearest Lage", () => {
-    expect(viewForLage(null, 15)).toEqual({ start: 0, span: 15 });
-    expect(viewForLage(5, 15)).toEqual({ start: 5, span: 5 });
-    expect(lageFromView({ start: 0, span: 15 }, 15)).toBeNull();
+    expect(viewForLage(null, 15)).toEqual({ start: 0, span: 16 });
+    expect(viewForLage(5, 15)).toEqual({ start: 4, span: 6 });
+    expect(lageFromView({ start: 0, span: 16 }, 15)).toBeNull();
     expect(lageFromView({ start: 5, span: 5 }, 15)).toBe(5);
     expect(lageFromView(panNeckView(viewForLage(5, 15), 15, 2), 15, false)).toBe(7);
-    expect(zoomNeckView(viewForLage(5, 15), 15, 0.8).span).toBeLessThan(5);
+    expect(zoomNeckView(viewForLage(5, 15), 15, 0.8).span).toBeLessThan(6);
   });
 
   it("marks the whole neck when the practice board can pan", () => {

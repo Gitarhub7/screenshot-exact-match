@@ -68,6 +68,7 @@ import {
   saveProgression,
   type SavedProgression,
 } from "@/lib/saved-progressions";
+import { LAGE_SPAN, lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { loopOwnerId, readLoopSettings } from "@/lib/loop-settings";
 import { progressionTemplates } from "@/lib/templates";
 import {
@@ -296,6 +297,7 @@ export function Workspace({
     ) ??
     piece.segments.find((segment) => segment.chordIndex !== piece.segments[focusIndex]?.chordIndex);
   const positions = availablePositions(maxFret);
+  const [boardLow, boardHigh] = lageWindow(wholeBoard ? null : position, maxFret);
   const ownerId = progressionOwnerId(user?.id);
   const savedMatch = findSavedProgression(ownerId, search.c);
   const chordChanged = Object.keys(overrides).length > 0;
@@ -439,16 +441,16 @@ export function Workspace({
 
         <section
           ref={boardSectionRef}
-          className="rounded-xl border border-border bg-card/40 px-3 py-2 sm:px-4"
+          className="rounded-xl border border-border bg-card/40 px-3 py-3 sm:px-5 sm:py-4"
         >
-          <div className="mb-1.5 flex flex-wrap items-end justify-between gap-2">
+          <div className="mb-3 flex flex-col gap-3 xl:flex-row xl:items-end xl:gap-8">
             <div className="flex flex-wrap items-end gap-2">
               {focusSegment && (
                 <div
                   key={focusIndex}
                   className={`rounded-lg border border-primary bg-accent px-3 py-1.5 ${reducedMotion ? "" : "chord-flash"}`}
                 >
-                  <p className="text-[11px] text-muted-foreground">Aktuell</p>
+                  <p className="text-xs text-muted-foreground">Aktuell</p>
                   <p className="font-display text-2xl font-semibold leading-none sm:text-3xl">
                     {currentChordName}
                   </p>
@@ -456,24 +458,75 @@ export function Workspace({
               )}
               {nextSegment && (
                 <div className="rounded-lg border border-border px-3 py-1.5">
-                  <p className="text-[11px] text-muted-foreground">Als Nächstes</p>
+                  <p className="text-xs text-muted-foreground">Als Nächstes</p>
                   <p className="font-display text-xl font-semibold leading-none text-muted-foreground sm:text-2xl">
                     {nextChordName}
                   </p>
                 </div>
               )}
             </div>
-            <CompactSelect
-              className="w-[7.5rem]"
-              label="Anzeige"
-              value={labels}
-              onChange={setLabels}
-              options={[
-                { value: "notes", label: "Noten" },
-                { value: "intervals", label: "Intervalle" },
-              ]}
-            />
+            <div
+              role="group"
+              aria-label="Griffbrett einstellen"
+              className="grid min-w-0 flex-1 grid-cols-2 items-end gap-x-3 gap-y-2 sm:flex sm:flex-wrap"
+            >
+              <CompactSelect
+                prominent
+                className="sm:w-36"
+                label="Tonart"
+                value={keyId(key)}
+                onChange={(next) => onSearch({ k: next })}
+                options={allKeys(mode).map((entry) => ({
+                  value: keyId(entry),
+                  label: formatKey(entry, naming),
+                }))}
+              />
+              <CompactSelect
+                prominent
+                className="order-first col-span-2 sm:order-none sm:w-64"
+                label="Lage"
+                groupLabel="Handpositionen (sichtbarer Ausschnitt)"
+                describedBy="lage-hint"
+                value={wholeBoard ? -1 : position}
+                onChange={(next) => {
+                  onSearch({ p: next });
+                  setBoardReset((value) => value + 1);
+                }}
+                options={[
+                  ...positions.map((value) => ({
+                    value,
+                    label: lageOptionLabel(value, maxFret),
+                  })),
+                  { value: -1, label: lageOptionLabel(null, maxFret) },
+                ]}
+              />
+              <CompactSelect
+                prominent
+                className="sm:w-32"
+                label="Höchster Bund"
+                value={maxFret}
+                onChange={(next) =>
+                  onSearch({ f: next, p: wholeBoard ? -1 : clampPosition(position, next) })
+                }
+                options={maxFretOptions.map((value) => ({ value, label: String(value) }))}
+              />
+              <CompactSelect
+                prominent
+                className="col-span-2 sm:w-32"
+                label="Anzeige"
+                value={labels}
+                onChange={setLabels}
+                options={[
+                  { value: "notes", label: "Noten" },
+                  { value: "intervals", label: "Intervalle" },
+                ]}
+              />
+            </div>
           </div>
+          <p id="lage-hint" className="mb-2 text-[13px] leading-snug text-muted-foreground">
+            Jede Lage zeigt {LAGE_SPAN} Bünde. Die typischen Handpositionen liegen 2–3 Bünde
+            auseinander und überlappen sich.
+          </p>
           <div
             className={
               activeExercise ? "flex flex-col gap-4 xl:flex-row xl:items-stretch" : undefined
@@ -482,8 +535,8 @@ export function Workspace({
             <div className="min-w-0 flex-1">
               <Fretboard
                 markers={fretMarkers}
-                lowFret={wholeBoard ? 0 : position}
-                highFret={wholeBoard ? maxFret : Math.min(maxFret, position + 4)}
+                lowFret={boardLow}
+                highFret={boardHigh}
                 maxFret={maxFret}
                 naming={naming}
                 interactive
@@ -495,12 +548,16 @@ export function Workspace({
                 }}
                 label="Griffbrett mit Akkordtönen und Zielton"
               />
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div
+                role="group"
+                aria-label="Ebenen auf dem Griffbrett"
+                className="mt-2 flex flex-wrap gap-2"
+              >
                 {(
                   [
                     ["root", "Grundton des Akkords", "bg-primary"],
                     ["tone", "weiterer Akkordton", "bg-tone"],
-                    ["scale", "Ton der Tonleiter", "bg-scale-note"],
+                    ["scale", "Ton der Tonleiter", "bg-fret-scale"],
                     ["played", "gespielter Griff", "border-2 border-played bg-tone"],
                     ...(activeTarget
                       ? ([["target", "Zielton", "border-2 border-target"]] as const)
@@ -514,12 +571,26 @@ export function Workspace({
                     onClick={() => setLayers((state) => ({ ...state, [id]: !state[id] }))}
                     className={
                       layers[id]
-                        ? "inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/70 bg-primary/15 px-3 text-xs font-semibold text-foreground"
-                        : "inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-xs text-muted-foreground"
+                        ? "inline-flex min-h-10 items-center gap-2 rounded-full border border-primary bg-primary/15 py-1 pr-1.5 pl-3 text-sm font-semibold text-foreground"
+                        : "inline-flex min-h-10 items-center gap-2 rounded-full border border-dashed border-muted-foreground/60 bg-transparent py-1 pr-1.5 pl-3 text-sm text-muted-foreground hover:text-foreground"
                     }
                   >
-                    <span className={`size-3 rounded-full ${swatch}`} />
+                    <span
+                      aria-hidden
+                      className={`size-3.5 shrink-0 rounded-full ${swatch} ${layers[id] ? "" : "opacity-50"}`}
+                    />
                     {label}
+                    <span
+                      aria-hidden
+                      className={
+                        layers[id]
+                          ? "inline-flex min-w-12 items-center justify-center gap-0.5 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground"
+                          : "inline-flex min-w-12 items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground"
+                      }
+                    >
+                      {layers[id] && <Check className="size-3" strokeWidth={3} />}
+                      {layers[id] ? "Ein" : "Aus"}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -556,42 +627,10 @@ export function Workspace({
         </section>
 
         <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card/70 px-3 py-2">
-          <CompactSelect
-            className="w-[7.25rem] max-w-full shrink-0"
-            label="Tonart"
-            value={keyId(key)}
-            onChange={(next) => onSearch({ k: next })}
-            options={allKeys(mode).map((entry) => ({
-              value: keyId(entry),
-              label: formatKey(entry, naming),
-            }))}
-          />
-          <CompactSelect
-            className="w-[6.5rem] max-w-full"
-            label="Lage"
-            value={wholeBoard ? -1 : position}
-            onChange={(next) => {
-              onSearch({ p: next });
-              setBoardReset((value) => value + 1);
-            }}
-            options={[
-              ...positions.map((value) => ({
-                value,
-                label: value === 0 ? "Offen" : `${value}. Bund`,
-              })),
-              { value: -1, label: "Ganzes Brett" },
-            ]}
-          />
-          <CompactSelect
-            className="w-[7.25rem] max-w-full"
-            label="Höchster Bund"
-            value={maxFret}
-            onChange={(next) =>
-              onSearch({ f: next, p: wholeBoard ? -1 : clampPosition(position, next) })
-            }
-            options={maxFretOptions.map((value) => ({ value, label: String(value) }))}
-          />
           <div className="flex min-w-0 flex-col gap-1">
+            <span aria-hidden className="text-[11px] text-muted-foreground">
+              Variante
+            </span>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Variante">
               {VARIANTS.map((entry) => (
                 <button

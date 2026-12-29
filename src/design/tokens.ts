@@ -48,10 +48,12 @@ export const colors = {
   fretboardEdge: "oklch(0.2 0.04 44)",
   fretWire: "oklch(0.78 0.015 90)",
   guitarString: "oklch(0.86 0.03 88)",
-  inlay: "oklch(0.62 0.04 80)",
+  inlay: "oklch(0.74 0.04 80)",
   tone: "oklch(0.93 0.018 85)",
   toneForeground: "oklch(0.18 0.025 55)",
   scaleNote: "oklch(0.5 0.022 72)",
+  fretScale: "oklch(0.7 0.018 75)",
+  fretScaleForeground: "oklch(0.17 0.02 55)",
   extraTone: "oklch(0.62 0.08 250)",
   target: "oklch(0.67 0.19 25)",
   played: "oklch(0.62 0.21 22)",
@@ -144,9 +146,9 @@ export const motion = {
   fast: "120ms",
   base: "220ms",
   pulse: "1.6s",
-  tilt: "15deg",
-  tiltMobile: "7deg",
-  tiltReduced: "3deg",
+  tilt: "4deg",
+  tiltMobile: "2deg",
+  tiltReduced: "0deg",
 } as const;
 
 export const tokens = {

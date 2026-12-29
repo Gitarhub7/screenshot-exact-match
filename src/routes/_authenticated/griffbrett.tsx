@@ -67,6 +67,7 @@ import {
   stringName,
 } from "@/music/guitar/fretboard";
 import { voicingFor, voicingsAcrossNeck } from "@/music/guitar/voicings";
+import { lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { intervalTargets, scaleMarkers, type FretMarker } from "@/music/guitar/tab";
 
 export const Route = createFileRoute("/_authenticated/griffbrett")({
@@ -452,16 +453,17 @@ function FretboardPage() {
                 options={SCALE_IDS.map((id) => ({ value: id, label: SCALES[id].label }))}
               />
               <CompactSelect
-                className="w-[7.5rem]"
+                className="w-60 max-w-full"
                 label="Lage"
+                groupLabel="Handpositionen (sichtbarer Ausschnitt)"
                 value={position ?? -1}
                 onChange={(next) => applyLage(next === -1 ? null : next)}
                 options={[
                   ...positions.map((value) => ({
                     value,
-                    label: value === 0 ? "Offen" : `${value}. Bund`,
+                    label: lageOptionLabel(value, maxFret),
                   })),
-                  { value: -1, label: "Ganzes Brett" },
+                  { value: -1, label: lageOptionLabel(null, maxFret) },
                 ]}
               />
               <CompactSelect
@@ -549,8 +551,8 @@ function FretboardPage() {
           )}
           <Fretboard
             markers={markers}
-            lowFret={lowFret}
-            highFret={highFret}
+            lowFret={lageWindow(position, maxFret)[0]}
+            highFret={lageWindow(position, maxFret)[1]}
             maxFret={maxFret}
             naming={naming}
             selected={selected}
