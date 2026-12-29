@@ -573,7 +573,7 @@ export function Workspace({
                     onClick={() => setLayers((state) => ({ ...state, [id]: !state[id] }))}
                     className={
                       layers[id]
-                        ? "inline-flex min-h-10 items-center gap-2 rounded-full border border-primary bg-primary/15 py-1 pr-1.5 pl-3 text-sm font-semibold text-foreground"
+                        ? "inline-flex min-h-10 items-center gap-2 rounded-full border border-primary bg-primary/15 py-1 pr-2 pl-3 text-sm font-semibold text-foreground"
                         : "inline-flex min-h-10 items-center gap-2 rounded-full border border-dashed border-muted-foreground/60 bg-transparent py-1 pr-1.5 pl-3 text-sm text-muted-foreground hover:text-foreground"
                     }
                   >
@@ -586,12 +586,11 @@ export function Workspace({
                       aria-hidden
                       className={
                         layers[id]
-                          ? "inline-flex min-w-12 items-center justify-center gap-0.5 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground"
+                          ? "inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
                           : "inline-flex min-w-12 items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground"
                       }
                     >
-                      {layers[id] && <Check className="size-3" strokeWidth={3} />}
-                      {layers[id] ? "Ein" : "Aus"}
+                      {layers[id] ? <Check className="size-3.5" strokeWidth={3} /> : "Aus"}
                     </span>
                   </button>
                 ))}
@@ -628,37 +627,43 @@ export function Workspace({
           </div>
         </section>
 
-        <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card/70 px-3 py-2">
-          <div className="flex min-w-0 flex-col gap-1">
-            <span aria-hidden className="text-[11px] text-muted-foreground">
-              Variante
-            </span>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Variante">
-              {VARIANTS.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  aria-pressed={variant === entry.id}
-                  onClick={() => {
-                    onSearch({ v: entry.id, p: undefined });
-                    setBoardReset((value) => value + 1);
-                  }}
-                  className={
-                    variant === entry.id
-                      ? "h-8 rounded-full border border-primary bg-primary px-3 text-xs font-semibold tracking-wide text-primary-foreground shadow-sm"
-                      : "h-8 rounded-full border border-border/80 bg-background/70 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
-                  }
-                >
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="rounded-lg border border-border bg-card/70 px-3 py-2">
           <PracticePlayer
             piece={piece}
             settings={player}
             onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
             onBeat={setBeat}
+            leading={
+              <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+                <span aria-hidden className="text-xs text-muted-foreground">
+                  Variante
+                </span>
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="group"
+                  aria-label="Variante"
+                >
+                  {VARIANTS.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      aria-pressed={variant === entry.id}
+                      onClick={() => {
+                        onSearch({ v: entry.id, p: undefined });
+                        setBoardReset((value) => value + 1);
+                      }}
+                      className={
+                        variant === entry.id
+                          ? "h-9 rounded-full border border-primary bg-primary px-3 text-xs font-semibold tracking-wide text-primary-foreground shadow-sm"
+                          : "h-9 rounded-full border border-border/80 bg-background/70 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                      }
+                    >
+                      {entry.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            }
           />
         </div>
 

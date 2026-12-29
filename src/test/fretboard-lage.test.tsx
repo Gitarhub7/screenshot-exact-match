@@ -334,8 +334,50 @@ describe("practice page Lage dropdown", () => {
 
     const played = screen.getByRole("button", { name: "gespielter Griff" });
     expect(played).toHaveTextContent("Aus");
+    expect(played.querySelector("svg")).toBeNull();
     fireEvent.click(played);
     expect(played).toHaveAttribute("aria-pressed", "true");
-    expect(played).toHaveTextContent("Ein");
+    expect(played.textContent).toBe("gespielter Griff");
+    expect(played.querySelector("svg")).not.toBeNull();
+    fireEvent.click(played);
+    expect(played).toHaveAttribute("aria-pressed", "false");
+    expect(played).toHaveTextContent("Aus");
+  }, 20000);
+
+  it("keeps variant and loop controls in one row without the bar indicator", () => {
+    vi.stubGlobal("AudioContext", class {});
+    try {
+      const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+      client.setQueryData(["templates"], bundledTemplates());
+      client.setQueryData(["exercises"], bundledExercises());
+      client.setQueryData(["auth-user"], null);
+      const onSearch = vi.fn();
+      render(
+        <QueryClientProvider client={client}>
+          <Suspense fallback={null}>
+            <Workspace search={{}} onSearch={onSearch} />
+          </Suspense>
+        </QueryClientProvider>,
+      );
+      const row = screen.getByRole("group", { name: "Begleitloop" });
+      expect(row).toHaveClass("items-center");
+      const bar = within(row);
+      expect(bar.queryByText("Takt")).toBeNull();
+
+      fireEvent.click(bar.getByRole("button", { name: "Aufgepeppt" }));
+      expect(onSearch).toHaveBeenCalledWith({ v: "aufgepeppt", p: undefined });
+      expect(bar.getByRole("button", { name: "Loop starten" })).toBeEnabled();
+      fireEvent.click(bar.getByRole("button", { name: "Tempo erhöhen" }));
+      expect(bar.getByTestId("bpm")).toHaveTextContent("95");
+      const meter = bar.getByRole("combobox", { name: "Taktart" });
+      fireEvent.change(meter, { target: { value: "3/4" } });
+      expect(meter).toHaveValue("3/4");
+      const metronome = bar.getByRole("switch", { name: "Metronom" });
+      fireEvent.click(metronome);
+      expect(metronome).toBeChecked();
+    } finally {
+      cleanup();
+      vi.unstubAllGlobals();
+    }
   }, 20000);
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Minus, Play, Plus, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -27,6 +27,8 @@ interface Props {
   onBeat?: (beat: number | null) => void;
   /** Total seconds played so far in this exercise. */
   onElapsed?: (seconds: number) => void;
+  /** Controls placed before Play in the same row. */
+  leading?: ReactNode;
 }
 
 export function formatDuration(seconds: number): string {
@@ -42,6 +44,7 @@ export function PracticePlayer({
   fixedForm,
   onBeat,
   onElapsed,
+  leading,
 }: Props) {
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -51,7 +54,6 @@ export function PracticePlayer({
   const guitar = settings.chords;
   const [count, setCount] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
-  const [beat, setBeat] = useState<number | null>(null);
   const playback = useRef<Playback | null>(null);
   const startedAt = useRef<number | null>(null);
   const banked = useRef(0);
@@ -70,7 +72,6 @@ export function PracticePlayer({
     setElapsed(banked.current);
     onElapsedRef.current?.(banked.current);
     setCount(null);
-    setBeat(null);
     onBeatRef.current?.(null);
   }, []);
 
@@ -94,11 +95,9 @@ export function PracticePlayer({
         onBeat: (nextBeat) => {
           if (nextBeat < 0) {
             setCount(Math.ceil(-nextBeat));
-            setBeat(null);
             onBeatRef.current?.(null);
           } else {
             setCount(null);
-            setBeat(nextBeat);
             onBeatRef.current?.(nextBeat);
           }
         },
@@ -150,89 +149,87 @@ export function PracticePlayer({
     setCanPlay(audioSupported());
   }, []);
 
-  const barProgress =
-    beat === null ? 0 : ((beat % piece.beatsPerBar) + piece.beatsPerBar) / piece.beatsPerBar;
-
   if (!canPlay) {
     return (
-      <p role="alert" className="rounded-lg border border-destructive/50 px-4 py-3 text-sm">
-        Dein Browser unterstützt keine Audio-Wiedergabe. Tabs und Griffbrett funktionieren trotzdem.
-      </p>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+        {leading}
+        <p role="alert" className="rounded-lg border border-destructive/50 px-4 py-3 text-sm">
+          Dein Browser unterstützt keine Audio-Wiedergabe. Tabs und Griffbrett funktionieren
+          trotzdem.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="min-w-0 space-y-2">
-      <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
-        <Button
-          type="button"
-          onClick={toggle}
-          disabled={starting}
-          className="h-9 w-9 shrink-0 rounded-full p-0 [&_svg]:size-4"
-          aria-label={playing ? "Stopp" : "Loop starten"}
-        >
-          {playing ? <Square /> : <Play />}
-        </Button>
-        <div className="flex items-center gap-1">
+    <div className="min-w-0">
+      <div
+        role="group"
+        aria-label="Begleitloop"
+        className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2"
+      >
+        {leading}
+        <div className="flex shrink-0 items-center gap-3 sm:gap-4">
           <Button
             type="button"
-            variant="secondary"
-            size="icon"
-            className="h-8 w-8"
-            aria-label="Tempo verringern"
-            onClick={() => onSettings({ bpm: clampBpm(settings.bpm - 5) })}
+            onClick={toggle}
+            disabled={starting}
+            className="h-9 w-9 shrink-0 rounded-full p-0 [&_svg]:size-4"
+            aria-label={playing ? "Stopp" : "Loop starten"}
           >
-            <Minus />
+            {playing ? <Square /> : <Play />}
           </Button>
-          <div className="min-w-[4.25rem] text-center">
-            <span data-testid="bpm" className="font-mono text-base font-semibold tabular-nums">
-              {settings.bpm}
-            </span>
-            <span className="ml-1 text-xs text-muted-foreground">BPM</span>
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Tempo verringern"
+              onClick={() => onSettings({ bpm: clampBpm(settings.bpm - 5) })}
+            >
+              <Minus />
+            </Button>
+            <div className="min-w-[4.25rem] whitespace-nowrap text-center">
+              <span data-testid="bpm" className="font-mono text-base font-semibold tabular-nums">
+                {settings.bpm}
+              </span>
+              <span className="ml-1 text-xs text-muted-foreground">BPM</span>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Tempo erhöhen"
+              onClick={() => onSettings({ bpm: clampBpm(settings.bpm + 5) })}
+            >
+              <Plus />
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            className="h-8 w-8"
-            aria-label="Tempo erhöhen"
-            onClick={() => onSettings({ bpm: clampBpm(settings.bpm + 5) })}
-          >
-            <Plus />
-          </Button>
         </div>
         {!fixedForm && (
           <CompactSelect
-            className="w-[5.5rem] max-w-full"
+            inline
+            className="shrink-0"
             label="Taktart"
             value={settings.meter}
             onChange={(meter) => onSettings({ meter })}
             options={METER_IDS.map((id) => ({ value: id, label: id }))}
           />
         )}
-        <div className="flex min-h-9 items-center gap-2">
+        <div className="flex h-9 shrink-0 items-center gap-2">
           <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
           <Label htmlFor="layer-metronome">Metronom</Label>
         </div>
-        <div className="flex min-w-0 flex-1 basis-24 items-center gap-2 sm:max-w-40">
-          <span className="text-[11px] text-muted-foreground">Takt</span>
-          <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <div
-              className="h-full bg-primary transition-[width] duration-150"
-              style={{ width: `${Math.min(100, Math.max(0, barProgress * 100))}%` }}
-            />
-          </div>
-        </div>
       </div>
 
-      <p aria-live="polite" className="text-xs text-muted-foreground">
+      <p aria-live="polite" className="mt-2 text-xs text-muted-foreground empty:mt-0">
         {starting && "Audio wird gestartet …"}
         {!starting && count !== null && `Einzähler: ${count}`}
         {!starting && count === null && playing && `Loop läuft · ${formatDuration(elapsed)}`}
         {!starting && !playing && elapsed > 0 && `${formatDuration(elapsed)} geübt`}
       </p>
       {error && (
-        <p role="alert" className="rounded-lg border border-destructive/50 px-4 py-3 text-sm">
+        <p role="alert" className="mt-2 rounded-lg border border-destructive/50 px-4 py-3 text-sm">
           {error} Prüfe, ob der Ton am Gerät an ist, und tippe noch einmal auf Play.
         </p>
       )}

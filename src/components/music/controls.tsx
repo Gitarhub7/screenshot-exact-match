@@ -223,6 +223,7 @@ export function CompactSelect<T extends string | number>({
   className,
   disabled = false,
   prominent = false,
+  inline = false,
   groupLabel,
   describedBy,
 }: {
@@ -234,6 +235,8 @@ export function CompactSelect<T extends string | number>({
   disabled?: boolean;
   /** Larger label and field for the main controls of a page. */
   prominent?: boolean;
+  /** Label beside the field, for single-row toolbars. */
+  inline?: boolean;
   /** Heading shown above the options inside the open list. */
   groupLabel?: string;
   describedBy?: string;
@@ -248,10 +251,11 @@ export function CompactSelect<T extends string | number>({
       className={cn(
         "flex flex-col gap-0.5 text-[11px] text-muted-foreground",
         prominent && "min-w-0 gap-1 text-sm font-medium text-foreground/85",
+        inline && "flex-row items-center gap-2 text-xs",
         className,
       )}
     >
-      {label}
+      {inline ? <span>{label}</span> : label}
       <select
         aria-label={label}
         aria-describedby={describedBy}
@@ -259,6 +263,7 @@ export function CompactSelect<T extends string | number>({
         className={cn(
           "h-10 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
           prominent && "h-11 w-full min-w-0 px-2.5 text-[15px]",
+          inline && "h-9",
         )}
         value={String(value)}
         onChange={(event) => {
@@ -357,10 +362,7 @@ export function Panel({
 }) {
   return (
     <section
-      className={cn(
-        "rounded-xl border border-border bg-card/90 p-4 shadow-soft sm:p-5",
-        className,
-      )}
+      className={cn("rounded-xl border border-border bg-card/90 p-4 shadow-soft sm:p-5", className)}
     >
       {title && <h2 className="text-lg font-semibold">{title}</h2>}
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
