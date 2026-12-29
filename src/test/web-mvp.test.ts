@@ -26,6 +26,7 @@ import {
 } from "@/lib/fretboard-exercises";
 import {
   progressionChordLine,
+  progressionClosedLabel,
   progressionOptionLabel,
   progressionRomanLabel,
   relativeAxisHint,
@@ -273,6 +274,16 @@ describe("guest workspace defaults and practice rules", () => {
     expect(
       progressionChordLine(SEED_PROGRESSIONS[5]!.content, parseKeyId("Em")!, "international"),
     ).toBe("Em – C – G – D");
+  });
+
+  it("puts key-specific chords beside the roman formula in the closed practice dropdown", () => {
+    expect(progressionOptionLabel(SEED_PROGRESSIONS[6]!.content)).toBe("i – iv – V – V · Moll");
+    expect(
+      progressionClosedLabel(SEED_PROGRESSIONS[6]!.content, parseKeyId("Am")!, "international"),
+    ).toBe("i – iv – V – V · Moll · Am – Dm – E – E");
+    expect(
+      progressionClosedLabel(SEED_PROGRESSIONS[6]!.content, parseKeyId("Em")!, "international"),
+    ).toBe("i – iv – V – V · Moll · Em – Am – B – B");
   });
 
   it("updates realized chords, diagrams and fretboard limits when control-bar values change", () => {

@@ -59,7 +59,12 @@ import {
   filterFretMarkers,
   type FretboardLayers,
 } from "@/lib/fretboard-layers";
-import { progressionChordLine, progressionOptionLabel, relativeAxisHint } from "@/lib/progressions";
+import {
+  progressionChordLine,
+  progressionClosedLabel,
+  progressionOptionLabel,
+  relativeAxisHint,
+} from "@/lib/progressions";
 import { progressionTemplates } from "@/lib/templates";
 import {
   compact,
@@ -280,13 +285,6 @@ export function Workspace({
     ...layers,
     target: layers.target && Boolean(activeTarget),
   });
-  const chordLine = piece.segments
-    .filter(
-      (segment, index, segments) =>
-        index === 0 || segment.chordIndex !== segments[index - 1]?.chordIndex,
-    )
-    .map((segment) => chordSymbol(segment.resolved.root, segment.resolved.quality, naming))
-    .join(" – ");
   const nextSegment =
     piece.segments.find(
       (segment) =>
@@ -313,11 +311,12 @@ export function Workspace({
     }
   };
 
+  const practiceChords = progressionChordLine(content, key, naming);
   const progressionLabel =
     search.c && !search.t
-      ? "Eigene Folge"
+      ? `Eigene Folge · ${practiceChords}`
       : content
-        ? progressionOptionLabel(content)
+        ? progressionClosedLabel(content, key, naming)
         : "Akkordfolge wählen";
   const currentChordName = focusSegment
     ? chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)
@@ -374,7 +373,7 @@ export function Workspace({
               }}
             >
               <SelectTrigger
-                className="h-11 min-w-0 flex-1 text-base font-semibold lg:max-w-md"
+                className="h-11 min-w-0 flex-1 text-base font-semibold lg:max-w-2xl"
                 aria-label="Wähle eine Akkordfolge"
               >
                 <span className="truncate">{progressionLabel}</span>
@@ -401,9 +400,6 @@ export function Workspace({
                 ))}
               </SelectContent>
             </Select>
-            <p className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-              {chordLine}
-            </p>
           </div>
           {axisHint && <p className="text-xs text-muted-foreground">{axisHint}</p>}
         </div>

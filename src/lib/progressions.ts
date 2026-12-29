@@ -16,6 +16,15 @@ export function progressionOptionLabel(content: ProgressionContent): string {
   return `${progressionRomanLabel(content)} · ${modeLabel(content.mode)}`;
 }
 
+/** Closed practice-dropdown text: roman formula, mode, then chords in the current key. */
+export function progressionClosedLabel(
+  content: ProgressionContent,
+  key: Key,
+  naming: Naming,
+): string {
+  return `${progressionOptionLabel(content)} · ${progressionChordLine(content, key, naming)}`;
+}
+
 /** Chord names of a progression in the current tonic, using the progression's own mode. */
 export function progressionChordLine(
   content: ProgressionContent,
