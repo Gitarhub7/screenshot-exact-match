@@ -50,7 +50,12 @@ function Onboarding() {
   return (
     <div className="mx-auto max-w-2xl px-5 py-8">
       <Logo />
-      <h1 className="mt-8 text-3xl font-semibold sm:text-4xl">
+      <p className="mt-3">
+        <a href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          Zurück zum Üben
+        </a>
+      </p>
+      <h1 className="mt-8 font-display text-3xl font-semibold sm:text-4xl">
         Vier kurze Fragen – dann spielst du.
       </h1>
       <p className="mt-2 text-muted-foreground">

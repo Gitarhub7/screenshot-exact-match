@@ -12,26 +12,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Design system definition.
- *
- * The design lives in this file: oklch color tokens on the shadcn variables
- * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
- * new tokens as needed, font tokens, and custom styles and animations.
- * --popover colours dropdown, select, menu and popover panels and follows --card;
- * --accent colours their highlighted item.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
- */
-
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -91,6 +71,7 @@
   --font-display: "Fraunces", ui-serif, Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --shadow-soft: var(--shadow-soft);
+  --shadow-raised: var(--shadow-raised);
 }
 
 /* Color values live in src/design/tokens.ts and src/design/tokens.css. */
@@ -100,14 +81,16 @@
     border-color: var(--color-border);
   }
 
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
   body {
     background-color: var(--color-background);
-    /* subtle string-like texture, no gradients of colour */
-    background-image: repeating-linear-gradient(
-      0deg,
-      color-mix(in oklch, var(--foreground) 1.6%, transparent) 0 1px,
-      transparent 1px 44px
-    );
+    background-image:
+      radial-gradient(1200px 480px at 50% -10%, oklch(0.28 0.04 55 / 35%), transparent 70%),
+      radial-gradient(900px 420px at 80% 110%, oklch(0.22 0.04 40 / 28%), transparent 65%);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -117,7 +100,12 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
@@ -127,6 +115,10 @@
   transform-origin: center;
 }
 
+@utility chord-flash {
+  animation: chord-flash 420ms ease-out;
+}
+
 @keyframes target-pulse {
   0%,
   100% {
@@ -134,13 +126,57 @@
     transform: scale(1);
   }
   50% {
-    opacity: 0.45;
-    transform: scale(1.18);
+    opacity: 0.5;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes chord-flash {
+  0% {
+    box-shadow: 0 0 0 0 oklch(0.79 0.148 70 / 55%);
+  }
+  100% {
+    box-shadow: 0 0 0 10px oklch(0.79 0.148 70 / 0%);
+  }
+}
+
+.fretboard-stage {
+  perspective: 1600px;
+  padding: 0.35rem 0 0.85rem;
+}
+
+.fretboard-neck {
+  transform: rotateX(var(--fretboard-tilt, 13deg));
+  transform-origin: center 85%;
+  transform-style: preserve-3d;
+  border-radius: 0.45rem;
+  box-shadow:
+    var(--shadow-raised),
+    inset 0 1px 0 oklch(0.7 0.04 70 / 18%);
+}
+
+@media (max-width: 768px) {
+  :root {
+    --fretboard-tilt: 7deg;
+  }
+
+  .fretboard-stage {
+    perspective: 1100px;
+    padding-bottom: 0.65rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .target-pulse {
+  :root {
+    --fretboard-tilt: 3deg;
+  }
+
+  .target-pulse,
+  .chord-flash {
     animation: none;
+  }
+
+  .fretboard-neck {
+    transform: rotateX(3deg);
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate as useRouterNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
@@ -32,7 +32,9 @@ import {
   formatDuration,
 } from "@/components/music/PracticePlayer";
 import { TabLegend, TabView } from "@/components/music/TabView";
+import { APP_LEAD } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
 import {
   authUserQuery,
@@ -56,7 +58,7 @@ import {
   filterFretMarkers,
   type FretboardLayers,
 } from "@/lib/fretboard-layers";
-import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
+import { progressionChordLine, progressionOptionLabel } from "@/lib/progressions";
 import { phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
 import {
   compact,
@@ -147,6 +149,7 @@ export function Workspace({
   const [labels, setLabels] = useState<LabelMode>("notes");
   const [layers, setLayers] = useState<FretboardLayers>(DEFAULT_FRETBOARD_LAYERS);
   const [activeExercise, setActiveExercise] = useState<RankedExercise | null>(null);
+  const boardSectionRef = useRef<HTMLElement>(null);
   const [completed, setCompleted] = useState<string[]>([]);
   const [elapsed, setElapsed] = useState(0);
   const [loggedAt, setLoggedAt] = useState(0);
@@ -158,6 +161,13 @@ export function Workspace({
     barsPerChord: search.len === 2 ? 2 : 1,
     countInBars: 1,
   });
+  const [hintOpen, setHintOpen] = useState(false);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (typeof localStorage === "undefined") return;
+    if (!localStorage.getItem("gitarhub.firstUseHintSeen")) setHintOpen(true);
+  }, []);
 
   useEffect(() => {
     setCompleted(readCompletedExercises(user?.id ?? null));
@@ -297,16 +307,58 @@ export function Workspace({
     }
   };
 
+  const progressionLabel =
+    search.c && !search.t
+      ? "Eigene Folge"
+      : content
+        ? progressionOptionLabel(content)
+        : "Akkordfolge wählen";
+  const currentChordName = focusSegment
+    ? chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)
+    : "";
+  const nextChordName = nextSegment
+    ? chordSymbol(nextSegment.resolved.root, nextSegment.resolved.quality, naming)
+    : "";
+
+  const dismissHint = () => {
+    setHintOpen(false);
+    if (typeof localStorage !== "undefined") localStorage.setItem("gitarhub.firstUseHintSeen", "1");
+  };
+
+  const startExercise = (exercise: RankedExercise) => {
+    setActiveExercise(exercise);
+    setAllExercisesOpen(false);
+    requestAnimationFrame(() => {
+      boardSectionRef.current?.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+  };
+
   return (
     <div className="min-h-screen pb-24 md:pb-8">
       <AppHeader />
-      <main className="mx-auto w-full max-w-[90rem] space-y-4 px-5 py-4 sm:px-8">
-        <div
-          data-testid="constraints"
-          className="space-y-2 rounded-lg border border-border bg-card px-3 py-2.5"
-        >
-          <h2 className="text-lg font-semibold">Wähle eine Akkordfolge</h2>
-          <div className="flex items-end gap-2">
+      <main className="mx-auto w-full max-w-[90rem] space-y-2 px-4 py-2 sm:px-8">
+        {!hintOpen && <p className="sr-only">{APP_LEAD}</p>}
+        {hintOpen && (
+          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card/80 px-3 py-1.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm text-foreground">{APP_LEAD}</p>
+              <ol className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                <li>1. Akkordfolge wählen</li>
+                <li>2. Passende Töne sehen</li>
+                <li>3. Übung starten</li>
+              </ol>
+            </div>
+            <Button variant="ghost" size="sm" className="h-8 self-start sm:self-auto" onClick={dismissHint}>
+              Überspringen
+            </Button>
+          </div>
+        )}
+
+        <div data-testid="constraints" className="space-y-2">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
             <Select
               value={template?.template.id ?? ""}
               onValueChange={(id) => {
@@ -314,10 +366,10 @@ export function Workspace({
               }}
             >
               <SelectTrigger
-                className="h-10 min-w-0 flex-1 text-base font-semibold sm:w-52 sm:flex-none"
+                className="h-11 min-w-0 flex-1 text-base font-semibold lg:max-w-md"
                 aria-label="Wähle eine Akkordfolge"
               >
-                <span className="truncate">{chordLine || "Akkordfolge wählen"}</span>
+                <span className="truncate">{progressionLabel}</span>
               </SelectTrigger>
               <SelectContent className="min-w-[26rem]">
                 {(["major", "minor"] as const).map((group) => (
@@ -328,8 +380,8 @@ export function Workspace({
                       .map((entry) => (
                         <SelectItem key={entry.template.id} value={entry.template.id}>
                           <span className="flex min-w-[22rem] items-baseline gap-3">
-                            <span className="w-32 shrink-0 text-muted-foreground">
-                              {progressionRomanLabel(entry.content)}
+                            <span className="w-40 shrink-0 text-muted-foreground">
+                              {progressionOptionLabel(entry.content)}
                             </span>
                             <span className="font-medium">
                               {progressionChordLine(entry.content, key, naming)}
@@ -341,6 +393,11 @@ export function Workspace({
                 ))}
               </SelectContent>
             </Select>
+            <p className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+              {chordLine}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card/70 px-3 py-2">
             <CompactSelect
               className="w-[7.25rem] shrink-0"
               label="Tonart"
@@ -351,8 +408,6 @@ export function Workspace({
                 label: formatKey(entry, naming),
               }))}
             />
-          </div>
-          <div className="flex flex-wrap items-end gap-2">
             <CompactSelect
               className="w-[6.5rem]"
               label="Lage"
@@ -364,19 +419,53 @@ export function Workspace({
               }))}
             />
             <CompactSelect
-              className="w-16"
-              label="Bund"
+              className="w-[7.25rem]"
+              label="Höchster Bund"
               value={maxFret}
               onChange={(next) => onSearch({ f: next, p: clampPosition(position, next) })}
               options={maxFretOptions.map((value) => ({ value, label: String(value) }))}
             />
-            <CompactSelect
-              className="w-[7.5rem]"
-              label="Variante"
-              value={variant}
-              onChange={(next) => onSearch({ v: next, p: undefined })}
-              options={VARIANTS.map((entry) => ({ value: entry.id, label: entry.label }))}
-            />
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Variante">
+              {VARIANTS.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  aria-pressed={variant === entry.id}
+                  onClick={() => onSearch({ v: entry.id, p: undefined })}
+                  className={
+                    variant === entry.id
+                      ? "h-10 rounded-md border border-primary bg-primary px-3 text-sm font-semibold text-primary-foreground"
+                      : "h-10 rounded-md border border-border bg-secondary px-3 text-sm font-medium text-secondary-foreground"
+                  }
+                >
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <section ref={boardSectionRef} className="rounded-xl border border-border bg-card/40 px-3 py-2 sm:px-4">
+          <div className="mb-1.5 flex flex-wrap items-end justify-between gap-2">
+            <div className="flex flex-wrap items-end gap-2">
+              {focusSegment && (
+                <div
+                  key={focusIndex}
+                  className={`rounded-lg border border-primary bg-accent px-3 py-1.5 ${reducedMotion ? "" : "chord-flash"}`}
+                >
+                  <p className="text-[11px] text-muted-foreground">Aktuell</p>
+                  <p className="font-display text-2xl font-semibold leading-none sm:text-3xl">{currentChordName}</p>
+                </div>
+              )}
+              {nextSegment && (
+                <div className="rounded-lg border border-border px-3 py-1.5">
+                  <p className="text-[11px] text-muted-foreground">Als Nächstes</p>
+                  <p className="font-display text-xl font-semibold leading-none text-muted-foreground sm:text-2xl">
+                    {nextChordName}
+                  </p>
+                </div>
+              )}
+            </div>
             <CompactSelect
               className="w-[7.5rem]"
               label="Anzeige"
@@ -388,15 +477,12 @@ export function Workspace({
               ]}
             />
           </div>
-        </div>
-
-        <Panel>
           <div
             className={
-              activeExercise ? "flex flex-col gap-4 lg:flex-row lg:items-stretch" : undefined
+              activeExercise ? "flex flex-col gap-4 xl:flex-row xl:items-stretch" : undefined
             }
           >
-            <div className="min-w-0 lg:shrink-0">
+            <div className="min-w-0 flex-1">
               <Fretboard
                 markers={fretMarkers}
                 lowFret={focus.lowFret}
@@ -404,7 +490,7 @@ export function Workspace({
                 naming={naming}
                 label="Griffbrett mit Akkordtönen und Zielton"
               />
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-1 flex flex-wrap gap-1.5">
                 {(
                   [
                     ["root", "Grundton", "bg-primary"],
@@ -412,7 +498,7 @@ export function Workspace({
                     ["scale", "Tonleiterton", "bg-scale-note"],
                     ["played", "Griff", "border-2 border-played bg-tone"],
                     ...(activeTarget
-                      ? ([["target", "Zielton", "border-2 border-dashed border-primary"]] as const)
+                      ? ([["target", "Zielton", "border-2 border-target"]] as const)
                       : []),
                   ] as const
                 ).map(([id, label, swatch]) => (
@@ -423,8 +509,8 @@ export function Workspace({
                     onClick={() => setLayers((state) => ({ ...state, [id]: !state[id] }))}
                     className={
                       layers[id]
-                        ? "inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/70 bg-primary/15 px-3 text-xs font-semibold text-foreground"
-                        : "inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-xs text-muted-foreground"
+                        ? "inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/70 bg-primary/15 px-3 text-xs font-semibold text-foreground"
+                        : "inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-xs text-muted-foreground"
                     }
                   >
                     <span className={`size-3 rounded-full ${swatch}`} />
@@ -434,10 +520,8 @@ export function Workspace({
               </div>
             </div>
             {activeExercise && (
-              <aside className="min-w-0 flex-1 rounded-lg border border-border bg-accent/40 p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-                  Aktive Übung
-                </p>
+              <aside className="min-w-0 rounded-lg border border-primary/40 bg-accent/40 p-4 xl:w-80">
+                <p className="text-xs font-semibold text-primary">Aktive Übung</p>
                 <div className="mt-2 flex items-start gap-3">
                   <LevelRing level={activeExercise.level} />
                   <h3 className="text-lg font-semibold">{activeExercise.template.title}</h3>
@@ -464,42 +548,71 @@ export function Workspace({
               </aside>
             )}
           </div>
-        </Panel>
+        </section>
 
-        <Panel title="Griffbilder">
-          <div className="flex gap-3 overflow-x-auto pb-2">
-            {piece.segments.map((segment) => {
-              const current = segment.index === focusIndex;
-              const next = nextSegment?.index === segment.index && !current;
-              return (
-                <ChordDiagram
-                  key={segment.index}
-                  voicing={segment.voicing}
-                  root={segment.resolved.root}
-                  quality={segment.resolved.quality}
-                  name={chordSymbol(segment.resolved.root, segment.resolved.quality, naming)}
-                  caption={romanNumeral(segment.chord, mode)}
-                  active={current}
-                  next={next}
-                  labels={labels}
-                  naming={naming}
-                  onClick={() => setSelectedSegment(segment.index)}
-                />
-              );
-            })}
-          </div>
-          {focusSegment && (
-            <Button
-              variant="link"
-              className="mt-1 h-auto p-0"
-              onClick={() => setEditChord(focusSegment.chordIndex)}
-            >
-              Akkordtyp von{" "}
-              {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}{" "}
-              ändern
-            </Button>
-          )}
-        </Panel>
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+          <Panel title="Griffbilder" className="p-3 sm:p-4">
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {piece.segments.map((segment) => {
+                const current = segment.index === focusIndex;
+                const next = nextSegment?.index === segment.index && !current;
+                return (
+                  <ChordDiagram
+                    key={segment.index}
+                    voicing={segment.voicing}
+                    root={segment.resolved.root}
+                    quality={segment.resolved.quality}
+                    name={chordSymbol(segment.resolved.root, segment.resolved.quality, naming)}
+                    caption={romanNumeral(segment.chord, mode)}
+                    active={current}
+                    next={next}
+                    labels={labels}
+                    naming={naming}
+                    onClick={() => setSelectedSegment(segment.index)}
+                  />
+                );
+              })}
+            </div>
+            {focusSegment && (
+              <Button
+                variant="link"
+                className="mt-1 h-auto p-0"
+                onClick={() => setEditChord(focusSegment.chordIndex)}
+              >
+                Akkordtyp von{" "}
+                {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}{" "}
+                ändern
+              </Button>
+            )}
+          </Panel>
+
+          <Panel title="Begleitloop" className="p-3 sm:p-4">
+            <PracticePlayer
+              piece={piece}
+              settings={player}
+              onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
+              onBeat={setBeat}
+              onElapsed={setElapsed}
+            />
+            {signedIn && (
+              <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center">
+                <Button
+                  variant="secondary"
+                  className="h-11"
+                  disabled={unlogged < 5 || log.isPending}
+                  onClick={() => log.mutate()}
+                >
+                  {log.isPending ? "Wird eingetragen …" : "Übung eintragen"}
+                </Button>
+                {unlogged >= 5 && (
+                  <p className="text-sm text-muted-foreground">
+                    {formatDuration(unlogged)} bei {player.bpm} BPM
+                  </p>
+                )}
+              </div>
+            )}
+          </Panel>
+        </div>
 
         <Panel title="Tabulatur">
           <div className="overflow-x-auto pb-1">
@@ -510,34 +623,7 @@ export function Workspace({
           </div>
         </Panel>
 
-        <Panel title="Üben mit Begleitloop">
-          <PracticePlayer
-            piece={piece}
-            settings={player}
-            onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
-            onBeat={setBeat}
-            onElapsed={setElapsed}
-          />
-          {signedIn && (
-            <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center">
-              <Button
-                variant="secondary"
-                className="h-11"
-                disabled={unlogged < 5 || log.isPending}
-                onClick={() => log.mutate()}
-              >
-                {log.isPending ? "Wird eingetragen …" : "Übung eintragen"}
-              </Button>
-              {unlogged >= 5 && (
-                <p className="text-sm text-muted-foreground">
-                  {formatDuration(unlogged)} bei {player.bpm} BPM
-                </p>
-              )}
-            </div>
-          )}
-        </Panel>
-
-        <Panel title="Übungen">
+        <Panel title="Nächste Übung">
           <ol className="grid gap-3 lg:grid-cols-2">
             {visibleExercises.map((exercise) => (
               <ExerciseCard
@@ -546,7 +632,7 @@ export function Workspace({
                 done={completedSet.has(exercise.template.id)}
                 highlighted={nextExercise?.template.id === exercise.template.id}
                 active={activeExercise?.template.id === exercise.template.id}
-                onStart={() => setActiveExercise(exercise)}
+                onStart={() => startExercise(exercise)}
                 onDone={() => markDone(exercise)}
               />
             ))}
@@ -585,10 +671,7 @@ export function Workspace({
                 done={completedSet.has(exercise.template.id)}
                 highlighted={nextExercise?.template.id === exercise.template.id}
                 active={activeExercise?.template.id === exercise.template.id}
-                onStart={() => {
-                  setActiveExercise(exercise);
-                  setAllExercisesOpen(false);
-                }}
+                onStart={() => startExercise(exercise)}
                 onDone={() => markDone(exercise)}
               />
             ))}
@@ -664,7 +747,7 @@ function ExerciseCard({
       className={
         highlighted
           ? "rounded-xl border border-primary bg-accent/30 p-4"
-          : "rounded-xl border border-border p-4"
+          : "rounded-xl border border-border bg-card/40 p-4"
       }
     >
       <div className="flex items-start gap-3">

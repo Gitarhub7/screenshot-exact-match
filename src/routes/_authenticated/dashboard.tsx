@@ -1,14 +1,20 @@
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
-import { profileQuery, sessionsQuery, skillStatsQuery, templatesQuery } from "@/lib/data";
-import { LEARNING_GOALS, progressionTemplates } from "@/lib/templates";
+import { authUserQuery, profileQuery, sessionsQuery, skillStatsQuery, templatesQuery } from "@/lib/data";
+import {
+  nextOpenExercise,
+  rankExercises,
+  readCompletedExercises,
+} from "@/lib/exercises";
+import { LEARNING_GOALS, phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
 import { formatKey, parseKeyId } from "@/music/core/theory";
 import { GUITAR_TYPES } from "@/music/guitar/fretboard";
+import { levelRingColor } from "@/lib/exercises";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: `Heute – ${APP_NAME}` }] }),
@@ -33,7 +39,13 @@ function Dashboard() {
   const { data: templates } = useSuspenseQuery(templatesQuery);
   const { data: sessions } = useSuspenseQuery(sessionsQuery);
   const { data: stats } = useSuspenseQuery(skillStatsQuery);
+  const { data: user } = useQuery(authUserQuery);
   const { naming, guitarType, maxFret } = useGuitar();
+  const [completed, setCompleted] = useState<string[]>([]);
+
+  useEffect(() => {
+    setCompleted(readCompletedExercises(user?.id ?? null));
+  }, [user?.id]);
 
   const progressions = progressionTemplates(templates);
   const favorite = profile.favorite_keys[0];
@@ -43,6 +55,11 @@ function Dashboard() {
   const goals = LEARNING_GOALS.filter((goal) => profile.learning_goals.includes(goal.value));
   const practicedKeys = stats.filter((stat) => stat.dimension === "key").slice(0, 6);
   const greeting = profile.display_name ? `Hallo ${profile.display_name}` : "Heute üben";
+  const ranked = useMemo(
+    () => rankExercises(targetExercises(templates), phrasingExercises(templates)),
+    [templates],
+  );
+  const nextExercise = nextOpenExercise(ranked, new Set(completed), true);
 
   return (
     <>
@@ -52,6 +69,70 @@ function Dashboard() {
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Nächste Übung">
+          {nextExercise ? (
+            <>
+              <div className="flex items-start gap-3">
+                <span
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border-[3px] text-sm font-bold"
+                  style={{ borderColor: levelRingColor(nextExercise.level) }}
+                  aria-label={`Level ${nextExercise.level}`}
+                >
+                  {nextExercise.level}
+                </span>
+                <div>
+                  <p className="font-display text-2xl font-semibold">{nextExercise.template.title}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{nextExercise.instruction}</p>
+                </div>
+              </div>
+              <Button asChild className="mt-4 h-11">
+                <Link to="/">Übung öffnen</Link>
+              </Button>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">Alle vorhandenen Übungen sind abgehakt.</p>
+          )}
+        </Panel>
+
+        <Panel
+          title="Letzte Akkordfolge"
+          hint="Eine vorhandene Folge, in einer Tonart die zu dir passt."
+        >
+          {suggestion ? (
+            <>
+              <p className="font-display text-2xl font-semibold">{suggestion.template.title}</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {suggestion.template.description}
+              </p>
+              {favoriteKey && (
+                <p className="mt-2 text-sm">Start in {formatKey(favoriteKey, naming)}</p>
+              )}
+              <Button asChild className="mt-4 h-11">
+                <Link
+                  to="/"
+                  search={{
+                    t: suggestion.template.id,
+                    ...(favorite ? { k: favorite } : {}),
+                  }}
+                >
+                  Folge öffnen
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <StateMessage
+              title="Noch keine Vorlagen"
+              text="Öffne die Akkordfolgen und gib eine eigene Folge ein."
+            >
+              <Button asChild>
+                <Link to="/akkordfolgen">Zu den Akkordfolgen</Link>
+              </Button>
+            </StateMessage>
+          )}
+        </Panel>
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Panel title="Dein Setup" hint="Diese Grenzen gelten für jede Übung.">
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-3">
@@ -74,46 +155,7 @@ function Dashboard() {
           </Button>
         </Panel>
 
-        <Panel
-          title="Vorschlag für heute"
-          hint="Eine vorhandene Folge, in einer Tonart die zu dir passt."
-        >
-          {suggestion ? (
-            <>
-              <p className="text-2xl font-semibold">{suggestion.template.title}</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {suggestion.template.description}
-              </p>
-              {favoriteKey && (
-                <p className="mt-2 text-sm">Start in {formatKey(favoriteKey, naming)}</p>
-              )}
-              <Button asChild className="mt-4 h-11">
-                <Link
-                  to="/"
-                  search={{
-                    t: suggestion.template.id,
-                    ...(favorite ? { k: favorite } : {}),
-                  }}
-                >
-                  Folge öffnen <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-            </>
-          ) : (
-            <StateMessage
-              title="Noch keine Vorlagen"
-              text="Öffne die Akkordfolgen und gib eine eigene Folge ein."
-            >
-              <Button asChild>
-                <Link to="/akkordfolgen">Zu den Akkordfolgen</Link>
-              </Button>
-            </StateMessage>
-          )}
-        </Panel>
-      </div>
-
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <Panel title="Letzte Übungen">
+        <Panel title="Fortschritt">
           {sessions.length === 0 ? (
             <p className="text-sm text-muted-foreground">Noch keine Übung eingetragen.</p>
           ) : (
@@ -124,7 +166,7 @@ function Dashboard() {
                   className="flex justify-between gap-3 border-b border-border py-2 last:border-0"
                 >
                   <span>{session.title ?? "Übung"}</span>
-                  <span className="text-muted-foreground">
+                  <span className="font-mono text-muted-foreground">
                     {session.tempo_bpm} BPM ·{" "}
                     {session.duration_seconds < 60
                       ? `${session.duration_seconds} s`
@@ -139,25 +181,25 @@ function Dashboard() {
               Zuletzt geübt: {new Date(lastSession.created_at).toLocaleString("de-DE")}
             </p>
           )}
-        </Panel>
-
-        <Panel title="Ziele und Tonarten">
-          {goals.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Noch keine Ziele gewählt. Du kannst sie im Profil setzen.
-            </p>
-          ) : (
-            <ul className="list-disc space-y-1 pl-5 text-sm">
-              {goals.map((goal) => (
-                <li key={goal.value}>{goal.label}</li>
-              ))}
-            </ul>
-          )}
-          {practicedKeys.length > 0 && (
-            <p className="mt-4 text-sm text-muted-foreground">
-              Geübte Tonarten: {practicedKeys.map((stat) => stat.dimension_value).join(", ")}
-            </p>
-          )}
+          <div className="mt-4">
+            <p className="text-sm font-semibold">Ziele und Tonarten</p>
+            {goals.length === 0 ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Noch keine Ziele gewählt. Du kannst sie im Profil setzen.
+              </p>
+            ) : (
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                {goals.map((goal) => (
+                  <li key={goal.value}>{goal.label}</li>
+                ))}
+              </ul>
+            )}
+            {practicedKeys.length > 0 && (
+              <p className="mt-4 text-sm text-muted-foreground">
+                Geübte Tonarten: {practicedKeys.map((stat) => stat.dimension_value).join(", ")}
+              </p>
+            )}
+          </div>
         </Panel>
       </div>
     </>

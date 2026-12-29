@@ -6,55 +6,58 @@
 
 export const brand = {
   name: "Gitarhub",
-  wordmarkSuffix: ".",
+  wordmark: "gitarhub",
+  wordmarkSuffix: "",
+  slogan: "Du kennst die Akkorde. Jetzt mach Musik daraus.",
+  lead: "Wähle eine Akkordfolge, sieh die passenden Töne auf dem Griffbrett und starte direkt mit der nächsten Übung.",
 } as const;
 
-/** Simple wordmark geometry. Replace the mark paths when a drawn logo exists. */
+/** Open ring with an amber dot. No instrument in the mark. */
 export const logo = {
   markSize: 28,
-  wordmarkTracking: "-0.02em",
+  wordmarkTracking: "-0.03em",
   suffixColor: "primary",
 } as const;
 
 export const colors = {
-  background: "oklch(0.165 0.008 60)",
-  foreground: "oklch(0.945 0.012 85)",
-  card: "oklch(0.205 0.009 60)",
-  cardForeground: "oklch(0.945 0.012 85)",
-  popover: "oklch(0.225 0.01 60)",
-  primary: "oklch(0.79 0.145 68)",
-  primaryForeground: "oklch(0.19 0.03 60)",
-  secondary: "oklch(0.255 0.01 60)",
-  secondaryForeground: "oklch(0.945 0.012 85)",
-  muted: "oklch(0.245 0.009 60)",
-  mutedForeground: "oklch(0.72 0.02 80)",
-  accent: "oklch(0.29 0.02 65)",
-  accentForeground: "oklch(0.96 0.012 85)",
-  destructive: "oklch(0.66 0.19 25)",
+  background: "oklch(0.128 0.024 48)",
+  foreground: "oklch(0.945 0.02 85)",
+  card: "oklch(0.188 0.026 50)",
+  cardForeground: "oklch(0.945 0.02 85)",
+  popover: "oklch(0.208 0.026 50)",
+  primary: "oklch(0.79 0.148 70)",
+  primaryForeground: "oklch(0.18 0.03 55)",
+  secondary: "oklch(0.235 0.024 50)",
+  secondaryForeground: "oklch(0.945 0.02 85)",
+  muted: "oklch(0.225 0.022 50)",
+  mutedForeground: "oklch(0.72 0.025 75)",
+  accent: "oklch(0.26 0.03 55)",
+  accentForeground: "oklch(0.96 0.018 85)",
+  destructive: "oklch(0.64 0.2 25)",
   destructiveForeground: "oklch(0.98 0.005 80)",
-  border: "oklch(1 0 0 / 10%)",
-  input: "oklch(1 0 0 / 16%)",
-  ring: "oklch(0.79 0.145 68)",
-  chart1: "oklch(0.79 0.145 68)",
-  chart2: "oklch(0.7 0.09 150)",
-  chart3: "oklch(0.72 0.02 80)",
-  chart4: "oklch(0.6 0.1 40)",
-  chart5: "oklch(0.85 0.08 90)",
-  sidebar: "oklch(0.185 0.008 60)",
-  fretboard: "oklch(0.235 0.028 50)",
-  fretboardEdge: "oklch(0.3 0.03 50)",
-  fretWire: "oklch(0.62 0.02 85)",
-  guitarString: "oklch(0.8 0.035 88)",
-  inlay: "oklch(0.42 0.025 70)",
-  tone: "oklch(0.9 0.02 85)",
-  toneForeground: "oklch(0.2 0.02 60)",
-  scaleNote: "oklch(0.36 0.02 65)",
+  border: "oklch(0.72 0.04 65 / 18%)",
+  input: "oklch(0.72 0.04 65 / 24%)",
+  ring: "oklch(0.79 0.148 70)",
+  chart1: "oklch(0.79 0.148 70)",
+  chart2: "oklch(0.74 0.13 150)",
+  chart3: "oklch(0.72 0.025 75)",
+  chart4: "oklch(0.62 0.12 40)",
+  chart5: "oklch(0.86 0.08 90)",
+  sidebar: "oklch(0.15 0.024 48)",
+  fretboard: "oklch(0.29 0.05 48)",
+  fretboardEdge: "oklch(0.2 0.04 44)",
+  fretWire: "oklch(0.78 0.015 90)",
+  guitarString: "oklch(0.86 0.03 88)",
+  inlay: "oklch(0.62 0.04 80)",
+  tone: "oklch(0.93 0.018 85)",
+  toneForeground: "oklch(0.18 0.025 55)",
+  scaleNote: "oklch(0.5 0.022 72)",
   extraTone: "oklch(0.62 0.08 250)",
-  target: "oklch(0.79 0.145 68)",
-  played: "oklch(0.63 0.22 25)",
-  success: "oklch(0.74 0.12 150)",
-  warning: "oklch(0.8 0.14 85)",
-  error: "oklch(0.66 0.19 25)",
+  target: "oklch(0.67 0.19 25)",
+  played: "oklch(0.62 0.21 22)",
+  success: "oklch(0.74 0.13 150)",
+  warning: "oklch(0.82 0.13 85)",
+  error: "oklch(0.64 0.2 25)",
 } as const;
 
 export const semantic = {
@@ -68,6 +71,20 @@ export const semantic = {
   warning: colors.warning,
   error: colors.error,
 } as const;
+
+/** Level rings 1–10: light green through dark brown/red. The number stays visible. */
+export const levelColors = [
+  "oklch(0.84 0.14 145)",
+  "oklch(0.80 0.15 130)",
+  "oklch(0.84 0.16 105)",
+  "oklch(0.80 0.16 85)",
+  "oklch(0.74 0.16 60)",
+  "oklch(0.68 0.16 48)",
+  "oklch(0.56 0.12 42)",
+  "oklch(0.48 0.12 36)",
+  "oklch(0.42 0.14 30)",
+  "oklch(0.38 0.16 25)",
+] as const;
 
 export const typography = {
   sans: '"Manrope", ui-sans-serif, system-ui, sans-serif',
@@ -119,14 +136,17 @@ export const radius = {
 
 export const elevation = {
   none: "none",
-  soft: "0 12px 32px -18px oklch(0 0 0 / 70%)",
-  raised: "0 18px 40px -20px oklch(0 0 0 / 78%)",
+  soft: "0 14px 36px -20px oklch(0 0 0 / 72%)",
+  raised: "0 28px 56px -24px oklch(0 0 0 / 80%)",
 } as const;
 
 export const motion = {
   fast: "120ms",
-  base: "180ms",
+  base: "220ms",
   pulse: "1.6s",
+  tilt: "15deg",
+  tiltMobile: "7deg",
+  tiltReduced: "3deg",
 } as const;
 
 export const tokens = {
@@ -134,6 +154,7 @@ export const tokens = {
   logo,
   colors,
   semantic,
+  levelColors,
   typography,
   space,
   radius,

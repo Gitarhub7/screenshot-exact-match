@@ -140,6 +140,11 @@ function AuthPage() {
       <Link to="/" aria-label="Zur Startseite">
         <Logo className="text-2xl" />
       </Link>
+      <p className="mt-3">
+        <Link to="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          Zurück zum Üben
+        </Link>
+      </p>
       <main className="mt-8 w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-soft">
         <h1 className="text-2xl font-semibold">{copy.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{copy.lead}</p>

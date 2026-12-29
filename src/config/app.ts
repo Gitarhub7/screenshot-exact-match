@@ -4,10 +4,11 @@
 import { brand } from "@/design/tokens";
 
 export const APP_NAME = brand.name;
-export const APP_TAGLINE =
-  "Spiele frei in jeder Tonart – und mache aus Standard-Akkordfolgen deine eigenen Songs.";
-export const APP_DESCRIPTION =
-  "Akkordfolgen in jeder Tonart, drei Varianten, Griffbrett mit Intervallen und ein Begleit-Loop zum Üben – für fortgeschrittene Gitarristinnen und Gitarristen.";
+export const APP_WORDMARK = brand.wordmark;
+export const APP_SLOGAN = brand.slogan;
+export const APP_LEAD = brand.lead;
+export const APP_TAGLINE = brand.slogan;
+export const APP_DESCRIPTION = brand.lead;
 
 export const NAV_ITEMS = [
   { to: "/dashboard", label: "Heute" },

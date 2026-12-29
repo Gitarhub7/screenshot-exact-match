@@ -1,3 +1,4 @@
+import { levelColors } from "@/design/tokens";
 import type { Parsed } from "@/lib/templates";
 import type { ExerciseContent } from "@/music/core/content";
 
@@ -178,17 +179,5 @@ export function writeCompletedExercises(userId: string | null, ids: string[]): v
 }
 
 export function levelRingColor(level: number): string {
-  const colors = [
-    "oklch(0.84 0.14 145)",
-    "oklch(0.80 0.15 130)",
-    "oklch(0.84 0.16 105)",
-    "oklch(0.80 0.16 85)",
-    "oklch(0.74 0.16 60)",
-    "oklch(0.68 0.16 48)",
-    "oklch(0.56 0.12 42)",
-    "oklch(0.48 0.12 36)",
-    "oklch(0.42 0.14 30)",
-    "oklch(0.38 0.16 25)",
-  ];
-  return colors[Math.min(10, Math.max(1, level)) - 1] ?? colors[0]!;
+  return levelColors[Math.min(10, Math.max(1, level)) - 1] ?? levelColors[0]!;
 }

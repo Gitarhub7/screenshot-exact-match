@@ -50,6 +50,7 @@ export function PracticePlayer({
   const [metronome, setMetronome] = useState(false);
   const [count, setCount] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [beat, setBeat] = useState<number | null>(null);
   const playback = useRef<Playback | null>(null);
   const startedAt = useRef<number | null>(null);
   const banked = useRef(0);
@@ -68,6 +69,7 @@ export function PracticePlayer({
     setElapsed(banked.current);
     onElapsedRef.current?.(banked.current);
     setCount(null);
+    setBeat(null);
     onBeatRef.current?.(null);
   }, []);
 
@@ -88,13 +90,15 @@ export function PracticePlayer({
         countInBars: settings.countInBars,
         metronome,
         loop: true,
-        onBeat: (beat) => {
-          if (beat < 0) {
-            setCount(Math.ceil(-beat));
+        onBeat: (nextBeat) => {
+          if (nextBeat < 0) {
+            setCount(Math.ceil(-nextBeat));
+            setBeat(null);
             onBeatRef.current?.(null);
           } else {
             setCount(null);
-            onBeatRef.current?.(beat);
+            setBeat(nextBeat);
+            onBeatRef.current?.(nextBeat);
           }
         },
       });
@@ -145,6 +149,9 @@ export function PracticePlayer({
     setCanPlay(audioSupported());
   }, []);
 
+  const barProgress =
+    beat === null ? 0 : ((beat % piece.beatsPerBar) + piece.beatsPerBar) / piece.beatsPerBar;
+
   if (!canPlay) {
     return (
       <p role="alert" className="rounded-lg border border-destructive/50 px-4 py-3 text-sm">
@@ -155,21 +162,18 @@ export function PracticePlayer({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="flex flex-col gap-1">
-          <p className="text-[11px] text-muted-foreground">Wiedergabe</p>
-          <Button
-            type="button"
-            size="lg"
-            onClick={toggle}
-            disabled={starting}
-            className="h-11 w-11 shrink-0 rounded-full p-0 [&_svg]:size-5"
-            aria-label={playing ? "Stopp" : "Loop starten"}
-          >
-            {playing ? <Square /> : <Play />}
-          </Button>
-        </div>
-        <div className="flex min-w-44 flex-1 flex-col gap-1">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+        <Button
+          type="button"
+          size="lg"
+          onClick={toggle}
+          disabled={starting}
+          className="h-12 w-12 shrink-0 rounded-full p-0 [&_svg]:size-5"
+          aria-label={playing ? "Stopp" : "Loop starten"}
+        >
+          {playing ? <Square /> : <Play />}
+        </Button>
+        <div className="flex min-w-[16rem] flex-1 flex-col gap-1">
           <p className="text-[11px] text-muted-foreground">Tempo</p>
           <div className="flex items-center gap-1.5">
             <Button
@@ -182,8 +186,8 @@ export function PracticePlayer({
             >
               <Minus />
             </Button>
-            <div className="min-w-14 text-center">
-              <span data-testid="bpm" className="font-display text-xl font-semibold tabular-nums">
+            <div className="min-w-[4.75rem] shrink-0 text-center">
+              <span data-testid="bpm" className="font-mono text-xl font-semibold tabular-nums">
                 {settings.bpm}
               </span>
               <span className="ml-1 text-xs text-muted-foreground">BPM</span>
@@ -211,7 +215,7 @@ export function PracticePlayer({
         </div>
         {!fixedForm && (
           <CompactSelect
-            className="w-20"
+            className="w-[5.5rem]"
             label="Taktart"
             value={settings.meter}
             onChange={(meter) => onSettings({ meter })}
@@ -220,7 +224,7 @@ export function PracticePlayer({
         )}
         {!fixedForm && (
           <CompactSelect
-            className="w-28"
+            className="w-[7.25rem]"
             label="Takte"
             value={settings.barsPerChord}
             onChange={(barsPerChord) => onSettings({ barsPerChord })}
@@ -231,7 +235,7 @@ export function PracticePlayer({
           />
         )}
         <CompactSelect
-          className="w-24"
+          className="w-[6.5rem]"
           label="Einzähler"
           value={settings.countInBars}
           onChange={(countInBars) => onSettings({ countInBars })}
@@ -241,21 +245,27 @@ export function PracticePlayer({
             { value: 2, label: "2 Takte" },
           ]}
         />
-        <div className="flex flex-col gap-1">
-          <p className="text-[11px] text-muted-foreground">Klang</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex min-h-9 items-center gap-2">
-              <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
-              <Label htmlFor="layer-metronome">Metronom</Label>
-            </div>
-            <div className="flex min-h-9 items-center gap-2">
-              <Switch id="layer-band" checked={band} onCheckedChange={setBand} />
-              <Label htmlFor="layer-band">Beat</Label>
-            </div>
-            <div className="flex min-h-9 items-center gap-2">
-              <Switch id="layer-guitar" checked={guitar} onCheckedChange={setGuitar} />
-              <Label htmlFor="layer-guitar">Akkorde</Label>
-            </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-h-9 items-center gap-2">
+          <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
+          <Label htmlFor="layer-metronome">Metronom</Label>
+        </div>
+        <div className="flex min-h-9 items-center gap-2">
+          <Switch id="layer-band" checked={band} onCheckedChange={setBand} />
+          <Label htmlFor="layer-band">Beat</Label>
+        </div>
+        <div className="flex min-h-9 items-center gap-2">
+          <Switch id="layer-guitar" checked={guitar} onCheckedChange={setGuitar} />
+          <Label htmlFor="layer-guitar">Akkorde</Label>
+        </div>
+        <div className="ml-auto flex min-w-28 flex-1 items-center gap-2 sm:max-w-48">
+          <span className="text-[11px] text-muted-foreground">Takt</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <div
+              className="h-full bg-primary transition-[width] duration-150"
+              style={{ width: `${Math.min(100, Math.max(0, barProgress * 100))}%` }}
+            />
           </div>
         </div>
       </div>
@@ -265,6 +275,7 @@ export function PracticePlayer({
         {!starting && count !== null && `Einzähler: ${count}`}
         {!starting && count === null && playing && `Loop läuft · ${formatDuration(elapsed)}`}
         {!starting && !playing && elapsed > 0 && `${formatDuration(elapsed)} geübt`}
+        {!starting && !playing && elapsed === 0 && "Loop bereit"}
       </p>
       {error && (
         <p role="alert" className="rounded-lg border border-destructive/50 px-4 py-3 text-sm">

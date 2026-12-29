@@ -70,12 +70,16 @@ export function ChordDiagram({
       data-testid="chord-diagram"
       data-frets={voicing.frets.map((fret) => (fret === null ? "x" : fret)).join("-")}
       className={`flex shrink-0 flex-col items-center rounded-lg border px-2 pb-2 pt-3 text-left transition-colors ${
-        active ? "border-primary bg-accent" : "border-border bg-card"
+        active
+          ? "chord-flash border-primary bg-accent"
+          : next
+            ? "border-border bg-card/80"
+            : "border-border bg-card"
       } ${onClick ? "hover:border-primary/60" : ""}`}
     >
       {(active || next) && (
         <span
-          className={`mb-1 text-[11px] font-semibold ${active ? "text-primary" : "text-played"}`}
+          className={`mb-1 text-[11px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`}
         >
           {active ? "Jetzt" : "Nächstes"}
         </span>

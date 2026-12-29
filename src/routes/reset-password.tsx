@@ -60,7 +60,14 @@ function ResetPassword() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-10">
-      <Logo className="text-2xl" />
+      <Link to="/" aria-label="Zur Startseite">
+        <Logo className="text-2xl" />
+      </Link>
+      <p className="mt-3">
+        <Link to="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          Zurück zum Üben
+        </Link>
+      </p>
       <main className="mt-8 w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-soft">
         <h1 className="text-2xl font-semibold">Neues Passwort festlegen</h1>
         {ready === "checking" && <p className="mt-4 text-sm text-muted-foreground">Link wird geprüft …</p>}

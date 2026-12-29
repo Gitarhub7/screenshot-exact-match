@@ -1,16 +1,5 @@
-import {
-  createFileRoute,
-  Link,
-  Outlet,
-  redirect,
-  useMatchRoute,
-  useNavigate,
-} from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { Guitar, Home, LogOut, Music2, User } from "lucide-react";
-import { Logo } from "@/components/Logo";
-import { Button } from "@/components/ui/button";
-import { NAV_ITEMS } from "@/config/app";
+import { createFileRoute, Outlet, redirect, useMatchRoute } from "@tanstack/react-router";
+import { AppHeader } from "@/components/AppHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQuery } from "@/lib/data";
 
@@ -27,73 +16,18 @@ export const Route = createFileRoute("/_authenticated")({
   component: AppLayout,
 });
 
-const NAV_ICONS = {
-  "/dashboard": Home,
-  "/akkordfolgen": Music2,
-  "/griffbrett": Guitar,
-  "/profil": User,
-} as const;
-
-const NAV = NAV_ITEMS.map((item) => ({ ...item, icon: NAV_ICONS[item.to] }));
-
 function AppLayout() {
   const matchRoute = useMatchRoute();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const onboarding = Boolean(matchRoute({ to: "/onboarding" }));
-
-  async function signOut() {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    await navigate({ to: "/", replace: true });
-  }
 
   if (onboarding) return <Outlet />;
 
   return (
     <div className="min-h-screen pb-24 md:pb-0">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-6 px-5 sm:px-8">
-          <Link to="/" aria-label="Zur Startseite">
-            <Logo />
-          </Link>
-          <nav aria-label="Hauptnavigation" className="hidden flex-1 items-center gap-1 md:flex">
-            {NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                activeProps={{ className: "bg-accent text-foreground" }}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <Button variant="ghost" size="sm" onClick={signOut} className="ml-auto">
-            <LogOut /> Abmelden
-          </Button>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-[90rem] px-5 py-6 sm:px-8 sm:py-8">
+      <AppHeader />
+      <main className="mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-8 sm:py-8">
         <Outlet />
       </main>
-      <nav
-        aria-label="Hauptnavigation mobil"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-background md:hidden"
-      >
-        {NAV.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground"
-            activeProps={{ className: "text-primary" }}
-          >
-            <item.icon className="size-5" aria-hidden />
-            {item.label}
-          </Link>
-        ))}
-      </nav>
     </div>
   );
 }

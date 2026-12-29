@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +9,11 @@ import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { templatesQuery } from "@/lib/data";
-import { progressionOptionLabel } from "@/lib/progressions";
+import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
 import { progressionTemplates } from "@/lib/templates";
 import { encodeProgression } from "@/lib/workspace-params";
 import { progressionFromSymbols } from "@/music/core/progression";
-import { keyId } from "@/music/core/theory";
+import { keyFromPc, keyId } from "@/music/core/theory";
 
 export const Route = createFileRoute("/akkordfolgen/")({
   head: () => ({ meta: [{ title: `Akkordfolgen – ${APP_NAME}` }] }),
@@ -56,7 +55,7 @@ function Progressions() {
   return (
     <div className="min-h-screen pb-24 md:pb-8">
       <AppHeader />
-      <main className="mx-auto w-full max-w-[90rem] px-5 py-6 sm:px-8 sm:py-8">
+      <main className="mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-8 sm:py-8">
         <PageHeader
           title="Alle Akkordfolgen"
           lead="Wähle eine Folge – du bekommst sie in jeder Tonart als Basis, Aufgepeppt und Profi."
@@ -67,31 +66,41 @@ function Progressions() {
             text="Es sind keine Akkordfolgen hinterlegt. Gib unten deine eigene Folge ein."
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(["major", "minor"] as const).flatMap((mode) =>
-              templates
-                .filter((entry) => entry.content.mode === mode)
-                .map(({ template, content }) => (
-                  <Link
-                    key={template.id}
-                    to="/"
-                    search={{ t: template.id }}
-                    className="group rounded-xl border border-border bg-card p-5 shadow-soft transition-colors hover:border-primary/60"
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-                      {mode === "major" ? "Dur" : "Moll"}
-                    </p>
-                    <h2 className="mt-2 text-2xl font-semibold">
-                      {progressionOptionLabel(content)}
-                    </h2>
-                    <p className="mt-2 text-sm text-muted-foreground">{template.description}</p>
-                    <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary">
-                      Öffnen{" "}
-                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </Link>
-                )),
-            )}
+          <div className="space-y-8">
+            {(["major", "minor"] as const).map((mode) => {
+              const group = templates.filter((entry) => entry.content.mode === mode);
+              if (group.length === 0) return null;
+              const previewKey = keyFromPc(mode === "major" ? 0 : 9, mode);
+              return (
+                <section key={mode}>
+                  <h2 className="mb-3 font-display text-2xl font-semibold">
+                    {mode === "major" ? "Dur" : "Moll"}
+                  </h2>
+                  <ul className="divide-y divide-border rounded-xl border border-border bg-card/70">
+                    {group.map(({ template, content }) => (
+                      <li key={template.id}>
+                        <Link
+                          to="/"
+                          search={{ t: template.id }}
+                          className="flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-accent/50 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-display text-xl font-semibold">
+                              {progressionRomanLabel(content)}
+                            </p>
+                            <p className="mt-1 font-medium">
+                              {progressionChordLine(content, previewKey, naming)}
+                            </p>
+                            <p className="mt-1 text-sm text-muted-foreground">{template.description}</p>
+                          </div>
+                          <span className="shrink-0 text-sm font-semibold text-primary">Öffnen</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
           </div>
         )}
 

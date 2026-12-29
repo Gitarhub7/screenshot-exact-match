@@ -1,4 +1,4 @@
-import { colors, elevation, radius, typography } from "./tokens";
+import { colors, elevation, motion, radius, typography } from "./tokens";
 
 /** CSS custom properties consumed by the Tailwind theme in `src/styles.css`. */
 export function webTokenCss(): string {
@@ -52,6 +52,8 @@ export function webTokenCss(): string {
   --warning: ${colors.warning};
   --error: ${colors.error};
   --shadow-soft: ${elevation.soft};
+  --shadow-raised: ${elevation.raised};
+  --fretboard-tilt: ${motion.tilt};
   --font-sans: ${typography.sans};
   --font-display: ${typography.display};
   --font-mono: ${typography.mono};

@@ -30,7 +30,7 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors",
+        "min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-secondary hover:border-primary/60",
@@ -68,7 +68,7 @@ export function Segmented<T extends string | number>({
           disabled={disabled}
           onClick={() => onChange(option.value)}
           className={cn(
-            "min-h-11 min-w-11 rounded-lg border px-3 text-sm font-medium transition-colors disabled:opacity-70",
+            "min-h-11 min-w-11 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
             option.value === value
               ? "border-primary bg-primary text-primary-foreground"
               : "border-border bg-secondary text-secondary-foreground hover:border-primary/60",
@@ -201,7 +201,7 @@ export function CompactSelect<T extends string | number>({
       <select
         aria-label={label}
         disabled={disabled}
-        className="h-9 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground disabled:opacity-70"
+        className="h-10 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70"
         value={String(value)}
         onChange={(event) => {
           const raw = event.target.value;
@@ -267,7 +267,7 @@ export function PageHeader({
   return (
     <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
+        <h1 className="font-display text-3xl font-semibold sm:text-4xl">{title}</h1>
         {lead && <p className="mt-2 max-w-2xl text-muted-foreground">{lead}</p>}
       </div>
       {children && <div className="shrink-0">{children}</div>}
@@ -288,7 +288,10 @@ export function Panel({
 }) {
   return (
     <section
-      className={cn("rounded-xl border border-border bg-card p-4 shadow-soft sm:p-5", className)}
+      className={cn(
+        "rounded-xl border border-border bg-card/90 p-4 shadow-soft sm:p-5",
+        className,
+      )}
     >
       {title && <h2 className="text-lg font-semibold">{title}</h2>}
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
@@ -307,7 +310,7 @@ export function StateMessage({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
+    <div className="rounded-xl border border-dashed border-border bg-card/50 px-6 py-10 text-center">
       <p className="font-display text-xl font-semibold">{title}</p>
       {text && <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{text}</p>}
       {children && <div className="mt-5 flex justify-center">{children}</div>}

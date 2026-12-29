@@ -340,11 +340,11 @@ function FretboardPage() {
     <>
       <PageHeader
         title="Griffbrett"
-        lead="Skalen, Intervalle und Akkorde auf dem Hals. Übungen starten direkt darunter."
+        lead="Skalen, Intervalle und Akkorde auf dem Hals. Die Übung startet direkt am Griffbrett."
       />
       <div
         data-testid="constraints"
-        className="rounded-lg border border-border bg-card px-3 py-2.5"
+        className="rounded-lg border border-border bg-card/80 px-3 py-2.5"
       >
         <div className="flex flex-wrap items-end gap-2">
           <Segmented

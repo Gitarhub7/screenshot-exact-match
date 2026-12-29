@@ -77,7 +77,7 @@ function ProfilePage() {
     <>
       <PageHeader
         title="Profil"
-        lead="Gitarre, Bundgrenze, Schreibweise und Ziele gelten für alle Übungen."
+        lead="Gitarrentyp, höchster Bund, Schreibweise, Ziele und Lieblingstonarten gelten für alle Übungen."
       />
       <div className="space-y-5">
         <Panel title="Name">

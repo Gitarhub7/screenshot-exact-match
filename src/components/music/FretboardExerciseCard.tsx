@@ -30,7 +30,7 @@ export function FretboardExerciseCard({
       className={
         highlighted
           ? "rounded-xl border border-primary bg-accent/30 p-4"
-          : "rounded-xl border border-border p-4"
+          : "rounded-xl border border-border bg-card/40 p-4"
       }
     >
       <div className="flex items-start gap-3">
