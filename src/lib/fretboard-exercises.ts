@@ -1,5 +1,12 @@
 import { loadCompletions, persistCompletions } from "@/lib/exercise-completions";
-import { interval, mod, type IntervalName, type Mode, type ScaleId } from "@/music/core/theory";
+import {
+  interval,
+  mod,
+  type ChordQuality,
+  type IntervalName,
+  type Mode,
+  type ScaleId,
+} from "@/music/core/theory";
 import { STRING_COUNT } from "@/music/guitar/fretboard";
 
 export interface FretboardExercise {
@@ -9,7 +16,18 @@ export interface FretboardExercise {
   title: string;
   instruction: string;
   steps: string[];
-  kind: "strings" | "scale" | "random" | "intervals" | "chord_builder";
+  kind:
+    | "strings"
+    | "scale"
+    | "random"
+    | "intervals"
+    | "chord_builder"
+    | "lick"
+    | "arpeggio"
+    | "free_improvisation"
+    | "call_response"
+    | "transpose"
+    | "rhythm";
   is_free?: boolean;
   direction?: "up" | "down";
   mode?: Mode;
@@ -22,6 +40,11 @@ export interface FretboardExercise {
   intervalLabel?: string;
   hideLabels?: boolean;
   hint?: string;
+  chordQuality?: ChordQuality;
+  bars?: number;
+  minBars?: number;
+  metronome?: boolean;
+  pattern?: string;
 }
 
 /**

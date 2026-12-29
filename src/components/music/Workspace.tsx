@@ -88,8 +88,8 @@ import type { WorkspaceSearch } from "@/lib/workspace-search";
 import { type Variant, VARIANTS, clampBpm, romanNumeral } from "@/music/core/progression";
 import {
   CHORD_QUALITIES,
-  CHORD_QUALITY_IDS,
   type ChordQuality,
+  visibleChordQualityIds,
   type ChordToneRole,
   allKeys,
   chordSymbol,
@@ -145,7 +145,8 @@ export function Workspace({
   const authPending = !hydrated || authQueryPending;
   const { data: profile } = useQuery(optionalProfileQuery);
   const signedIn = hydrated && Boolean(user);
-  const { guitarType, maxFret, naming } = useGuitar(undefined, search.f);
+  const { guitarType, maxFret, naming, showSpecialModes } = useGuitar(undefined, search.f);
+  const chordQualities = visibleChordQualityIds(showSpecialModes);
   const [progressReady, setProgressReady] = useState(false);
 
   const progressions = progressionTemplates(templates);
@@ -348,7 +349,7 @@ export function Workspace({
     if (exercise.kind === "target_note") {
       await bumpSkillStat("target_note", exercise.content.tone ?? "third");
     } else {
-      await bumpSkillStat("technique", "phrasing");
+      await bumpSkillStat("technique", exercise.kind);
     }
   };
 
@@ -643,6 +644,42 @@ export function Workspace({
                   {targetToneCaption(targetRole, focus.targetLabel)} des nächsten Akkords.
                 </p>
               )}
+              {activeExercise.kind === "chord_tones" && (
+                <p className="mt-2 text-sm font-medium">
+                  Die Akkordtöne des aktuellen Akkords bleiben auf dem Griffbrett sichtbar.
+                </p>
+              )}
+              {activeExercise.kind === "solo" && (
+                <p className="mt-2 text-sm font-medium">
+                  Nutze die Tab-Ansicht der Folge als Orientierung für die Melodie.
+                </p>
+              )}
+              {activeExercise.kind === "lick" && (
+                <p className="mt-2 text-sm font-medium">
+                  Spiele das Lick über {activeExercise.content.bars === 1 ? "einen Takt" : "ein bis zwei Takte"}.
+                </p>
+              )}
+              {activeExercise.kind === "free_improvisation" && (
+                <p className="mt-2 text-sm font-medium">
+                  Der Begleitloop läuft. Improvisiere mindestens{" "}
+                  {activeExercise.content.minBars ?? 1} Takt.
+                </p>
+              )}
+              {activeExercise.kind === "arpeggio" && (
+                <p className="mt-2 text-sm font-medium">
+                  Spiele die Akkordtöne nacheinander und wechsle mit dem Akkord.
+                </p>
+              )}
+              {activeExercise.kind === "call_response" && (
+                <p className="mt-2 text-sm font-medium">
+                  Spiele Frage und Antwort über {activeExercise.content.bars ?? 2} Takte.
+                </p>
+              )}
+              {activeExercise.kind === "transpose" && (
+                <p className="mt-2 text-sm font-medium">
+                  Versetze das Motiv um {activeExercise.content.semitones ?? 2} Halbtöne.
+                </p>
+              )}
               <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
                 {activeExercise.steps.map((step) => (
                   <li key={step}>{step}</li>
@@ -815,7 +852,7 @@ export function Workspace({
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap gap-1.5">
-            {CHORD_QUALITY_IDS.map((quality) => {
+            {chordQualities.map((quality) => {
               const active = editChord !== null && (overrides[editChord] ?? null) === quality;
               return (
                 <Button

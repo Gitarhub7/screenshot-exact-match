@@ -124,7 +124,7 @@ describe("admin page", { timeout: 15000 }, () => {
   it("edits an existing exercise with a locked slug and blocks publishing chord_builder", async () => {
     renderPage();
     fireEvent.mouseDown(await screen.findByRole("tab", { name: "Übungen" }));
-    expect(await screen.findByText("18 von 18 Übungen")).toBeInTheDocument();
+    expect(await screen.findByText("90 von 90 Übungen")).toBeInTheDocument();
     click("Bearbeiten: Oktave finden");
     expect(screen.getByLabelText("Slug")).toBeDisabled();
     expect(screen.getByLabelText("Halbtöne")).toHaveValue("12");

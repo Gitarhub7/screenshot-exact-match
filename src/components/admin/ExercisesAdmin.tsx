@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import {
@@ -301,7 +301,9 @@ function ExerciseEditor({
                 onChange={(kind) => setForm(withKind(form, kind))}
                 options={kinds.map((kind) => ({
                   value: kind,
-                  label: `${KIND_LABELS[kind]} (${kind})${kind === "chord_builder" ? " – nur Entwurf" : ""}`,
+                  label: `${KIND_LABELS[kind]} (${kind})${
+                    draftOnlyReason(form.category, kind) ? " – nur Entwurf" : ""
+                  }`,
                 }))}
                 errors={errors["kind"]}
               />
@@ -614,6 +616,7 @@ function RuleFields({
         </>
       );
     case "chord_builder":
+    case "rhythm":
       return (
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField
@@ -624,9 +627,148 @@ function RuleFields({
             errors={errors["chordQuality"]}
           />
           {rootField("major")}
+          {kind === "rhythm" && (
+            <TextField
+              label="Rhythmusmuster"
+              value={rules.pattern}
+              onChange={(pattern) => set({ pattern })}
+              hint="Zum Beispiel 1 2 3 4 oder 1 + 2 +."
+              errors={errors["pattern"]}
+            />
+          )}
+        </div>
+      );
+    case "lick":
+    case "call_response":
+      return (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField
+            label="Takte"
+            numeric
+            value={rules.bars}
+            onChange={(bars) => set({ bars })}
+            hint={kind === "lick" ? "1 oder 2 Takte." : "1 bis 4 Takte."}
+            errors={errors["bars"]}
+          />
+          <ScaleRuleFields rules={rules} set={set} errors={errors} rootField={rootField} />
+        </div>
+      );
+    case "arpeggio":
+      return (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SelectField
+            label="Richtung"
+            value={rules.direction}
+            onChange={(direction) => set({ direction })}
+            options={[
+              { value: "up", label: "Aufwärts" },
+              { value: "down", label: "Abwärts" },
+            ]}
+            errors={errors["direction"]}
+          />
+          <SelectField
+            label="Akkordtyp"
+            value={rules.chordQuality}
+            onChange={(chordQuality) => set({ chordQuality })}
+            options={CHORD_QUALITY_IDS.map((q) => ({ value: q, label: CHORD_QUALITIES[q].label }))}
+            errors={errors["chordQuality"]}
+          />
+          {rootField("major")}
+          <ScaleRuleFields rules={rules} set={set} errors={errors} rootField={rootField} />
+        </div>
+      );
+    case "solo":
+      return (
+        <TextField
+          label="Mindesttakte"
+          numeric
+          value={rules.minBars}
+          onChange={(minBars) => set({ minBars })}
+          hint="Leer lassen für eine freie Länge. Die Tab-Ansicht der Folge bleibt sichtbar."
+          errors={errors["minBars"]}
+        />
+      );
+    case "free_improvisation":
+      return (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField
+            label="Mindesttakte"
+            numeric
+            value={rules.minBars}
+            onChange={(minBars) => set({ minBars })}
+            hint="Mindestens 1 Takt. Level muss 10 sein."
+            errors={errors["minBars"]}
+          />
+          <CheckField
+            label="Metronom anbieten"
+            checked={rules.metronome}
+            onChange={(metronome) => set({ metronome })}
+          />
+          <ScaleRuleFields rules={rules} set={set} errors={errors} rootField={rootField} />
+        </div>
+      );
+    case "chord_tones":
+      return (
+        <SelectField
+          label="Schwerpunkt"
+          value={rules.tone}
+          onChange={(tone) => set({ tone })}
+          options={[
+            { value: "", label: "Alle Akkordtöne" },
+            ...TONES.map((tone) => ({ value: tone, label: TONE_LABELS[tone] })),
+          ]}
+          errors={errors["tone"]}
+        />
+      );
+    case "transpose":
+      return (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField
+            label="Halbtöne"
+            numeric
+            value={rules.semitones}
+            onChange={(semitones) => set({ semitones })}
+            hint="1 bis 11 Halbtöne nach oben."
+            errors={errors["semitones"]}
+          />
+          <ScaleRuleFields rules={rules} set={set} errors={errors} rootField={rootField} />
         </div>
       );
     default:
       return <p className="text-sm text-muted-foreground">Bitte eine gültige Mechanik wählen.</p>;
   }
+}
+
+function ScaleRuleFields({
+  rules,
+  set,
+  errors,
+  rootField,
+}: {
+  rules: RulesForm;
+  set: (patch: Partial<RulesForm>) => void;
+  errors: Errors;
+  rootField: (mode: Mode) => ReactNode;
+}) {
+  return (
+    <>
+      <SelectField
+        label="Modus"
+        value={rules.mode}
+        options={MODE_OPTIONS}
+        onChange={(value) => {
+          const mode = value as Mode;
+          set({ mode, scale: scaleOptions(mode)[0]?.id ?? "" });
+        }}
+      />
+      <SelectField
+        label="Tonleiter"
+        value={rules.scale}
+        onChange={(scale) => set({ scale })}
+        options={scaleOptions(rules.mode).map((o) => ({ value: o.id, label: o.label }))}
+        errors={errors["scale"]}
+      />
+      {rootField(rules.mode)}
+    </>
+  );
 }

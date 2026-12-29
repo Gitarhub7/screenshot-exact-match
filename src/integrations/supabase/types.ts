@@ -161,6 +161,7 @@ export type Database = {
           max_fret: number;
           note_naming: string;
           onboarded_at: string | null;
+          show_special_modes: boolean;
           skill_level: string | null;
           updated_at: string;
         };
@@ -180,6 +181,7 @@ export type Database = {
           max_fret?: number;
           note_naming?: string;
           onboarded_at?: string | null;
+          show_special_modes?: boolean;
           skill_level?: string | null;
           updated_at?: string;
         };
@@ -198,6 +200,7 @@ export type Database = {
           max_fret?: number;
           note_naming?: string;
           onboarded_at?: string | null;
+          show_special_modes?: boolean;
           skill_level?: string | null;
           updated_at?: string;
         };

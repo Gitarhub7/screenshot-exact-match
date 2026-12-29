@@ -1,129 +1,1433 @@
 import type { ExerciseRecord, ExerciseRules } from "@/lib/exercise-catalog";
-import { FRETBOARD_EXERCISES } from "@/lib/fretboard-exercises";
-import { SEED_EXERCISES } from "@/music/core/seed-templates";
 
-/**
- * Existing practice guides, used only to seed the bundled catalog.
- * Runtime pages read level, instruction and order from exercise rows.
- */
-const PROGRESSION_GUIDES: Record<
-  string,
-  { level: number; sort_order: number; is_free: boolean; instruction: string }
-> = {
-  "00000000-0000-4000-8000-000000000202": {
+type Seed = Omit<ExerciseRecord, "id" | "status" | "description"> & { description?: string };
+
+function exercise(seed: Seed): ExerciseRecord {
+  return {
+    id: seed.slug,
+    slug: seed.slug,
+    category: seed.category,
+    kind: seed.kind,
+    title: seed.title,
+    description: seed.description ?? seed.instruction,
+    instruction: seed.instruction,
+    steps: seed.steps,
+    level: seed.level,
+    sort_order: seed.sort_order,
+    is_free: seed.is_free,
+    status: "published",
+    content: seed.content,
+  };
+}
+
+const PROGRESSION: ExerciseRecord[] = [
+  exercise({
+    slug: "00000000-0000-4000-8000-000000000202",
+    category: "progression",
+    kind: "target_note",
+    title: "Grundton als Anker",
+    instruction:
+      "Spiele auf jede Eins den Grundton des neuen Akkords. Die App zeigt die aktuelle Akkordfolge am Griffbrett und lässt den Grundton des nächsten Akkords pulsieren. Die Übung läuft richtig, wenn du den Wechsel hörst und genau diesen Grundton triffst.",
+    steps: [
+      "Spiele auf jede Eins den Grundton des neuen Akkords.",
+      "Wechsle die Oktave: einmal tief, einmal hoch.",
+      "Nähere dich dem Grundton von einem Halbton darunter.",
+    ],
     level: 1,
     sort_order: 1,
     is_free: true,
+    content: { tone: "root" },
+  }),
+  exercise({
+    slug: "00000000-0000-4000-8000-000000000304",
+    category: "progression",
+    kind: "phrasing",
+    title: "Ein Ton pro Takt",
     instruction:
-      "Spiele auf jede Eins den Grundton des neuen Akkords. Die App zeigt die aktuelle Akkordfolge am Griffbrett und lässt den Grundton des nächsten Akkords pulsieren. Die Übung läuft richtig, wenn du den Wechsel hörst und genau diesen Grundton triffst.",
-  },
-  "00000000-0000-4000-8000-000000000304": {
+      "Spiele pro Takt genau einen Akkordton und halte ihn aus. Die App zeigt den aktuellen Akkord und seine Töne auf dem Griffbrett. Die Übung läuft richtig, wenn jeder Takt nur einen gehaltenen Ton hat und dieser Ton zum Akkord gehört.",
+    steps: [
+      "Spiele pro Takt genau einen Ton und halte ihn aus.",
+      "Forme ihn: erst gerade, dann mit Vibrato, dann mit Bending hinein.",
+      "Wähle den Ton so, dass er zum Akkord gehört.",
+    ],
     level: 1,
     sort_order: 2,
     is_free: false,
+    content: { maxNotes: 1 },
+  }),
+  exercise({
+    slug: "progression-chord-tones-roots-fifths",
+    category: "progression",
+    kind: "chord_tones",
+    title: "Grundton und Quinte",
     instruction:
-      "Spiele pro Takt genau einen Akkordton und halte ihn aus. Die App zeigt den aktuellen Akkord und seine Töne auf dem Griffbrett. Die Übung läuft richtig, wenn jeder Takt nur einen gehaltenen Ton hat und dieser Ton zum Akkord gehört.",
-  },
-  "00000000-0000-4000-8000-000000000201": {
+      "Spiele über jeden Akkord nur Grundton und Quinte. Die App zeigt die Akkordtöne auf dem Griffbrett. Die Übung läuft richtig, wenn du keine leiterfremden Töne verwendest und der Wechsel mit dem Akkord kommt.",
+    steps: [
+      "Finde zu jedem Akkord Grundton und Quinte in deiner Lage.",
+      "Spiele die beiden Töne im Viertelpuls.",
+      "Wechsle genau auf die Eins des neuen Akkords.",
+    ],
+    level: 1,
+    sort_order: 3,
+    is_free: false,
+    content: {},
+  }),
+  exercise({
+    slug: "00000000-0000-4000-8000-000000000201",
+    category: "progression",
+    kind: "target_note",
+    title: "Lande auf der Terz",
+    instruction:
+      "Triff bei jedem Akkordwechsel die Terz des neuen Akkords. Auf dem Griffbrett pulsiert jeweils die Terz des nächsten Akkords. Die Übung läuft richtig, wenn du auf die Eins des neuen Akkords genau diese Terz spielst.",
+    steps: [
+      "Starte den Loop und höre eine Runde nur zu.",
+      "Spiele pro Akkord nur einen Ton: die markierte Terz, genau auf die Eins.",
+      "Verbinde die Terzen mit ein bis zwei Tönen davor.",
+    ],
     level: 2,
     sort_order: 1,
     is_free: true,
+    content: { tone: "third" },
+  }),
+  exercise({
+    slug: "progression-two-note-answer",
+    category: "progression",
+    kind: "phrasing",
+    title: "Zwei Töne verbinden",
     instruction:
-      "Triff bei jedem Akkordwechsel die Terz des neuen Akkords. Auf dem Griffbrett pulsiert jeweils die Terz des nächsten Akkords. Die Übung läuft richtig, wenn du auf die Eins des neuen Akkords genau diese Terz spielst.",
-  },
-  "00000000-0000-4000-8000-000000000301": {
+      "Verbinde zwei Akkordtöne mit einem ruhigen Viertelpuls. Die App zeigt aktuellen und nächsten Akkord. Die Übung läuft richtig, wenn beide Töne zum Akkord gehören und der zweite Ton den Wechsel vorbereitet.",
+    steps: [
+      "Wähle zwei Akkordtöne des aktuellen Akkords.",
+      "Spiele sie als Viertel, ohne Extra-Töne.",
+      "Lass den zweiten Ton in den nächsten Akkord führen.",
+    ],
+    level: 2,
+    sort_order: 2,
+    is_free: false,
+    content: { maxNotes: 2 },
+  }),
+  exercise({
+    slug: "progression-lick-one-bar-pentatonic",
+    category: "progression",
+    kind: "lick",
+    title: "Ein-Takt-Lick in der Pentatonik",
+    instruction:
+      "Spiele ein kurzes Lick über einen Takt aus der Moll-Pentatonik der Tonart. Die App lässt den Begleitloop laufen und zeigt die Akkorde. Die Übung läuft richtig, wenn das Lick genau einen Takt füllt und auf einem Akkordton endet.",
+    steps: [
+      "Wähle vier Töne der Moll-Pentatonik in einer Lage.",
+      "Spiele daraus ein Lick über genau einen Takt.",
+      "Wiederhole dasselbe Lick über jeden Akkord und ende auf einem Akkordton.",
+    ],
+    level: 2,
+    sort_order: 3,
+    is_free: false,
+    content: { bars: 1, scale: "minorPentatonic", mode: "minor" },
+  }),
+  exercise({
+    slug: "00000000-0000-4000-8000-000000000301",
+    category: "progression",
+    kind: "phrasing",
+    title: "Drei Töne, viel Luft",
+    instruction:
+      "Wähle drei benachbarte Töne und spiele einen Takt, dann einen Takt Pause. Die App zeigt die Akkordfolge und den Begleitloop, damit du die Pausen hörst. Die Übung läuft richtig, wenn du nur diese drei Töne verwendest und die Pause wirklich stehen lässt.",
+    steps: [
+      "Wähle drei benachbarte Töne der Pentatonik.",
+      "Spiele einen Takt, pausiere einen Takt.",
+      "Verändere nur den Rhythmus, nicht die Töne.",
+    ],
     level: 3,
     sort_order: 1,
     is_free: true,
+    content: { maxNotes: 3 },
+  }),
+  exercise({
+    slug: "progression-chord-tones-thirds",
+    category: "progression",
+    kind: "chord_tones",
+    title: "Terz und Quinte im Wechsel",
     instruction:
-      "Wähle drei benachbarte Töne und spiele einen Takt, dann einen Takt Pause. Die App zeigt die Akkordfolge und den Begleitloop, damit du die Pausen hörst. Die Übung läuft richtig, wenn du nur diese drei Töne verwendest und die Pause wirklich stehen lässt.",
-  },
-  "00000000-0000-4000-8000-000000000203": {
+      "Wechsle über jeden Akkord zwischen Terz und Quinte. Die App zeigt die Akkordtöne. Die Übung läuft richtig, wenn du die Terz hörbar machst und nicht auf der Pentatonik bleibst, sobald der Akkord wechselt.",
+    steps: [
+      "Suche Terz und Quinte jedes Akkords.",
+      "Spiele Terz–Quinte–Terz im Viertelpuls.",
+      "Passe beide Töne beim Akkordwechsel an.",
+    ],
+    level: 3,
+    sort_order: 2,
+    is_free: false,
+    content: { tone: "third" },
+  }),
+  exercise({
+    slug: "progression-lick-two-bars",
+    category: "progression",
+    kind: "lick",
+    title: "Zwei-Takt-Lick über die Folge",
+    instruction:
+      "Baue ein Lick über zwei Takte, das die Akkordfolge einmal durchläuft. Die App zeigt aktuellen und nächsten Akkord. Die Übung läuft richtig, wenn das Lick zwei Takte dauert und der Schluss auf einem Akkordton landet.",
+    steps: [
+      "Spiele im ersten Takt eine kurze Frage aus der Pentatonik.",
+      "Antworte im zweiten Takt und lande auf einem Akkordton.",
+      "Wiederhole das Lick, bis jeder Akkord einmal Ziel war.",
+    ],
+    level: 3,
+    sort_order: 3,
+    is_free: false,
+    content: { bars: 2, scale: "minorPentatonic", mode: "minor" },
+  }),
+  exercise({
+    slug: "00000000-0000-4000-8000-000000000203",
+    category: "progression",
+    kind: "target_note",
+    title: "Quinte als offene Frage",
+    instruction:
+      "Beende jede Phrase auf der Quinte des neuen Akkords. Die App lässt die Quinte des nächsten Akkords auf dem Griffbrett pulsieren. Die Übung läuft richtig, wenn das Phrasenende auf dieser Quinte landet und nicht zufällig auf einem anderen Ton.",
+    steps: [
+      "Beende jede Phrase auf der Quinte des neuen Akkords.",
+      "Halte den Ton einen ganzen Takt mit Vibrato.",
+      "Vergleiche: Wie klingt dieselbe Phrase mit Ende auf der Terz?",
+    ],
     level: 4,
     sort_order: 1,
     is_free: true,
+    content: { tone: "fifth" },
+  }),
+  exercise({
+    slug: "progression-call-response-simple",
+    category: "progression",
+    kind: "call_response",
+    title: "Kurze Frage, kurze Antwort",
     instruction:
-      "Beende jede Phrase auf der Quinte des neuen Akkords. Die App lässt die Quinte des nächsten Akkords auf dem Griffbrett pulsieren. Die Übung läuft richtig, wenn das Phrasenende auf dieser Quinte landet und nicht zufällig auf einem anderen Ton.",
-  },
-  "00000000-0000-4000-8000-000000000302": {
+      "Spiele einen Takt Frage und einen Takt Antwort über die Akkordfolge. Die App zeigt aktuellen und nächsten Akkord. Die Übung läuft richtig, wenn die Frage offen bleibt und die Antwort denselben Rhythmus mit einem Akkordton schließt.",
+    steps: [
+      "Spiele einen Takt, der nicht auf dem Grundton endet.",
+      "Antworte einen Takt lang mit demselben Rhythmus.",
+      "Schließe die Antwort auf Terz oder Grundton.",
+    ],
+    level: 4,
+    sort_order: 2,
+    is_free: false,
+    content: { bars: 1 },
+  }),
+  exercise({
+    slug: "progression-arpeggio-triads",
+    category: "progression",
+    kind: "arpeggio",
+    title: "Dreiklänge als Arpeggio",
+    instruction:
+      "Spiele zu jedem Akkord Grundton, Terz und Quinte nacheinander. Die App zeigt die Akkordtöne. Die Übung läuft richtig, wenn das Arpeggio mit dem Akkord wechselt und kein leiterfremder Ton dazwischenliegt.",
+    steps: [
+      "Spiele Grundton–Terz–Quinte des ersten Akkords.",
+      "Wiederhole das Muster über jeden weiteren Akkord.",
+      "Spiele dasselbe Arpeggio einmal abwärts.",
+    ],
+    level: 4,
+    sort_order: 3,
+    is_free: false,
+    content: { direction: "up" },
+  }),
+  exercise({
+    slug: "00000000-0000-4000-8000-000000000302",
+    category: "progression",
+    kind: "phrasing",
+    title: "Frage und Antwort",
+    instruction:
+      "Spiele zwei Takte Frage und zwei Takte Antwort über dieselbe Akkordfolge. Die App zeigt aktuellen und nächsten Akkord, damit die Antwort auf einem Akkordton landen kann. Die Übung läuft richtig, wenn die Frage offen bleibt und die Antwort denselben Rhythmus mit einem Akkordton schließt.",
+    steps: [
+      "Spiele eine kurze Phrase, die offen endet (nicht auf dem Grundton).",
+      "Antworte mit demselben Rhythmus und ende auf einem Akkordton.",
+      "Tausche die Rollen: Antwort zuerst, dann Frage.",
+    ],
     level: 5,
     sort_order: 1,
     is_free: false,
+    content: {},
+  }),
+  exercise({
+    slug: "progression-call-response-two-bars",
+    category: "progression",
+    kind: "call_response",
+    title: "Zwei Takte rufen, zwei Takte antworten",
     instruction:
-      "Spiele zwei Takte Frage und zwei Takte Antwort über dieselbe Akkordfolge. Die App zeigt aktuellen und nächsten Akkord, damit die Antwort auf einem Akkordton landen kann. Die Übung läuft richtig, wenn die Frage offen bleibt und die Antwort denselben Rhythmus mit einem Akkordton schließt.",
-  },
-  "00000000-0000-4000-8000-000000000303": {
+      "Nutze zwei Takte für die Frage und zwei Takte für die Antwort. Die App lässt den Loop laufen, damit du die Form hörst. Die Übung läuft richtig, wenn Frage und Antwort gleich lang sind und die Antwort den Satz schließt.",
+    steps: [
+      "Spiele zwei Takte mit einem klaren Motiv.",
+      "Antworte zwei Takte mit demselben Motiv in anderer Lage.",
+      "Lass die Antwort auf dem Grundton des letzten Akkords enden.",
+    ],
+    level: 5,
+    sort_order: 2,
+    is_free: false,
+    content: { bars: 2 },
+  }),
+  exercise({
+    slug: "progression-arpeggio-eighths",
+    category: "progression",
+    kind: "arpeggio",
+    title: "Arpeggio in Achteln",
+    instruction:
+      "Spiele die Akkordtöne in Achteln auf und ab. Die App zeigt den aktuellen Akkord. Die Übung läuft richtig, wenn das Tempo gleich bleibt und jeder Akkordwechsel auf der Eins sitzt.",
+    steps: [
+      "Spiele Grundton, Terz, Quinte und Oktave in Achteln aufwärts.",
+      "Gehe dieselben Töne abwärts.",
+      "Wechsle das Arpeggio genau mit dem Akkord.",
+    ],
+    level: 5,
+    sort_order: 3,
+    is_free: false,
+    content: { direction: "up" },
+  }),
+  exercise({
+    slug: "00000000-0000-4000-8000-000000000303",
+    category: "progression",
+    kind: "phrasing",
+    title: "Ein Rhythmus, neue Töne",
+    instruction:
+      "Behalte ein rhythmisches Motiv und passe nur die Töne an jeden Akkord an. Die App zeigt den aktuellen Akkord und seine Akkordtöne auf dem Griffbrett. Die Übung läuft richtig, wenn der Rhythmus gleich bleibt und die Töne mit dem Akkord wechseln.",
+    steps: [
+      "Klopfe ein Motiv aus drei bis vier Anschlägen.",
+      "Spiele es über den ersten Akkord mit Akkordtönen.",
+      "Wiederhole den Rhythmus über jeden weiteren Akkord mit dessen Tönen.",
+    ],
     level: 6,
     sort_order: 1,
     is_free: false,
+    content: {},
+  }),
+  exercise({
+    slug: "progression-transpose-fifth",
+    category: "progression",
+    kind: "transpose",
+    title: "Motiv eine Quinte höher",
     instruction:
-      "Behalte ein rhythmisches Motiv und passe nur die Töne an jeden Akkord an. Die App zeigt den aktuellen Akkord und seine Akkordtöne auf dem Griffbrett. Die Übung läuft richtig, wenn der Rhythmus gleich bleibt und die Töne mit dem Akkord wechseln.",
-  },
-  "00000000-0000-4000-8000-000000000204": {
+      "Spiele ein kurzes Motiv und wiederhole es eine Quinte höher über derselben Folge. Die App zeigt die Akkorde, damit du das Motiv anpassen kannst. Die Übung läuft richtig, wenn Rhythmus und Richtung gleich bleiben und nur die Tonhöhe wandert.",
+    steps: [
+      "Spiele ein Motiv aus drei Tönen über den ersten Akkord.",
+      "Wiederhole dasselbe Motiv eine Quinte höher.",
+      "Passe den Schlusstonton an den aktuellen Akkord an.",
+    ],
+    level: 6,
+    sort_order: 2,
+    is_free: false,
+    content: { semitones: 7 },
+  }),
+  exercise({
+    slug: "progression-lick-chord-change",
+    category: "progression",
+    kind: "lick",
+    title: "Lick über den Akkordwechsel",
+    instruction:
+      "Lege ein Zwei-Takt-Lick so, dass der Wechsel in der Mitte liegt. Die App zeigt aktuellen und nächsten Akkord. Die Übung läuft richtig, wenn der erste Takt zum alten und der zweite Takt zum neuen Akkord passt.",
+    steps: [
+      "Spiele im ersten Takt Töne des aktuellen Akkords.",
+      "Führe den letzten Ton einen Schritt zum nächsten Akkordton.",
+      "Beende den zweiten Takt auf Terz oder Grundton.",
+    ],
+    level: 6,
+    sort_order: 3,
+    is_free: false,
+    content: { bars: 2 },
+  }),
+  exercise({
+    slug: "00000000-0000-4000-8000-000000000204",
+    category: "progression",
+    kind: "target_note",
+    title: "Septime als Farbe",
+    instruction:
+      "Lande auf der Septime, wo der Akkord eine hat, sonst auf der Terz. Die App pulsiert den passenden Zielton des nächsten Akkords. Die Übung läuft richtig, wenn du den markierten Ton kurz vor dem Wechsel triffst und ihn danach einen Schritt auflöst.",
+    steps: [
+      "Suche die markierte Septime in deiner Lage.",
+      "Spiele sie kurz vor dem Wechsel an und löse sie einen Schritt abwärts auf.",
+      "Baue daraus eine zweitaktige Phrase.",
+    ],
     level: 7,
     sort_order: 1,
     is_free: false,
+    content: { tone: "seventh" },
+  }),
+  exercise({
+    slug: "progression-solo-with-tab",
+    category: "progression",
+    kind: "solo",
+    title: "Kurzes Solo mit Tab",
     instruction:
-      "Lande auf der Septime, wo der Akkord eine hat, sonst auf der Terz. Die App pulsiert den passenden Zielton des nächsten Akkords. Die Übung läuft richtig, wenn du den markierten Ton kurz vor dem Wechsel triffst und ihn danach einen Schritt auflöst.",
-  },
-};
+      "Spiele eine Melodie über die ganze Akkordfolge und nutze die Tab-Ansicht als Orientierung. Die App zeigt Akkorde, Griffbrett und Tab. Die Übung läuft richtig, wenn jeder Akkord mindestens einen Akkordton bekommt und die Melodie zur Form der Folge passt.",
+    steps: [
+      "Höre eine Runde und lies die Akkorde in der Tab-Ansicht mit.",
+      "Spiele über jeden Akkord zwei bis vier Töne.",
+      "Beende das Solo auf dem Grundton des ersten Akkords.",
+    ],
+    level: 7,
+    sort_order: 2,
+    is_free: false,
+    content: { minBars: 4 },
+  }),
+  exercise({
+    slug: "progression-chord-tones-sevenths",
+    category: "progression",
+    kind: "chord_tones",
+    title: "Septimen hörbar machen",
+    instruction:
+      "Nimm die Septime dazu, sobald der Akkord eine trägt. Die App zeigt die Akkordtöne. Die Übung läuft richtig, wenn Dur- und Moll-Septimen unterscheidbar bleiben und die Auflösung in den nächsten Akkord führt.",
+    steps: [
+      "Spiele zuerst den Dreiklang jedes Akkords.",
+      "Füge die Septime als letzten Ton hinzu, wo sie hingehört.",
+      "Löse die Septime einen Schritt in den nächsten Akkord.",
+    ],
+    level: 7,
+    sort_order: 3,
+    is_free: false,
+    content: { tone: "seventh" },
+  }),
+  exercise({
+    slug: "progression-solo-guide-tones",
+    category: "progression",
+    kind: "solo",
+    title: "Solo über Guide-Tones",
+    instruction:
+      "Baue ein Solo, das Terz und Septime jedes Akkords verbindet. Die Tab-Ansicht zeigt die Griffe der Folge. Die Übung läuft richtig, wenn die Guide-Tones hörbar bleiben und die Linie nicht nur in der Pentatonik hängt.",
+    steps: [
+      "Markiere dir Terz und Septime jedes Akkords.",
+      "Verbinde diese Töne mit höchstens zwei Zwischentönen.",
+      "Spiele das Solo einmal langsam und einmal im Songtempo.",
+    ],
+    level: 8,
+    sort_order: 1,
+    is_free: false,
+    content: { minBars: 4 },
+  }),
+  exercise({
+    slug: "progression-transpose-new-position",
+    category: "progression",
+    kind: "transpose",
+    title: "Lick in eine neue Lage",
+    instruction:
+      "Spiele ein Lick und versetze es in eine benachbarte Lage, ohne den Rhythmus zu ändern. Die App zeigt die Akkordfolge weiter. Die Übung läuft richtig, wenn beide Lagen dasselbe Motiv tragen und der Schlusstonton zum Akkord passt.",
+    steps: [
+      "Spiele ein Zwei-Takt-Lick in deiner Ausgangslage.",
+      "Suche dieselben Töne eine Lage höher oder tiefer.",
+      "Wiederhole das Lick dort im gleichen Puls.",
+    ],
+    level: 8,
+    sort_order: 2,
+    is_free: false,
+    content: { semitones: 5 },
+  }),
+  exercise({
+    slug: "progression-call-response-sevenths",
+    category: "progression",
+    kind: "call_response",
+    title: "Antwort mit Septime",
+    instruction:
+      "Lass die Antwort auf der Septime oder Terz des Zielakkords landen. Die App zeigt den nächsten Akkord. Die Übung läuft richtig, wenn die Frage offen bleibt und die Antwort die Farbe des Akkords trifft.",
+    steps: [
+      "Spiele eine zweitaktige Frage in der Pentatonik.",
+      "Antworte mit Akkordtönen und ende auf der Septime, wo sie existiert.",
+      "Wiederhole das Paar über die ganze Folge.",
+    ],
+    level: 8,
+    sort_order: 3,
+    is_free: false,
+    content: { bars: 2 },
+  }),
+  exercise({
+    slug: "progression-solo-full-form",
+    category: "progression",
+    kind: "solo",
+    title: "Solo über die ganze Form",
+    instruction:
+      "Spiele ein Solo über zwei Durchläufe der Akkordfolge und behalte die Tab-Ansicht im Blick. Die App lässt den Loop laufen. Die Übung läuft richtig, wenn der zweite Durchgang neue Rhythmik bringt und trotzdem jeder Akkord klar bleibt.",
+    steps: [
+      "Spiele den ersten Durchgang ruhig mit Akkordtönen.",
+      "Öffne den zweiten Durchgang mit mehr Bewegung und Pausen.",
+      "Schließe auf dem Grundton der Tonika.",
+    ],
+    level: 9,
+    sort_order: 1,
+    is_free: false,
+    content: { minBars: 8 },
+  }),
+  exercise({
+    slug: "progression-arpeggio-passing",
+    category: "progression",
+    kind: "arpeggio",
+    title: "Arpeggio mit Durchgangston",
+    instruction:
+      "Verbinde zwei Akkordtöne mit einem leitereigenen Durchgangston. Die App zeigt Akkordtöne und Skala. Die Übung läuft richtig, wenn der Durchgangston auf einer schwachen Zeit liegt und der Zielton Akkordton bleibt.",
+    steps: [
+      "Spiele Grundton und Terz jedes Akkords.",
+      "Setze dazwischen einen Ton der Tonart auf die Und.",
+      "Wiederhole das Muster abwärts.",
+    ],
+    level: 9,
+    sort_order: 2,
+    is_free: false,
+    content: { direction: "up" },
+  }),
+  exercise({
+    slug: "progression-transpose-relative",
+    category: "progression",
+    kind: "transpose",
+    title: "Motiv in die Paralleltonart",
+    instruction:
+      "Übertrage ein Dur-Motiv in die parallele Moll-Farbe derselben Folge, ohne den Rhythmus zu verlieren. Die App zeigt die Akkorde. Die Übung läuft richtig, wenn das Motiv erkennbar bleibt und die Terz zur neuen Farbe passt.",
+    steps: [
+      "Spiele ein Motiv über den Dur-Akkord der Folge.",
+      "Übertrage denselben Rhythmus auf den parallelen Moll-Akkord.",
+      "Passe nur Terz und Sexte an die neue Farbe an.",
+    ],
+    level: 9,
+    sort_order: 3,
+    is_free: false,
+    content: { semitones: 3 },
+  }),
+  exercise({
+    slug: "progression-free-improvisation",
+    category: "progression",
+    kind: "free_improvisation",
+    title: "Freie Improvisation über die Folge",
+    instruction:
+      "Improvisiere mindestens einen Takt frei über den Begleitloop. Die App zeigt Akkorde und Griffbrett, bewertet aber keine einzelnen Töne. Die Übung läuft richtig, wenn du die Form hörst, Pausen setzt und auf Akkordtönen landen kannst.",
+    steps: [
+      "Starte den Loop und spiele mindestens einen vollen Takt.",
+      "Nutze Akkordtöne auf den Wechseln und Skalentöne dazwischen.",
+      "Beende die Improvisation bewusst auf einem Akkordton.",
+    ],
+    level: 10,
+    sort_order: 1,
+    is_free: false,
+    content: { minBars: 1, metronome: true },
+  }),
+  exercise({
+    slug: "progression-solo-own-melody",
+    category: "progression",
+    kind: "solo",
+    title: "Eigenes Solo über alle Akkorde",
+    instruction:
+      "Entwickle eine eigene Melodie über alle Akkorde und prüfe sie gegen die Tab-Ansicht der Folge. Die Übung läuft richtig, wenn die Melodie wiederholbar ist und jeder Akkordwechsel hörbar bleibt.",
+    steps: [
+      "Erfinde ein Motiv über den ersten Akkord.",
+      "Führe das Motiv durch alle Akkorde der Folge.",
+      "Spiele das Solo zweimal gleich, damit es sitzt.",
+    ],
+    level: 10,
+    sort_order: 2,
+    is_free: false,
+    content: { minBars: 4 },
+  }),
+  exercise({
+    slug: "progression-lick-vary-transpose",
+    category: "progression",
+    kind: "lick",
+    title: "Lick variieren und versetzen",
+    instruction:
+      "Spiele ein Zwei-Takt-Lick, variiere den Schluss und versetze es danach. Die App zeigt die Folge. Die Übung läuft richtig, wenn das Lick erkennbar bleibt und jede Variante auf einem Akkordton endet.",
+    steps: [
+      "Spiele das Lick zweimal unverändert.",
+      "Ändere nur den letzten Ton oder den Rhythmus des Schlusses.",
+      "Versetze das Lick eine Lage weiter und wiederhole beide Fassungen.",
+    ],
+    level: 10,
+    sort_order: 3,
+    is_free: false,
+    content: { bars: 2 },
+  }),
+];
 
-function progressionExercises(): ExerciseRecord[] {
-  return SEED_EXERCISES.map((seed) => {
-    const guide = PROGRESSION_GUIDES[seed.id];
-    const content: ExerciseRules = {};
-    if (seed.content.tone) content.tone = seed.content.tone;
-    if (seed.content.maxNotes !== undefined) content.maxNotes = seed.content.maxNotes;
-    return {
-      id: seed.id,
-      slug: seed.id,
-      category: "progression",
-      kind: seed.type === "target_note" ? "target_note" : "phrasing",
-      title: seed.title,
-      description: seed.description,
-      instruction: guide?.instruction ?? seed.description,
-      steps: seed.content.steps,
-      level: guide?.level ?? seed.difficulty,
-      sort_order: guide?.sort_order ?? 1,
-      is_free: guide?.is_free ?? false,
-      status: "published",
-      content,
-    };
-  });
+function scaleExercise(
+  seed: Omit<Seed, "category"> & { content?: ExerciseRules },
+): ExerciseRecord {
+  return exercise({ ...seed, category: "fretboard_scale" });
 }
 
-function fretboardScaleExercises(): ExerciseRecord[] {
-  return FRETBOARD_EXERCISES.map((exercise, index) => {
-    const content: ExerciseRules = {};
-    if (exercise.direction) content.direction = exercise.direction;
-    if (exercise.mode) content.mode = exercise.mode;
-    if (exercise.scale) content.scale = exercise.scale;
-    if (exercise.position !== undefined) content.position = exercise.position;
-    if (exercise.defaultRootPc !== undefined) content.defaultRootPc = exercise.defaultRootPc;
-    if (exercise.interval) content.interval = exercise.interval;
-    if (exercise.semitones !== undefined) content.semitones = exercise.semitones;
-    if (exercise.intervalLabel) content.intervalLabel = exercise.intervalLabel;
-    if (exercise.hideLabels !== undefined) content.hideLabels = exercise.hideLabels;
-    if (exercise.hint) content.hint = exercise.hint;
-    return {
-      id: exercise.id,
-      slug: exercise.id,
-      category: "fretboard_scale",
-      kind: exercise.kind,
-      title: exercise.title,
-      description: exercise.instruction,
-      instruction: exercise.instruction,
-      steps: exercise.steps,
-      level: exercise.level,
-      sort_order: index + 1,
-      is_free: false,
-      status: "published",
-      content,
-    };
-  });
+const SCALE: ExerciseRecord[] = [
+  scaleExercise({
+    slug: "fretboard-strings-up",
+    kind: "strings",
+    title: "Saiten vorwärts benennen",
+    instruction:
+      "Gehe jede Saite von der offenen Saite bis zum höchsten Bund. Benenne jeden Ton laut und klicke ihn auf dem Griffbrett an.",
+    steps: [
+      "Tiefe E-Saite vorwärts",
+      "A-Saite vorwärts",
+      "D-Saite vorwärts",
+      "G-Saite vorwärts",
+      "B-Saite vorwärts",
+      "Hohe E-Saite vorwärts",
+    ],
+    level: 1,
+    sort_order: 1,
+    is_free: true,
+    content: { direction: "up", position: null, hideLabels: true },
+  }),
+  scaleExercise({
+    slug: "fretboard-open-string-names",
+    kind: "random",
+    title: "Offene Saiten benennen",
+    instruction:
+      "Die App nennt einen Ton der offenen Saiten. Spiele ihn und klicke dieselbe Stelle. Die Übung läuft richtig, wenn du E, A, D, G, B und e ohne Zählen findest.",
+    steps: [
+      "Benenne alle sechs offenen Saiten laut.",
+      "Spiele die genannten Töne und klicke sie an.",
+    ],
+    level: 1,
+    sort_order: 2,
+    is_free: false,
+    content: { position: 0, hideLabels: true },
+  }),
+  scaleExercise({
+    slug: "fretboard-low-string-roots",
+    kind: "intervals",
+    title: "Grundtöne auf den tiefen Saiten",
+    instruction:
+      "Finde denselben Grundton auf der tiefen E- und der A-Saite. Die Übung läuft richtig, wenn beide Stellen denselben Ton ergeben.",
+    steps: [
+      "Finde E, A, D und G auf der tiefen E-Saite.",
+      "Finde dieselben Töne auf der A-Saite.",
+    ],
+    level: 1,
+    sort_order: 3,
+    is_free: false,
+    content: {
+      mode: "major",
+      position: null,
+      interval: "1",
+      hideLabels: true,
+      hint: "Derselbe Ton liegt auf der A-Saite fünf Bünde tiefer als auf der tiefen E-Saite.",
+    },
+  }),
+  scaleExercise({
+    slug: "fretboard-strings-down",
+    kind: "strings",
+    title: "Saiten rückwärts benennen",
+    instruction:
+      "Gehe jede Saite vom höchsten Bund zurück zur offenen Saite. Benenne jeden Ton laut und klicke ihn an.",
+    steps: [
+      "Tiefe E-Saite rückwärts",
+      "A-Saite rückwärts",
+      "D-Saite rückwärts",
+      "G-Saite rückwärts",
+      "B-Saite rückwärts",
+      "Hohe E-Saite rückwärts",
+    ],
+    level: 2,
+    sort_order: 1,
+    is_free: true,
+    content: { direction: "down", position: null, hideLabels: true },
+  }),
+  scaleExercise({
+    slug: "fretboard-neighbor-notes",
+    kind: "random",
+    title: "Nachbartöne finden",
+    instruction:
+      "Die App nennt einen Ton. Finde ihn und danach den Halbton darüber auf derselben Saite. Die Übung läuft richtig, wenn beide Stellen stimmen.",
+    steps: [
+      "Acht genannte Töne spielen und anklicken.",
+      "Zu jedem Ton den nächsten Bund derselben Saite finden.",
+    ],
+    level: 2,
+    sort_order: 2,
+    is_free: false,
+    content: { position: null, hideLabels: true },
+  }),
+  scaleExercise({
+    slug: "fretboard-first-position-c",
+    kind: "scale",
+    title: "C-Dur in der offenen Lage",
+    instruction:
+      "Spiele C-Dur in der offenen Lage. Finde zuerst den Grundton, dann die Lage hinauf und hinunter.",
+    steps: [
+      "Grundton C finden",
+      "Tonleiter in der Lage hinauf spielen",
+      "Tonleiter hinunter spielen",
+    ],
+    level: 2,
+    sort_order: 3,
+    is_free: false,
+    content: { mode: "major", scale: "major", position: 0, defaultRootPc: 0 },
+  }),
+  scaleExercise({
+    slug: "fretboard-minor-pentatonic",
+    kind: "scale",
+    title: "Moll-Pentatonik in einer Lage",
+    instruction:
+      "Spiele die Moll-Pentatonik in der angezeigten Lage. Finde zuerst den Grundton, dann die Lage hinauf und hinunter.",
+    steps: [
+      "Grundton in der Lage finden und spielen",
+      "Lage einmal hinauf spielen",
+      "Lage einmal hinunter spielen",
+    ],
+    level: 3,
+    sort_order: 1,
+    is_free: true,
+    content: { mode: "minor", scale: "minorPentatonic", position: 7, defaultRootPc: 4 },
+  }),
+  scaleExercise({
+    slug: "fretboard-major-pentatonic",
+    kind: "scale",
+    title: "Dur-Pentatonik in einer Lage",
+    instruction:
+      "Spiele die Dur-Pentatonik in der angezeigten Lage. Die Übung läuft richtig, wenn du den Grundton findest und die Lage ohne Aussetzer durchspielst.",
+    steps: [
+      "Grundton in der Lage finden",
+      "Lage hinauf spielen",
+      "Lage hinunter spielen",
+    ],
+    level: 3,
+    sort_order: 2,
+    is_free: false,
+    content: { mode: "major", scale: "majorPentatonic", position: 0, defaultRootPc: 0 },
+  }),
+  scaleExercise({
+    slug: "fretboard-lick-pentatonic",
+    kind: "lick",
+    title: "Pentatonik-Lick über einen Takt",
+    instruction:
+      "Spiele ein Lick über einen Takt nur mit Tönen der angezeigten Moll-Pentatonik. Die Übung läuft richtig, wenn das Lick einen Takt füllt und in der Lage bleibt.",
+    steps: [
+      "Lage der Moll-Pentatonik einmal durchspielen.",
+      "Daraus ein Lick über einen Takt spielen.",
+      "Dasselbe Lick einmal langsamer wiederholen.",
+    ],
+    level: 3,
+    sort_order: 3,
+    is_free: false,
+    content: {
+      mode: "minor",
+      scale: "minorPentatonic",
+      position: 7,
+      defaultRootPc: 4,
+      bars: 1,
+    },
+  }),
+  scaleExercise({
+    slug: "fretboard-random-notes",
+    kind: "random",
+    title: "Zufallstöne finden",
+    instruction:
+      "Die App nennt einen Ton. Spiele ihn auf der Gitarre und klicke dieselbe Stelle auf dem Griffbrett an.",
+    steps: [
+      "Acht genannte Töne spielen und anklicken",
+      "Dieselben Töne auf einer anderen Saite wiederholen",
+    ],
+    level: 4,
+    sort_order: 1,
+    is_free: true,
+    content: { position: null, hideLabels: true },
+  }),
+  scaleExercise({
+    slug: "fretboard-natural-minor-box",
+    kind: "scale",
+    title: "Moll in einer Lage",
+    instruction:
+      "Spiele natürliches Moll in der angezeigten Lage. Die Übung läuft richtig, wenn alle sieben Töne vorkommen und der Grundton klar bleibt.",
+    steps: ["Grundton finden", "Lage hinauf spielen", "Lage hinunter spielen"],
+    level: 4,
+    sort_order: 2,
+    is_free: false,
+    content: { mode: "minor", scale: "naturalMinor", position: 5, defaultRootPc: 9 },
+  }),
+  scaleExercise({
+    slug: "fretboard-call-response-scale",
+    kind: "call_response",
+    title: "Frage und Antwort auf der Skala",
+    instruction:
+      "Spiele einen Takt Frage und einen Takt Antwort nur mit Skalentönen. Die Übung läuft richtig, wenn die Antwort denselben Rhythmus hat und auf dem Grundton endet.",
+    steps: [
+      "Einen Takt Frage in der Lage spielen.",
+      "Einen Takt Antwort mit demselben Rhythmus spielen.",
+      "Die Antwort auf dem Grundton schließen.",
+    ],
+    level: 4,
+    sort_order: 3,
+    is_free: false,
+    content: { mode: "minor", scale: "minorPentatonic", bars: 1, defaultRootPc: 4 },
+  }),
+  scaleExercise({
+    slug: "fretboard-minor-third",
+    kind: "intervals",
+    title: "Kleine Terz zu Grundtönen",
+    instruction:
+      "Spiele jeden Grundton auf der Gitarre und klicke die kleine Terz, auch auf einer zweiten Stelle.",
+    steps: [
+      "Vier Grundtöne mit ihrer kleinen Terz spielen",
+      "Dieselbe Folge in einer anderen Lage wiederholen",
+    ],
+    level: 5,
+    sort_order: 1,
+    is_free: false,
+    content: {
+      mode: "minor",
+      position: null,
+      interval: "b3",
+      hideLabels: true,
+      hint: "Kleine Terz: drei Bünde weiter auf derselben Saite. Auf der nächsten Saite liegt sie oft zwei Bünde zurück, außer beim Übergang zur B-Saite.",
+    },
+  }),
+  scaleExercise({
+    slug: "fretboard-natural-minor-open",
+    kind: "scale",
+    title: "A-Moll über zwei Oktaven",
+    instruction:
+      "Spiele A-Moll vom offenen Grundton über zwei Oktaven. Die Übung läuft richtig, wenn Hin- und Rückweg ohne fremde Töne gelingen.",
+    steps: ["A auf der tiefen Saite finden", "Zwei Oktaven hinauf", "Zwei Oktaven hinunter"],
+    level: 5,
+    sort_order: 2,
+    is_free: false,
+    content: { mode: "minor", scale: "naturalMinor", position: null, defaultRootPc: 9 },
+  }),
+  scaleExercise({
+    slug: "fretboard-arpeggio-from-scale",
+    kind: "arpeggio",
+    title: "Arpeggio aus der Moll-Lage",
+    instruction:
+      "Spiele aus der Moll-Lage Grundton, kleine Terz und Quinte als Arpeggio. Die Übung läuft richtig, wenn nur diese drei Töne erklingen.",
+    steps: [
+      "Grundton, kleine Terz und Quinte in der Lage finden.",
+      "Die drei Töne aufwärts spielen.",
+      "Die drei Töne abwärts spielen.",
+    ],
+    level: 5,
+    sort_order: 3,
+    is_free: false,
+    content: {
+      mode: "minor",
+      scale: "naturalMinor",
+      position: 5,
+      defaultRootPc: 9,
+      direction: "up",
+    },
+  }),
+  scaleExercise({
+    slug: "fretboard-fifth",
+    kind: "intervals",
+    title: "Quinte finden",
+    instruction:
+      "Spiele jeden Grundton auf der Gitarre und klicke die Quinte, danach dieselbe Quinte an einer zweiten Stelle.",
+    steps: ["Quinte eine Saite höher greifen", "Quinte auf demselben Bund weiter oben greifen"],
+    level: 6,
+    sort_order: 1,
+    is_free: false,
+    content: {
+      mode: "minor",
+      position: null,
+      interval: "5",
+      hideLabels: true,
+      hint: "Powerchord-Quinte: eine Saite höher und zwei Bünde Richtung Korpus. Von der tiefen E-Saite liegt die Quinte auch vier Saiten weiter auf demselben Bund. Vom G- auf den B-Saitenübergang sind es drei Bünde.",
+    },
+  }),
+  scaleExercise({
+    slug: "fretboard-major-box",
+    kind: "scale",
+    title: "Dur in einer Lage",
+    instruction:
+      "Spiele die Dur-Tonleiter in der angezeigten Lage. Die Übung läuft richtig, wenn du den Grundton findest und die Lage hinauf und hinunter spielst.",
+    steps: ["Grundton finden", "Lage hinauf spielen", "Lage hinunter spielen"],
+    level: 6,
+    sort_order: 2,
+    is_free: false,
+    content: { mode: "major", scale: "major", position: 5, defaultRootPc: 7 },
+  }),
+  scaleExercise({
+    slug: "fretboard-blues-box",
+    kind: "scale",
+    title: "Blues-Tonleiter in einer Lage",
+    instruction:
+      "Spiele die Blues-Tonleiter in der Moll-Pentatonik-Lage und nimm die Blue Note dazu. Die Übung läuft richtig, wenn die verminderte Quinte als Durchgang und nicht als Zielton dient.",
+    steps: [
+      "Moll-Pentatonik der Lage spielen.",
+      "Die Blue Note zwischen Quarte und Quinte einfügen.",
+      "Ein kurzes Lick mit der Blue Note spielen.",
+    ],
+    level: 6,
+    sort_order: 3,
+    is_free: false,
+    content: { mode: "minor", scale: "blues", position: 7, defaultRootPc: 4 },
+  }),
+  scaleExercise({
+    slug: "fretboard-octave",
+    kind: "intervals",
+    title: "Oktave finden",
+    instruction:
+      "Spiele jeden Grundton auf der Gitarre und klicke die Oktave, danach dieselbe Oktave an einer zweiten Stelle.",
+    steps: ["Oktave zwölf Bünde weiter spielen", "Oktave in der benachbarten Lage spielen"],
+    level: 7,
+    sort_order: 1,
+    is_free: false,
+    content: {
+      mode: "minor",
+      position: null,
+      semitones: 12,
+      intervalLabel: "8",
+      hideLabels: true,
+      hint: "Oktave: zwölf Bünde weiter auf derselben Saite, oder zwei Saiten höher und zwei Bünde Richtung Korpus. Über die B-Saite verschiebt sich die Form um einen Bund.",
+    },
+  }),
+  scaleExercise({
+    slug: "fretboard-harmonic-minor-box",
+    kind: "scale",
+    title: "Harmonisch Moll in einer Lage",
+    instruction:
+      "Spiele harmonisch Moll in einer Lage und höre den Leitton. Die Übung läuft richtig, wenn die große Septime vorkommt und zum Grundton führt.",
+    steps: ["Lage hinauf spielen", "Leitton bewusst halten", "Lage hinunter spielen"],
+    level: 7,
+    sort_order: 2,
+    is_free: false,
+    content: { mode: "minor", scale: "harmonicMinor", position: 5, defaultRootPc: 9 },
+  }),
+  scaleExercise({
+    slug: "fretboard-transpose-box",
+    kind: "transpose",
+    title: "Lage einen Ganzton versetzen",
+    instruction:
+      "Spiele eine bekannte Lage und versetze dieselbe Form zwei Bünde höher. Die Übung läuft richtig, wenn Fingerbild und Rhythmus gleich bleiben.",
+    steps: [
+      "Die Ausgangslage einmal durchspielen.",
+      "Dieselbe Form zwei Bünde Richtung Korpus setzen.",
+      "Beide Lagen im gleichen Puls wiederholen.",
+    ],
+    level: 7,
+    sort_order: 3,
+    is_free: false,
+    content: { mode: "minor", scale: "minorPentatonic", defaultRootPc: 4, semitones: 2 },
+  }),
+  scaleExercise({
+    slug: "fretboard-major-third",
+    kind: "intervals",
+    title: "Große Terz finden",
+    instruction:
+      "Spiele jeden Grundton auf der Gitarre und klicke die große Terz, danach dieselbe große Terz an einer zweiten Stelle.",
+    steps: [
+      "Große Terz auf derselben Saite spielen",
+      "Große Terz in der benachbarten Lage spielen",
+    ],
+    level: 8,
+    sort_order: 1,
+    is_free: false,
+    content: {
+      mode: "major",
+      position: null,
+      interval: "3",
+      hideLabels: true,
+      hint: "Große Terz: vier Bünde weiter auf derselben Saite. Eine Saite höher liegt sie oft einen Bund zurück, außer beim Übergang zur B-Saite.",
+    },
+  }),
+  scaleExercise({
+    slug: "fretboard-connect-boxes",
+    kind: "scale",
+    title: "Zwei Pentatonik-Lagen verbinden",
+    instruction:
+      "Verbinde zwei benachbarte Lagen der Moll-Pentatonik. Die Übung läuft richtig, wenn der Übergang ohne Sprung im Puls gelingt.",
+    steps: [
+      "Erste Lage hinauf spielen.",
+      "Ohne Pause in die nächste Lage wechseln.",
+      "Den Weg zurück spielen.",
+    ],
+    level: 8,
+    sort_order: 2,
+    is_free: false,
+    content: { mode: "minor", scale: "minorPentatonic", position: null, defaultRootPc: 4 },
+  }),
+  scaleExercise({
+    slug: "fretboard-lick-major",
+    kind: "lick",
+    title: "Dur-Lick über zwei Takte",
+    instruction:
+      "Spiele ein Lick über zwei Takte aus der Dur-Tonleiter. Die Übung läuft richtig, wenn beide Takte in der Lage bleiben und der Schluss auf Grundton oder Terz liegt.",
+    steps: [
+      "Dur-Lage einmal durchspielen.",
+      "Ein Lick über zwei Takte spielen.",
+      "Den Schluss auf Grundton oder großer Terz setzen.",
+    ],
+    level: 8,
+    sort_order: 3,
+    is_free: false,
+    content: { mode: "major", scale: "major", position: 5, defaultRootPc: 7, bars: 2 },
+  }),
+  scaleExercise({
+    slug: "fretboard-major-scale",
+    kind: "scale",
+    title: "Dur-Tonleiter in einer Lage",
+    instruction:
+      "Spiele die Dur-Tonleiter in der offenen Lage vom gewählten Grundton. Hinauf und hinunter.",
+    steps: [
+      "Grundton finden",
+      "Tonleiter in der Lage hinauf spielen",
+      "Tonleiter hinunter spielen",
+    ],
+    level: 9,
+    sort_order: 1,
+    is_free: false,
+    content: { mode: "major", scale: "major", position: 0, defaultRootPc: 0 },
+  }),
+  scaleExercise({
+    slug: "fretboard-pentatonic-whole-neck",
+    kind: "scale",
+    title: "Moll-Pentatonik über das ganze Brett",
+    instruction:
+      "Spiele die Moll-Pentatonik ohne feste Lage über das sichtbare Griffbrett. Die Übung läuft richtig, wenn du den Grundton in mehreren Oktaven findest.",
+    steps: [
+      "Alle Grundtöne der Tonart finden.",
+      "Die Pentatonik lageweise nach oben verbinden.",
+      "Denselben Weg zurück spielen.",
+    ],
+    level: 9,
+    sort_order: 2,
+    is_free: false,
+    content: { mode: "minor", scale: "minorPentatonic", position: null, defaultRootPc: 4 },
+  }),
+  scaleExercise({
+    slug: "fretboard-transpose-fourth",
+    kind: "transpose",
+    title: "Motiv eine Quarte höher",
+    instruction:
+      "Spiele ein Skalenmotiv und wiederhole es eine Quarte höher. Die Übung läuft richtig, wenn Richtung und Rhythmus gleich bleiben.",
+    steps: [
+      "Ein Motiv aus vier Skalentönen spielen.",
+      "Dasselbe Motiv eine Quarte höher suchen.",
+      "Beide Fassungen im gleichen Puls spielen.",
+    ],
+    level: 9,
+    sort_order: 3,
+    is_free: false,
+    content: { mode: "major", scale: "major", defaultRootPc: 0, semitones: 5 },
+  }),
+  scaleExercise({
+    slug: "fretboard-minor-seventh",
+    kind: "intervals",
+    title: "Kleine Septime finden",
+    instruction:
+      "Spiele jeden Grundton auf der Gitarre und klicke die kleine Septime, danach dieselbe kleine Septime an einer zweiten Stelle.",
+    steps: [
+      "Kleine Septime auf derselben Saite spielen",
+      "Kleine Septime auf der Nachbarsaite spielen",
+    ],
+    level: 10,
+    sort_order: 1,
+    is_free: false,
+    content: {
+      mode: "minor",
+      position: null,
+      interval: "b7",
+      hideLabels: true,
+      hint: "Kleine Septime: zwei Bünde zurück auf derselben Saite, oder eine Saite höher und drei Bünde zurück. Über die B-Saite verschiebt sich die Form um einen Bund.",
+    },
+  }),
+  scaleExercise({
+    slug: "fretboard-free-improvisation",
+    kind: "free_improvisation",
+    title: "Freie Improvisation ohne Backing",
+    instruction:
+      "Improvisiere mindestens einen Takt nur mit der angezeigten Skala. Es läuft keine Hintergrundmusik; das Metronom ist optional. Die Übung läuft richtig, wenn du im Puls bleibst und die Skala nicht verlässt.",
+    steps: [
+      "Skala einmal langsam durchspielen.",
+      "Mindestens einen Takt frei improvisieren, Metronom nach Bedarf.",
+      "Auf dem Grundton enden.",
+    ],
+    level: 10,
+    sort_order: 2,
+    is_free: false,
+    content: {
+      mode: "minor",
+      scale: "minorPentatonic",
+      defaultRootPc: 4,
+      minBars: 1,
+      metronome: true,
+    },
+  }),
+  scaleExercise({
+    slug: "fretboard-lick-own",
+    kind: "lick",
+    title: "Eigenes Lick über die Skala",
+    instruction:
+      "Erfinde ein Lick über zwei Takte aus der angezeigten Skala. Die Übung läuft richtig, wenn das Lick wiederholbar ist und in der Tonart bleibt.",
+    steps: [
+      "Ein Motiv aus drei Tönen festlegen.",
+      "Das Motiv über zwei Takte entwickeln.",
+      "Das Lick zweimal gleich spielen.",
+    ],
+    level: 10,
+    sort_order: 3,
+    is_free: false,
+    content: { mode: "minor", scale: "naturalMinor", defaultRootPc: 9, bars: 2 },
+  }),
+];
+
+function chordExercise(seed: Omit<Seed, "category">): ExerciseRecord {
+  return exercise({ ...seed, category: "fretboard_chord" });
 }
 
-/** Bundled published exercises for guests and for load failures. No fretboard_chord rows. */
+const CHORD: ExerciseRecord[] = [
+  chordExercise({
+    slug: "chord-c-major-hold",
+    kind: "rhythm",
+    title: "C-Dur halten",
+    instruction:
+      "Greife C-Dur und schlage vier ruhige Viertel. Die App zeigt die Griffe. Die Übung läuft richtig, wenn jeder Schlag alle nötigen Saiten trifft und der Griff stehen bleibt.",
+    steps: ["C-Dur greifen", "Vier Viertel ruhig anschlagen", "Griff lösen und erneut greifen"],
+    level: 1,
+    sort_order: 1,
+    is_free: true,
+    content: { chordQuality: "maj", defaultRootPc: 0, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-a-minor-hold",
+    kind: "rhythm",
+    title: "A-Moll halten",
+    instruction:
+      "Greife A-Moll und schlage vier Viertel. Die Übung läuft richtig, wenn die hohe E-Saite mitschwingt und kein Ton abgedämpft bleibt.",
+    steps: ["A-Moll greifen", "Vier Viertel anschlagen", "Jeden Ton einzeln prüfen"],
+    level: 1,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "m", defaultRootPc: 9, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-g-major-hold",
+    kind: "rhythm",
+    title: "G-Dur halten",
+    instruction:
+      "Greife G-Dur und halte den Puls. Die Übung läuft richtig, wenn Bass und hohe Saiten gleichzeitig klingen.",
+    steps: ["G-Dur greifen", "Vier Viertel anschlagen", "Wechsel zwischen zwei Griffweisen prüfen"],
+    level: 1,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "maj", defaultRootPc: 7, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-c-g-change",
+    kind: "rhythm",
+    title: "Wechsel C-Dur und G-Dur",
+    instruction:
+      "Wechsle zwischen C-Dur und G-Dur im Viertelpuls. Die Übung läuft richtig, wenn der Wechsel auf der Eins sitzt und kein Schlag ausfällt.",
+    steps: ["Zwei Takte C-Dur", "Zwei Takte G-Dur", "Den Wechsel viermal wiederholen"],
+    level: 2,
+    sort_order: 1,
+    is_free: true,
+    content: { chordQuality: "maj", defaultRootPc: 0, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-e-minor-hold",
+    kind: "rhythm",
+    title: "E-Moll halten",
+    instruction:
+      "Greife E-Moll und schlage alle sechs Saiten. Die Übung läuft richtig, wenn der Griff ohne Nachgreifen stehen bleibt.",
+    steps: ["E-Moll greifen", "Vier Viertel anschlagen", "Saiten einzeln prüfen"],
+    level: 2,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "m", defaultRootPc: 4, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-d-major-hold",
+    kind: "rhythm",
+    title: "D-Dur halten",
+    instruction:
+      "Greife D-Dur und schlage nur die oberen vier Saiten. Die Übung läuft richtig, wenn die tiefen Saiten stumm bleiben.",
+    steps: ["D-Dur greifen", "Vier Viertel auf den oberen Saiten", "Leere Schläge vermeiden"],
+    level: 2,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "maj", defaultRootPc: 2, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-c-major-arpeggio",
+    kind: "arpeggio",
+    title: "C-Dur als Arpeggio",
+    instruction:
+      "Zupfe C-Dur von der Bass-Saite zur hohen E-Saite. Die Übung läuft richtig, wenn jeder Akkordton einzeln und in Reihenfolge kommt.",
+    steps: ["C-Dur greifen", "Saiten nacheinander aufwärts zupfen", "Dieselben Töne abwärts zupfen"],
+    level: 3,
+    sort_order: 1,
+    is_free: true,
+    content: { chordQuality: "maj", defaultRootPc: 0, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-a-minor-arpeggio",
+    kind: "arpeggio",
+    title: "A-Moll als Arpeggio",
+    instruction:
+      "Zupfe A-Moll als Arpeggio. Die Übung läuft richtig, wenn die kleine Terz klar von Dur unterscheidbar bleibt.",
+    steps: ["A-Moll greifen", "Arpeggio aufwärts", "Arpeggio abwärts"],
+    level: 3,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "m", defaultRootPc: 9, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-g-major-arpeggio",
+    kind: "arpeggio",
+    title: "G-Dur als Arpeggio",
+    instruction:
+      "Zupfe G-Dur als Arpeggio und halte den Griff. Die Übung läuft richtig, wenn kein Ton vorzeitig abgedämpft wird.",
+    steps: ["G-Dur greifen", "Arpeggio aufwärts", "Arpeggio abwärts"],
+    level: 3,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "maj", defaultRootPc: 7, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-pop-progression-rhythm",
+    kind: "rhythm",
+    title: "Pop-Wechsel C G Am F",
+    instruction:
+      "Spiele C, G, Am und F mit einem ruhigen Schlagmuster. Die Übung läuft richtig, wenn jeder Akkord einen Takt hält und F ohne Stocken kommt.",
+    steps: [
+      "Jeden Akkord einzeln greifen",
+      "Die Folge mit vier Vierteln spielen",
+      "Dasselbe mit einem einfachen Ab-Auf-Muster",
+    ],
+    level: 4,
+    sort_order: 1,
+    is_free: true,
+    content: { chordQuality: "maj", defaultRootPc: 0, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-e-major-hold",
+    kind: "rhythm",
+    title: "E-Dur halten",
+    instruction:
+      "Greife E-Dur und schlage alle Saiten. Die Übung läuft richtig, wenn der Griff voll klingt und der Puls gleich bleibt.",
+    steps: ["E-Dur greifen", "Vier Viertel anschlagen", "Saiten einzeln prüfen"],
+    level: 4,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "maj", defaultRootPc: 4, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-d-minor-arpeggio",
+    kind: "arpeggio",
+    title: "D-Moll als Arpeggio",
+    instruction:
+      "Zupfe D-Moll als Arpeggio auf den oberen Saiten. Die Übung läuft richtig, wenn die Reihenfolge der Akkordtöne stimmt.",
+    steps: ["D-Moll greifen", "Arpeggio aufwärts", "Arpeggio abwärts"],
+    level: 4,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "m", defaultRootPc: 2, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-f-major-barre",
+    kind: "rhythm",
+    title: "F-Dur mit Barré",
+    instruction:
+      "Greife F-Dur als Barré und schlage vier Viertel. Die Übung läuft richtig, wenn alle gegriffenen Saiten klingen.",
+    steps: ["Barré im ersten Bund setzen", "Vier Viertel anschlagen", "Einzelne Saiten prüfen"],
+    level: 5,
+    sort_order: 1,
+    is_free: false,
+    content: { chordQuality: "maj", defaultRootPc: 5, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-b-minor-barre",
+    kind: "rhythm",
+    title: "H-Moll mit Barré",
+    instruction:
+      "Greife H-Moll als Barré. Die Übung läuft richtig, wenn der Griff hält und der Puls nicht einbricht.",
+    steps: ["H-Moll barré greifen", "Vier Viertel anschlagen", "Saiten einzeln prüfen"],
+    level: 5,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "m", defaultRootPc: 11, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-f-major-arpeggio",
+    kind: "arpeggio",
+    title: "F-Dur als Arpeggio",
+    instruction:
+      "Zupfe das F-Dur-Barré als Arpeggio. Die Übung läuft richtig, wenn jeder Ton des Barrés einzeln kommt.",
+    steps: ["F-Dur greifen", "Arpeggio aufwärts", "Arpeggio abwärts"],
+    level: 5,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "maj", defaultRootPc: 5, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-power-chords",
+    kind: "rhythm",
+    title: "Powerchords im Rockpuls",
+    instruction:
+      "Spiele Powerchords auf E, A und D mit einem treibenden Achtelpuls. Die Übung läuft richtig, wenn nur Grundton und Quinte klingen und der Puls hart bleibt.",
+    steps: ["E5, A5 und D5 greifen", "Achtel durchspielen", "Palm Mute dazunehmen"],
+    level: 6,
+    sort_order: 1,
+    is_free: false,
+    content: { chordQuality: "maj", defaultRootPc: 4, pattern: "1 + 2 + 3 + 4 +" },
+  }),
+  chordExercise({
+    slug: "chord-g7-rhythm",
+    kind: "rhythm",
+    title: "G7 im Shuffle",
+    instruction:
+      "Spiele G7 mit einem Shuffle-Anschlag. Die Übung läuft richtig, wenn die kleine Septime hörbar bleibt und der Shuffle nicht zum geraden Achtel wird.",
+    steps: ["G7 greifen", "Shuffle zwei Takte spielen", "Zurück zu G-Dur und den Unterschied hören"],
+    level: 6,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "7", defaultRootPc: 7, pattern: "1 uh 2 uh 3 uh 4 uh" },
+  }),
+  chordExercise({
+    slug: "chord-a7-arpeggio",
+    kind: "arpeggio",
+    title: "A7 als Arpeggio",
+    instruction:
+      "Zupfe A7 als Arpeggio. Die Übung läuft richtig, wenn die Septime als eigener Ton kommt und nicht mit der Quinte verschmilzt.",
+    steps: ["A7 greifen", "Arpeggio aufwärts", "Arpeggio abwärts"],
+    level: 6,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "7", defaultRootPc: 9, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-dsus4-rhythm",
+    kind: "rhythm",
+    title: "Dsus4 auflösen",
+    instruction:
+      "Wechsle zwischen Dsus4 und D-Dur im Viertelpuls. Die Übung läuft richtig, wenn die Quarte klar in die Terz fällt.",
+    steps: ["Dsus4 greifen", "Zwei Schläge Sus, zwei Schläge Dur", "Den Wechsel vier Takte halten"],
+    level: 7,
+    sort_order: 1,
+    is_free: false,
+    content: { chordQuality: "sus4", defaultRootPc: 2, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-cadd9-rhythm",
+    kind: "rhythm",
+    title: "Cadd9 im Pop-Anschlag",
+    instruction:
+      "Spiele Cadd9 mit einem offenen Pop-Anschlag. Die Übung läuft richtig, wenn die None klingt und der Griff nicht zu C-Dur zusammenfällt.",
+    steps: ["Cadd9 greifen", "Achtel zwei Takte spielen", "Mit C-Dur vergleichen"],
+    level: 7,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "add9", defaultRootPc: 0, pattern: "1 + 2 + 3 + 4 +" },
+  }),
+  chordExercise({
+    slug: "chord-asus2-arpeggio",
+    kind: "arpeggio",
+    title: "Asus2 als Arpeggio",
+    instruction:
+      "Zupfe Asus2 als Arpeggio. Die Übung läuft richtig, wenn die Sekunde statt der Terz erklingt.",
+    steps: ["Asus2 greifen", "Arpeggio aufwärts", "Nach A-Dur auflösen"],
+    level: 7,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "sus2", defaultRootPc: 9, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-am7-rhythm",
+    kind: "rhythm",
+    title: "Am7 im ruhigen Puls",
+    instruction:
+      "Spiele Am7 und vergleiche ihn mit A-Moll. Die Übung läuft richtig, wenn die kleine Septime stehen bleibt.",
+    steps: ["Am7 greifen", "Vier Viertel anschlagen", "Zwei Takte Am7, zwei Takte Am"],
+    level: 8,
+    sort_order: 1,
+    is_free: false,
+    content: { chordQuality: "m7", defaultRootPc: 9, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-barre-changes",
+    kind: "rhythm",
+    title: "Barré-Wechsel F und B",
+    instruction:
+      "Wechsle zwischen F-Dur und B-Dur als Barré. Die Übung läuft richtig, wenn beide Griffe halten und der Wechsel auf der Eins sitzt.",
+    steps: ["F-Dur barré", "B-Dur barré zwei Bünde höher", "Den Wechsel acht Takte halten"],
+    level: 8,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "maj", defaultRootPc: 5, pattern: "1 2 3 4" },
+  }),
+  chordExercise({
+    slug: "chord-em7-arpeggio",
+    kind: "arpeggio",
+    title: "Em7 als Arpeggio",
+    instruction:
+      "Zupfe Em7 als Arpeggio. Die Übung läuft richtig, wenn Septime und kleine Terz beide vorkommen.",
+    steps: ["Em7 greifen", "Arpeggio aufwärts", "Arpeggio abwärts"],
+    level: 8,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "m7", defaultRootPc: 4, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-fast-pop-changes",
+    kind: "rhythm",
+    title: "Schnelle Pop-Wechsel",
+    instruction:
+      "Spiele C, Am, F und G mit zwei Schlägen pro Akkord. Die Übung läuft richtig, wenn der Puls bleibt und kein Wechsel zu spät kommt.",
+    steps: ["Folge langsam mit zwei Schlägen", "Tempo steigern", "Achtel statt Viertel nehmen"],
+    level: 9,
+    sort_order: 1,
+    is_free: false,
+    content: { chordQuality: "maj", defaultRootPc: 0, pattern: "1 2" },
+  }),
+  chordExercise({
+    slug: "chord-maj7-arpeggio",
+    kind: "arpeggio",
+    title: "Cmaj7 als Arpeggio",
+    instruction:
+      "Zupfe Cmaj7 als Arpeggio. Die Übung läuft richtig, wenn die große Septime klar über der Quinte liegt.",
+    steps: ["Cmaj7 greifen", "Arpeggio aufwärts", "Arpeggio abwärts"],
+    level: 9,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "maj7", defaultRootPc: 0, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-funk-sixteenths",
+    kind: "rhythm",
+    title: "Funk-Sechzehntel auf Em7",
+    instruction:
+      "Spiele Em7 mit gedämpften Sechzehnteln und einzelnen offenen Schlägen. Die Übung läuft richtig, wenn die Dämpfung den Puls trägt.",
+    steps: ["Em7 greifen", "Sechzehntel gedämpft spielen", "Auf 2 und 4 öffnen"],
+    level: 9,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "m7", defaultRootPc: 4, pattern: "1 e + a 2 e + a" },
+  }),
+  chordExercise({
+    slug: "chord-syncopated-rhythm",
+    kind: "rhythm",
+    title: "Synkopen über A-Moll",
+    instruction:
+      "Spiele A-Moll mit synkopierten Anschlägen. Die Übung läuft richtig, wenn die Offbeats sitzen und der Griff nicht verrutscht.",
+    steps: ["A-Moll greifen", "Nur die Und-Zählzeiten anschlagen", "Synkope zwei Takte halten"],
+    level: 10,
+    sort_order: 1,
+    is_free: false,
+    content: { chordQuality: "m", defaultRootPc: 9, pattern: "+ 2 + 4" },
+  }),
+  chordExercise({
+    slug: "chord-sixteenth-arpeggio",
+    kind: "arpeggio",
+    title: "Arpeggio in Sechzehnteln",
+    instruction:
+      "Zupfe Am7 in Sechzehnteln auf und ab. Die Übung läuft richtig, wenn das Tempo gleich bleibt und jeder Ton klar getrennt ist.",
+    steps: ["Am7 greifen", "Sechzehntel aufwärts", "Sechzehntel abwärts"],
+    level: 10,
+    sort_order: 2,
+    is_free: false,
+    content: { chordQuality: "m7", defaultRootPc: 9, direction: "up" },
+  }),
+  chordExercise({
+    slug: "chord-mixed-qualities",
+    kind: "rhythm",
+    title: "Dur, Moll und Septimen mischen",
+    instruction:
+      "Wechsle zwischen C, Am7, Fmaj7 und G7. Die Übung läuft richtig, wenn jede Farbe erkennbar bleibt und der Puls durchläuft.",
+    steps: [
+      "Jeden Akkord einzeln prüfen",
+      "Die Folge mit vier Vierteln spielen",
+      "Dieselbe Folge mit Achteln spielen",
+    ],
+    level: 10,
+    sort_order: 3,
+    is_free: false,
+    content: { chordQuality: "maj7", defaultRootPc: 5, pattern: "1 2 3 4" },
+  }),
+];
+
+/** Bundled published exercises for guests and for load failures. */
 export function bundledExercises(): ExerciseRecord[] {
-  return [...progressionExercises(), ...fretboardScaleExercises()];
+  return [...PROGRESSION, ...SCALE, ...CHORD];
 }

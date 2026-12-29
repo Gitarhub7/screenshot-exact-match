@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -33,13 +33,12 @@ import {
 import { bundledExercises } from "@/lib/bundled-exercises";
 import { currentPathWithSearch, rememberReturnTo } from "@/lib/session";
 import { authUserQuery, exercisesQuery } from "@/lib/data";
-import { fretboardExercisesFromCatalog } from "@/lib/exercise-catalog";
+import { fretboardExercisesFromCatalog, isGuidedFretboardKind } from "@/lib/exercise-catalog";
+import { type Playback, startPlayback } from "@/music/audio/engine";
 import {
   CHORD_QUALITIES,
-  CHORD_QUALITY_IDS,
   INTERVAL_LABELS,
   INTERVAL_NAMES,
-  SCALE_IDS,
   SCALES,
   type ChordQuality,
   type IntervalName,
@@ -50,8 +49,12 @@ import {
   chordSymbol,
   formatNote,
   interval,
+  isSpecialChordQuality,
+  isSpecialScale,
   keyFromPc,
   mod,
+  visibleChordQualityIds,
+  visibleScaleIds,
 } from "@/music/core/theory";
 import {
   STRING_COUNT,
@@ -93,11 +96,13 @@ const EMPTY_RUN: RunState = {
 };
 
 const INTERVAL_CLICKS = 2;
-const INTERVAL_CHOICES = [...INTERVAL_NAMES].sort(
-  (left, right) =>
-    interval(left).semitones - interval(right).semitones ||
-    interval(left).number - interval(right).number,
-);
+const INTERVAL_CHOICES = [...INTERVAL_NAMES]
+  .filter((name) => interval(name).number <= 9)
+  .sort(
+    (left, right) =>
+      interval(left).semitones - interval(right).semitones ||
+      interval(left).number - interval(right).number,
+  );
 
 /** Scale and chord sections of the practice page. */
 export function FretboardPractice({
@@ -107,7 +112,9 @@ export function FretboardPractice({
   view: BoardView;
   onView: (view: BoardView) => void;
 }) {
-  const { naming, maxFret } = useGuitar();
+  const { naming, maxFret, showSpecialModes } = useGuitar();
+  const scaleChoices = visibleScaleIds(showSpecialModes);
+  const chordChoices = visibleChordQualityIds(showSpecialModes);
   const navigate = useNavigate();
   const hydrated = useHydrated();
   const { data: user, isPending: authQueryPending } = useQuery(authUserQuery);
@@ -143,6 +150,7 @@ export function FretboardPractice({
   const [progressReady, setProgressReady] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
   const [boardReset, setBoardReset] = useState(0);
+  const playbackRef = useRef<Playback | null>(null);
 
   const [shownView, setShownView] = useState(view);
   if (shownView !== view) {
@@ -165,6 +173,40 @@ export function FretboardPractice({
       cancelled = true;
     };
   }, [userId, authPending]);
+
+  useEffect(() => {
+    if (!showSpecialModes && isSpecialScale(scale)) {
+      setScale("naturalMinor");
+      setMode("minor");
+    }
+    if (!showSpecialModes && isSpecialChordQuality(quality)) setQuality("maj");
+  }, [showSpecialModes, scale, quality]);
+
+  useEffect(() => {
+    playbackRef.current?.stop();
+    playbackRef.current = null;
+    if (!active?.metronome) return;
+    let cancelled = false;
+    void startPlayback({
+      events: [],
+      totalBeats: 4,
+      bpm: 80,
+      meter: "4/4",
+      countInBars: 0,
+      metronome: true,
+      loop: true,
+    })
+      .then((playback) => {
+        if (cancelled) playback.stop();
+        else playbackRef.current = playback;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      playbackRef.current?.stop();
+      playbackRef.current = null;
+    };
+  }, [active?.id, active?.metronome]);
 
   const scaleKey = keyFromPc(keyPc, mode);
   const chordKey = keyFromPc(keyPc, "major");
@@ -230,6 +272,7 @@ export function FretboardPractice({
       setBoardReset((value) => value + 1);
     }
     if (exercise.defaultRootPc !== undefined) setKeyPc(exercise.defaultRootPc);
+    if (exercise.chordQuality) setQuality(exercise.chordQuality);
     setRun({
       ...EMPTY_RUN,
       randomPc: nextRandomPc(null),
@@ -299,7 +342,7 @@ export function FretboardPractice({
       }));
       return;
     }
-    if (active.kind === "chord_builder") {
+    if (active.kind === "chord_builder" || isGuidedFretboardKind(active.kind)) {
       setSelected({ string: marker.string, fret: marker.fret });
       return;
     }
@@ -418,7 +461,7 @@ export function FretboardPractice({
               label="Akkordtyp"
               value={quality}
               onChange={setQuality}
-              options={CHORD_QUALITY_IDS.map((id) => ({
+              options={chordChoices.map((id) => ({
                 value: id,
                 label: CHORD_QUALITIES[id].label,
               }))}
@@ -435,7 +478,7 @@ export function FretboardPractice({
                   setScale(next);
                   setMode(SCALES[next].family);
                 }}
-                options={SCALE_IDS.map((id) => ({ value: id, label: SCALES[id].label }))}
+                options={scaleChoices.map((id) => ({ value: id, label: SCALES[id].label }))}
               />
               <CompactSelect
                 toolbar
@@ -517,6 +560,14 @@ export function FretboardPractice({
               title="Kein spielbarer Griff"
               text="Erhöhe den höchsten Bund im Profil oder wähle einen anderen Akkord."
             />
+          )}
+          {active && viewOf(active) === "chords" && (
+            <div className="mt-4">
+              {prompt && <p className="mb-3 text-sm font-medium">{prompt}</p>}
+              <Button variant="secondary" className="h-11" onClick={() => setActive(null)}>
+                Übung beenden
+              </Button>
+            </div>
           )}
         </Panel>
       ) : (
@@ -667,7 +718,9 @@ export function FretboardPractice({
 }
 
 function viewOf(exercise: FretboardExercise): BoardView {
-  return exercise.kind === "chord_builder" ? "chords" : "scales";
+  if (exercise.kind === "chord_builder" || exercise.kind === "rhythm") return "chords";
+  if (exercise.kind === "arpeggio" && exercise.chordQuality) return "chords";
+  return "scales";
 }
 
 function exerciseMarkers({
@@ -740,6 +793,10 @@ function exerciseMarkers({
     return allPositions();
   }
 
+  if (active && isGuidedFretboardKind(active.kind) && viewOf(active) === "scales") {
+    return baseMarkers;
+  }
+
   if (active?.kind === "scale") {
     const target = [...baseMarkers].sort((a, b) => a.midi - b.midi || a.string - b.string)[
       run.scaleIndex
@@ -805,8 +862,8 @@ function exercisePrompt({
   if (active.kind === "random") {
     return `Spiele und klicke: ${note(run.randomPc)}.`;
   }
-  if (active.kind === "chord_builder") {
-    return "Spiele den Akkord auf der Gitarre und hake die Schritte ab.";
+  if (active.kind === "chord_builder" || isGuidedFretboardKind(active.kind)) {
+    return "Spiele die Übung auf der Gitarre und hake die Schritte ab.";
   }
   if (active.kind === "intervals") {
     const root = roots[run.rootIndex] ?? keyPc;

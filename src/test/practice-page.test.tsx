@@ -78,12 +78,19 @@ describe("Übungen page", { timeout: 20000 }, () => {
     for (const name of ["Grundton", "Tonleiter", "Lage", "Intervall"]) {
       expect(params().getByRole("combobox", { name })).toBeInTheDocument();
     }
+    const scales = params().getByRole("combobox", { name: "Tonleiter" });
+    expect(within(scales).queryByRole("option", { name: "Dorisch" })).toBeNull();
+    expect(within(scales).queryByRole("option", { name: "Melodisch Moll" })).toBeNull();
+    expect(within(scales).getByRole("option", { name: "Moll" })).toBeInTheDocument();
     expect(screen.queryByText("weiterer Akkordton")).toBeNull();
     expect(screen.getByText("Ton der Tonleiter")).toBeInTheDocument();
     expectNoteNames();
 
     fireEvent.click(section("Akkorde"));
     expect(params().getByRole("combobox", { name: "Akkordtyp" })).toBeInTheDocument();
+    const qualities = params().getByRole("combobox", { name: "Akkordtyp" });
+    expect(within(qualities).queryByRole("option", { name: "Moll mit großer Septime" })).toBeNull();
+    expect(within(qualities).queryByRole("option", { name: "Dur mit großer Septime und #11" })).toBeNull();
     expect(params().queryByRole("combobox", { name: "Tonleiter" })).toBeNull();
     expect(screen.getAllByTestId("chord-diagram").length).toBeGreaterThan(0);
 
@@ -131,13 +138,14 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expectNoteNames();
   });
 
-  it("offers guests a login for scale exercises", async () => {
+  it("lets guests start free scale exercises and asks them to log in for the rest", async () => {
     const section = renderPage(null);
     fireEvent.click(section("Skala"));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Für Übungen anmelden" })).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: "Übung starten" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Übung starten" }).length).toBeGreaterThan(0);
+    expect(screen.getByText("Saiten vorwärts benennen")).toBeInTheDocument();
   });
 
   it("opens all chord progressions in a dialog and applies the choice", () => {

@@ -102,8 +102,8 @@ describe("progression formulas", () => {
 });
 
 describe("exercise editing", () => {
-  it("keeps all 18 exercises valid and unchanged on a round trip", () => {
-    expect(exercises).toHaveLength(18);
+  it("keeps all bundled exercises valid and unchanged on a round trip", () => {
+    expect(exercises).toHaveLength(90);
     for (const item of exercises) {
       expect(exerciseIssues(item, exercises)).toEqual([]);
       const original = bundledExercises().find((e) => e.slug === item.slug)!;
@@ -176,6 +176,7 @@ describe("exercise editing", () => {
     expect(filterList(exercises, filter, read).map((e) => e.title)).toEqual([
       "Grundton als Anker",
       "Ein Ton pro Takt",
+      "Grundton und Quinte",
     ]);
   });
 

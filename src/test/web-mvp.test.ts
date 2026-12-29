@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { colors, semantic, tokens } from "@/design/tokens";
 import { webTokenCss } from "@/design/web-css";
 import { bundledExercises } from "@/lib/bundled-exercises";
+import { fretboardExercisesFromCatalog } from "@/lib/exercise-catalog";
 import { bundledTemplates, DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
 import {
   guestExercisePool,
@@ -395,17 +396,13 @@ describe("guest workspace defaults and practice rules", () => {
 
   it("assigns existing exercises to levels, keeps chronological order and applies the free rule", () => {
     const ranked = rankExercises(bundledExercises());
-    expect(ranked.map((entry) => entry.title)).toEqual([
+    expect(ranked).toHaveLength(30);
+    expect(ranked.map((entry) => entry.title).slice(0, 4)).toEqual([
       "Grundton als Anker",
       "Ein Ton pro Takt",
+      "Grundton und Quinte",
       "Lande auf der Terz",
-      "Drei Töne, viel Luft",
-      "Quinte als offene Frage",
-      "Frage und Antwort",
-      "Ein Rhythmus, neue Töne",
-      "Septime als Farbe",
     ]);
-    expect(ranked.map((entry) => entry.level)).toEqual([1, 1, 2, 3, 4, 5, 6, 7]);
     expect(ranked.find((entry) => entry.title === "Lande auf der Terz")?.level).toBe(2);
     expect(ranked.find((entry) => entry.title === "Drei Töne, viel Luft")?.level).toBe(3);
     expect(SEED_EXERCISES).toHaveLength(8);
@@ -467,20 +464,23 @@ describe("guest workspace defaults and practice rules", () => {
   });
 
   it("keeps fretboard exercises orderable by level and shows at most two at a time", () => {
-    const ordered = orderedFretboardExercises();
-    expect(ordered.map((exercise) => exercise.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(new Set(FRETBOARD_EXERCISES.map((exercise) => exercise.id)).size).toBe(
-      FRETBOARD_EXERCISES.length,
+    const ordered = orderedFretboardExercises(
+      fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale"),
     );
+    expect(ordered).toHaveLength(30);
+    expect(new Set(ordered.map((exercise) => exercise.level))).toEqual(
+      new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+    );
+    expect(new Set(ordered.map((exercise) => exercise.id)).size).toBe(ordered.length);
     expect(fretboardExercisePair(ordered, new Set()).map((exercise) => exercise.id)).toEqual([
       "fretboard-strings-up",
-      "fretboard-strings-down",
+      "fretboard-open-string-names",
     ]);
     expect(
       fretboardExercisePair(ordered, new Set(["fretboard-strings-up"])).map(
         (exercise) => exercise.id,
       ),
-    ).toEqual(["fretboard-strings-down", "fretboard-minor-pentatonic"]);
+    ).toEqual(["fretboard-open-string-names", "fretboard-low-string-roots"]);
     const resorted = orderedFretboardExercises([
       { ...FRETBOARD_EXERCISES[1]!, level: 1 },
       { ...FRETBOARD_EXERCISES[0]!, level: 2 },

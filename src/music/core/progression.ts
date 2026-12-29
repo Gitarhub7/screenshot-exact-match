@@ -147,6 +147,8 @@ export function romanNumeral(spec: ChordSpec, mode: Mode): string {
     m7: "7",
     m7b5: "ø",
     dim7: "°7",
+    mMaj7: "mMaj7",
+    "maj7#11": "maj7#11",
   };
   return `${prefix}${minorish ? numeral.toLowerCase() : numeral}${suffixByQuality[spec.quality]}`;
 }

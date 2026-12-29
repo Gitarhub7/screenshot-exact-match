@@ -3,21 +3,16 @@ import { bundledExercises } from "@/lib/bundled-exercises";
 import type { FretboardExercise } from "@/lib/fretboard-exercises";
 import type { ExerciseContent } from "@/music/core/content";
 import {
+  CHORD_QUALITY_IDS,
   INTERVAL_NAMES,
   SCALE_IDS,
+  type ChordQuality,
   type IntervalName,
   type Mode,
   type ScaleId,
 } from "@/music/core/theory";
 
-export const EXERCISE_CATEGORIES = [
-  "progression",
-  "fretboard_scale",
-  "fretboard_chord",
-  "ear",
-  "lick",
-  "composition",
-] as const;
+export const EXERCISE_CATEGORIES = ["progression", "fretboard_scale", "fretboard_chord"] as const;
 
 export const EXERCISE_KINDS = [
   "target_note",
@@ -27,6 +22,14 @@ export const EXERCISE_KINDS = [
   "random",
   "intervals",
   "chord_builder",
+  "lick",
+  "arpeggio",
+  "solo",
+  "free_improvisation",
+  "rhythm",
+  "call_response",
+  "chord_tones",
+  "transpose",
 ] as const;
 
 export const EXERCISE_STATUSES = ["draft", "published", "archived"] as const;
@@ -35,6 +38,46 @@ export type ExerciseCategory = (typeof EXERCISE_CATEGORIES)[number];
 export type ExerciseKind = (typeof EXERCISE_KINDS)[number];
 export type ExerciseStatus = (typeof EXERCISE_STATUSES)[number];
 export type ExerciseRow = Tables<"exercises">;
+
+export const PROGRESSION_KINDS = [
+  "target_note",
+  "phrasing",
+  "lick",
+  "arpeggio",
+  "solo",
+  "free_improvisation",
+  "call_response",
+  "chord_tones",
+  "transpose",
+] as const satisfies readonly ExerciseKind[];
+
+export const FRETBOARD_SCALE_KINDS = [
+  "strings",
+  "scale",
+  "random",
+  "intervals",
+  "lick",
+  "arpeggio",
+  "free_improvisation",
+  "call_response",
+  "transpose",
+] as const satisfies readonly ExerciseKind[];
+
+export const FRETBOARD_CHORD_KINDS = [
+  "chord_builder",
+  "arpeggio",
+  "rhythm",
+] as const satisfies readonly ExerciseKind[];
+
+export const GUIDED_FRETBOARD_KINDS = [
+  "lick",
+  "arpeggio",
+  "free_improvisation",
+  "call_response",
+  "transpose",
+  "rhythm",
+  "chord_builder",
+] as const satisfies readonly ExerciseKind[];
 
 export interface ExerciseRecord {
   id: string;
@@ -65,6 +108,11 @@ export interface ExerciseRules {
   defaultRootPc?: number;
   semitones?: number;
   intervalLabel?: string;
+  chordQuality?: ChordQuality;
+  bars?: number;
+  minBars?: number;
+  metronome?: boolean;
+  pattern?: string;
 }
 
 export interface RankedExercise {
@@ -77,7 +125,7 @@ export interface RankedExercise {
   level: number;
   sort_order: number;
   is_free: boolean;
-  kind: "target_note" | "phrasing";
+  kind: (typeof PROGRESSION_KINDS)[number];
   content: ExerciseRules;
 }
 
@@ -85,6 +133,11 @@ const CATEGORY_SET = new Set<string>(EXERCISE_CATEGORIES);
 const KIND_SET = new Set<string>(EXERCISE_KINDS);
 const STATUS_SET = new Set<string>(EXERCISE_STATUSES);
 const TONES = new Set(["root", "third", "fifth", "seventh"]);
+const PROGRESSION_KIND_SET = new Set<string>(PROGRESSION_KINDS);
+const FRETBOARD_KIND_SET = new Set<string>([
+  ...FRETBOARD_SCALE_KINDS,
+  ...FRETBOARD_CHORD_KINDS,
+]);
 
 export function isExerciseCategory(value: string): value is ExerciseCategory {
   return CATEGORY_SET.has(value);
@@ -96,6 +149,18 @@ export function isExerciseKind(value: string): value is ExerciseKind {
 
 export function isExerciseStatus(value: string): value is ExerciseStatus {
   return STATUS_SET.has(value);
+}
+
+export function isProgressionKind(value: string): value is RankedExercise["kind"] {
+  return PROGRESSION_KIND_SET.has(value);
+}
+
+export function isFretboardKind(value: string): value is FretboardExercise["kind"] {
+  return FRETBOARD_KIND_SET.has(value);
+}
+
+export function isGuidedFretboardKind(value: string): boolean {
+  return (GUIDED_FRETBOARD_KINDS as readonly string[]).includes(value);
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -139,6 +204,20 @@ function readRules(value: unknown): ExerciseRules {
   if (typeof record["defaultRootPc"] === "number") rules.defaultRootPc = record["defaultRootPc"];
   if (typeof record["semitones"] === "number") rules.semitones = record["semitones"];
   if (typeof record["intervalLabel"] === "string") rules.intervalLabel = record["intervalLabel"];
+  if (
+    typeof record["chordQuality"] === "string" &&
+    (CHORD_QUALITY_IDS as string[]).includes(record["chordQuality"])
+  ) {
+    rules.chordQuality = record["chordQuality"] as ChordQuality;
+  }
+  if (typeof record["bars"] === "number" && Number.isInteger(record["bars"])) {
+    rules.bars = record["bars"];
+  }
+  if (typeof record["minBars"] === "number" && Number.isInteger(record["minBars"])) {
+    rules.minBars = record["minBars"];
+  }
+  if (typeof record["metronome"] === "boolean") rules.metronome = record["metronome"];
+  if (typeof record["pattern"] === "string") rules.pattern = record["pattern"];
   return rules;
 }
 
@@ -205,23 +284,28 @@ export function exercisesForCategory(
   return publishedExercises(rows, category);
 }
 
-/** Use remote published rows when the load succeeded; otherwise the bundled catalog. */
+/**
+ * Use remote published rows when the load succeeded; otherwise the bundled catalog.
+ * Bundled exercises whose slug is missing from the table stay visible until they are stored.
+ */
 export function resolvePublishedExercises(
   remote: readonly ExerciseRow[] | null,
   failed: boolean,
 ): ExerciseRecord[] {
-  if (failed || remote === null) return publishedExercises(bundledExercises());
+  const bundled = publishedExercises(bundledExercises());
+  if (failed || remote === null) return bundled;
   const published = publishedExercises(remote);
-  return published.length > 0 ? published : publishedExercises(bundledExercises());
+  if (published.length === 0) return bundled;
+  const known = new Set(remote.map((row) => row.slug));
+  return sortExercises([...published, ...bundled.filter((exercise) => !known.has(exercise.slug))]);
 }
 
 export function rankProgressionExercises(
   rows: readonly (ExerciseRow | ExerciseRecord)[],
 ): RankedExercise[] {
   return exercisesForCategory(rows, "progression")
-    .filter(
-      (exercise): exercise is ExerciseRecord & { kind: "target_note" | "phrasing" } =>
-        exercise.kind === "target_note" || exercise.kind === "phrasing",
+    .filter((exercise): exercise is ExerciseRecord & { kind: RankedExercise["kind"] } =>
+      isProgressionKind(exercise.kind),
     )
     .map((exercise) => ({
       id: exercise.slug,
@@ -243,13 +327,8 @@ export function fretboardExercisesFromCatalog(
   category: "fretboard_scale" | "fretboard_chord",
 ): FretboardExercise[] {
   return exercisesForCategory(rows, category)
-    .filter(
-      (exercise): exercise is ExerciseRecord & { kind: FretboardExercise["kind"] } =>
-        exercise.kind === "strings" ||
-        exercise.kind === "scale" ||
-        exercise.kind === "random" ||
-        exercise.kind === "intervals" ||
-        exercise.kind === "chord_builder",
+    .filter((exercise): exercise is ExerciseRecord & { kind: FretboardExercise["kind"] } =>
+      isFretboardKind(exercise.kind),
     )
     .map((exercise) => {
       const mapped: FretboardExercise = {
@@ -274,6 +353,11 @@ export function fretboardExercisesFromCatalog(
       if (exercise.content.intervalLabel) mapped.intervalLabel = exercise.content.intervalLabel;
       if (exercise.content.hideLabels !== undefined) mapped.hideLabels = exercise.content.hideLabels;
       if (exercise.content.hint) mapped.hint = exercise.content.hint;
+      if (exercise.content.chordQuality) mapped.chordQuality = exercise.content.chordQuality;
+      if (exercise.content.bars !== undefined) mapped.bars = exercise.content.bars;
+      if (exercise.content.minBars !== undefined) mapped.minBars = exercise.content.minBars;
+      if (exercise.content.metronome !== undefined) mapped.metronome = exercise.content.metronome;
+      if (exercise.content.pattern) mapped.pattern = exercise.content.pattern;
       return mapped;
     });
 }

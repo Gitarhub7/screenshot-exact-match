@@ -18,6 +18,7 @@ import {
 import { APP_NAME } from "@/config/app";
 import { errorMessage, profileLoopSettings, profileQuery, updateProfile } from "@/lib/data";
 import { loopSettingsPatch, type LoopSettings } from "@/lib/loop-settings";
+import { readShowSpecialModes, writeShowSpecialModes } from "@/lib/special-modes";
 import { LEARNING_GOALS, SKILL_LEVELS } from "@/lib/templates";
 import { resolveNaming } from "@/music/core/theory";
 import {
@@ -57,6 +58,7 @@ function ProfilePage() {
   const [keys, setKeys] = useState<string[]>(profile.favorite_keys);
   const [loop, setLoop] = useState<LoopSettings>(() => profileLoopSettings(profile));
   const [savedLoop, setSavedLoop] = useState<LoopSettings>(() => profileLoopSettings(profile));
+  const [showSpecialModes, setShowSpecialModes] = useState(() => readShowSpecialModes(profile));
   const toggle = (list: string[], value: string) =>
     list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
   const dirty =
@@ -67,11 +69,12 @@ function ProfilePage() {
     skill !== (profile.skill_level ?? "") ||
     goals.join("|") !== profile.learning_goals.join("|") ||
     keys.join("|") !== profile.favorite_keys.join("|") ||
-    JSON.stringify(loop) !== JSON.stringify(savedLoop);
+    JSON.stringify(loop) !== JSON.stringify(savedLoop) ||
+    showSpecialModes !== readShowSpecialModes(profile);
 
   const save = useMutation({
-    mutationFn: () =>
-      updateProfile({
+    mutationFn: async () => {
+      const patch = {
         display_name: displayName.trim() || null,
         guitar_type: guitar,
         max_fret: clampMaxFret(maxFret),
@@ -80,10 +83,21 @@ function ProfilePage() {
         learning_goals: goals,
         favorite_keys: keys,
         ...loopSettingsPatch(loop),
-      }),
+      };
+      try {
+        return await updateProfile({ ...patch, show_special_modes: showSpecialModes });
+      } catch (error) {
+        const message = errorMessage(error);
+        if (!/show_special_modes|schema cache|column/i.test(message)) throw error;
+        writeShowSpecialModes(showSpecialModes);
+        return updateProfile(patch);
+      }
+    },
     onSuccess: async (updated) => {
       setSavedLoop(loop);
+      writeShowSpecialModes(showSpecialModes);
       queryClient.setQueryData(profileQuery.queryKey, updated);
+      queryClient.setQueryData(["profile", "optional"], updated);
       toast.success("Profil gespeichert.");
     },
     onError: (error) => toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`),
@@ -133,6 +147,20 @@ function ProfilePage() {
               hinaus.
             </p>
           </div>
+        </Panel>
+
+        <Panel
+          title="Spezielle Modi"
+          hint="Dorisch, Phrygisch, Lydisch, Mixolydisch, Lokrisch und Melodisch Moll sowie die Akkorde mMaj7 und maj7#11 bleiben sonst ausgeblendet."
+        >
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={showSpecialModes}
+              onChange={(event) => setShowSpecialModes(event.target.checked)}
+            />
+            Spezielle Modi und entsprechende Akkorde einblenden
+          </label>
         </Panel>
 
         <Panel title="Notenschreibweise">

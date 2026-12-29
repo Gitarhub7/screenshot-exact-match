@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { authUserQuery, optionalProfileQuery } from "@/lib/data";
+import { readShowSpecialModes } from "@/lib/special-modes";
 import { type Naming, resolveNaming } from "@/music/core/theory";
 import {
   GUITAR_TYPES,
@@ -21,6 +22,7 @@ export function useGuitar(
   naming: Naming;
   profileGuitar: GuitarType;
   signedIn: boolean;
+  showSpecialModes: boolean;
 } {
   const { data: user } = useQuery(authUserQuery);
   const { data: profile } = useQuery(optionalProfileQuery);
@@ -34,5 +36,6 @@ export function useGuitar(
       : GUITAR_TYPES[guitarType].defaultMaxFret;
   const maxFret = maxFretOverride === undefined ? profileMax : clampMaxFret(maxFretOverride);
   const naming: Naming = resolveNaming(profile?.note_naming);
-  return { guitarType, maxFret, naming, profileGuitar, signedIn: Boolean(user) };
+  const showSpecialModes = readShowSpecialModes(profile);
+  return { guitarType, maxFret, naming, profileGuitar, signedIn: Boolean(user), showSpecialModes };
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { bundledExercises } from "@/lib/bundled-exercises";
 import {
+  EXERCISE_CATEGORIES,
+  EXERCISE_KINDS,
   exercisesForCategory,
   fretboardExercisesFromCatalog,
   publishedExercises,
@@ -11,6 +13,7 @@ import {
 } from "@/lib/exercise-catalog";
 import { isFreeExercise, rankExercises } from "@/lib/exercises";
 import { orderedFretboardExercises } from "@/lib/fretboard-exercises";
+import { SPECIAL_CHORD_QUALITY_IDS, SPECIAL_SCALE_IDS } from "@/music/core/theory";
 
 function exercise(partial: Partial<ExerciseRecord> & Pick<ExerciseRecord, "slug" | "category">): ExerciseRecord {
   return {
@@ -31,12 +34,53 @@ function exercise(partial: Partial<ExerciseRecord> & Pick<ExerciseRecord, "slug"
 }
 
 describe("exercise catalog", () => {
-  it("filters published exercises by category", () => {
+  it("keeps three categories with 25 to 30 published exercises from level 1 to 10", () => {
     const catalog = bundledExercises();
-    expect(exercisesForCategory(catalog, "progression")).toHaveLength(8);
-    expect(exercisesForCategory(catalog, "fretboard_scale")).toHaveLength(10);
-    expect(exercisesForCategory(catalog, "fretboard_chord")).toHaveLength(0);
-    expect(exercisesForCategory(catalog, "ear")).toHaveLength(0);
+    expect(EXERCISE_CATEGORIES).toEqual(["progression", "fretboard_scale", "fretboard_chord"]);
+    for (const category of EXERCISE_CATEGORIES) {
+      const entries = exercisesForCategory(catalog, category);
+      expect(entries.length).toBeGreaterThanOrEqual(25);
+      expect(entries.length).toBeLessThanOrEqual(30);
+      expect(new Set(entries.map((entry) => entry.level))).toEqual(
+        new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+      );
+      expect(entries.every((entry, index) => index === 0 || entry.level >= entries[index - 1]!.level)).toBe(
+        true,
+      );
+    }
+    expect(exercisesForCategory(catalog, "progression")).toHaveLength(30);
+    expect(exercisesForCategory(catalog, "fretboard_scale")).toHaveLength(30);
+    expect(exercisesForCategory(catalog, "fretboard_chord")).toHaveLength(30);
+  });
+
+  it("includes the new practice kinds and no church-mode or melodic-minor exercises", () => {
+    const catalog = bundledExercises();
+    const kinds = new Set(catalog.map((entry) => entry.kind));
+    for (const kind of [
+      "lick",
+      "arpeggio",
+      "solo",
+      "free_improvisation",
+      "rhythm",
+      "call_response",
+      "chord_tones",
+      "transpose",
+    ] as const) {
+      expect(EXERCISE_KINDS).toContain(kind);
+      expect(kinds.has(kind)).toBe(true);
+    }
+    expect(
+      catalog.some(
+        (entry) =>
+          (entry.content.scale !== undefined &&
+            (SPECIAL_SCALE_IDS as readonly string[]).includes(entry.content.scale)) ||
+          (entry.content.chordQuality !== undefined &&
+            (SPECIAL_CHORD_QUALITY_IDS as readonly string[]).includes(entry.content.chordQuality)),
+      ),
+    ).toBe(false);
+  });
+
+  it("filters published exercises by category", () => {
     expect(
       publishedExercises([
         exercise({ slug: "draft-one", category: "progression", status: "draft" }),
@@ -54,15 +98,11 @@ describe("exercise catalog", () => {
       exercise({ slug: "d", category: "progression", level: 1, sort_order: 1 }),
     ]);
     expect(sorted.map((entry) => entry.slug)).toEqual(["a", "d", "c", "b"]);
-    expect(rankProgressionExercises(bundledExercises()).map((entry) => entry.title)).toEqual([
+    expect(rankProgressionExercises(bundledExercises()).map((entry) => entry.title).slice(0, 4)).toEqual([
       "Grundton als Anker",
       "Ein Ton pro Takt",
+      "Grundton und Quinte",
       "Lande auf der Terz",
-      "Drei Töne, viel Luft",
-      "Quinte als offene Frage",
-      "Frage und Antwort",
-      "Ein Rhythmus, neue Töne",
-      "Septime als Farbe",
     ]);
   });
 
@@ -93,35 +133,65 @@ describe("exercise catalog", () => {
     expect(isFreeExercise(rankExercises(bundledExercises())[0]!)).toBe(true);
   });
 
-  it("keeps fretboard_chord empty until a published exercise exists", () => {
-    expect(fretboardExercisesFromCatalog(bundledExercises(), "fretboard_chord")).toEqual([]);
+  it("loads scale and chord exercises from the bundled catalog", () => {
+    expect(fretboardExercisesFromCatalog(bundledExercises(), "fretboard_chord")).toHaveLength(30);
     expect(
       orderedFretboardExercises(
         fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale"),
-      ).map((entry) => entry.id),
-    ).toEqual([
-      "fretboard-strings-up",
-      "fretboard-strings-down",
-      "fretboard-minor-pentatonic",
-      "fretboard-random-notes",
-      "fretboard-minor-third",
-      "fretboard-fifth",
-      "fretboard-octave",
-      "fretboard-major-third",
-      "fretboard-major-scale",
-      "fretboard-minor-seventh",
-    ]);
+      ).map((entry) => entry.id).slice(0, 3),
+    ).toEqual(["fretboard-strings-up", "fretboard-open-string-names", "fretboard-low-string-roots"]);
   });
 
   it("falls back to the bundled catalog when loading fails or returns nothing", () => {
     const bundled = publishedExercises(bundledExercises());
     expect(resolvePublishedExercises(null, true)).toEqual(bundled);
     expect(resolvePublishedExercises([], false)).toEqual(bundled);
+    const remoteOnly = resolvePublishedExercises(
+      [
+        {
+          id: "remote",
+          slug: "remote-progression",
+          category: "progression",
+          kind: "phrasing",
+          title: "Remote",
+          description: "",
+          instruction: "Remote",
+          steps: ["Schritt"],
+          level: 1,
+          sort_order: 1,
+          is_free: true,
+          status: "published",
+          content: {},
+          created_at: "",
+          updated_at: "",
+        },
+      ],
+      false,
+    );
+    expect(remoteOnly.some((entry) => entry.slug === "remote-progression")).toBe(true);
+    expect(remoteOnly).toHaveLength(bundled.length + 1);
     expect(
       resolvePublishedExercises(
         [
           {
-            id: "remote",
+            id: "archived",
+            slug: "fretboard-strings-up",
+            category: "fretboard_scale",
+            kind: "strings",
+            title: "Archiv",
+            description: "",
+            instruction: "Archiv",
+            steps: ["Schritt"],
+            level: 1,
+            sort_order: 1,
+            is_free: true,
+            status: "archived",
+            content: {},
+            created_at: "",
+            updated_at: "",
+          },
+          {
+            id: "live",
             slug: "remote-progression",
             category: "progression",
             kind: "phrasing",
@@ -139,7 +209,7 @@ describe("exercise catalog", () => {
           },
         ],
         false,
-      ).map((entry) => entry.slug),
-    ).toEqual(["remote-progression"]);
+      ).some((entry) => entry.slug === "fretboard-strings-up"),
+    ).toBe(false);
   });
 });

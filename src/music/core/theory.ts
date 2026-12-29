@@ -81,6 +81,8 @@ const INTERVAL_TABLE = {
   b7: [7, 10],
   "7": [7, 11],
   "9": [9, 14],
+  "11": [11, 17],
+  "#11": [11, 18],
 } as const;
 
 export type IntervalName = keyof typeof INTERVAL_TABLE;
@@ -104,6 +106,8 @@ export const INTERVAL_LABELS: Record<IntervalName, string> = {
   b7: "kl. Septime",
   "7": "gr. Septime",
   "9": "None",
+  "11": "Undezime",
+  "#11": "überm. Undezime",
 };
 
 export interface Interval {
@@ -172,6 +176,16 @@ export const SCALES = {
     formula: ["1", "b3", "4", "5", "b7"],
   },
   blues: { label: "Blues-Tonleiter", family: "minor", formula: ["1", "b3", "4", "b5", "5", "b7"] },
+  dorian: { label: "Dorisch", family: "minor", formula: ["1", "2", "b3", "4", "5", "6", "b7"] },
+  phrygian: { label: "Phrygisch", family: "minor", formula: ["1", "b2", "b3", "4", "5", "b6", "b7"] },
+  lydian: { label: "Lydisch", family: "major", formula: ["1", "2", "3", "#4", "5", "6", "7"] },
+  mixolydian: { label: "Mixolydisch", family: "major", formula: ["1", "2", "3", "4", "5", "6", "b7"] },
+  locrian: { label: "Lokrisch", family: "minor", formula: ["1", "b2", "b3", "4", "b5", "b6", "b7"] },
+  melodicMinor: {
+    label: "Melodisch Moll",
+    family: "minor",
+    formula: ["1", "2", "b3", "4", "5", "6", "7"],
+  },
 } as const satisfies Record<
   string,
   { label: string; family: Mode; formula: readonly IntervalName[] }
@@ -179,6 +193,26 @@ export const SCALES = {
 
 export type ScaleId = keyof typeof SCALES;
 export const SCALE_IDS = Object.keys(SCALES) as ScaleId[];
+
+/** Church modes and melodic minor stay hidden until the profile switch is on. */
+export const SPECIAL_SCALE_IDS = [
+  "dorian",
+  "phrygian",
+  "lydian",
+  "mixolydian",
+  "locrian",
+  "melodicMinor",
+] as const satisfies readonly ScaleId[];
+
+const SPECIAL_SCALE_SET = new Set<string>(SPECIAL_SCALE_IDS);
+
+export function isSpecialScale(id: ScaleId): boolean {
+  return SPECIAL_SCALE_SET.has(id);
+}
+
+export function visibleScaleIds(showSpecial: boolean): ScaleId[] {
+  return showSpecial ? SCALE_IDS : SCALE_IDS.filter((id) => !isSpecialScale(id));
+}
 
 export function isScaleId(value: unknown): value is ScaleId {
   return typeof value === "string" && value in SCALES;
@@ -252,6 +286,12 @@ export const CHORD_QUALITIES = {
   m7: { suffix: "m7", label: "Moll-Sept", formula: ["1", "b3", "5", "b7"] },
   m7b5: { suffix: "m7b5", label: "Halbvermindert", formula: ["1", "b3", "b5", "b7"] },
   dim7: { suffix: "dim7", label: "Vermindert-Sept", formula: ["1", "b3", "b5", "bb7"] },
+  mMaj7: { suffix: "mMaj7", label: "Moll mit großer Septime", formula: ["1", "b3", "5", "7"] },
+  "maj7#11": {
+    suffix: "maj7#11",
+    label: "Dur mit großer Septime und #11",
+    formula: ["1", "3", "5", "7", "#11"],
+  },
 } as const satisfies Record<
   string,
   { suffix: string; label: string; formula: readonly IntervalName[] }
@@ -259,6 +299,21 @@ export const CHORD_QUALITIES = {
 
 export type ChordQuality = keyof typeof CHORD_QUALITIES;
 export const CHORD_QUALITY_IDS = Object.keys(CHORD_QUALITIES) as ChordQuality[];
+
+/** Chord colors that belong to the hidden modes. */
+export const SPECIAL_CHORD_QUALITY_IDS = ["mMaj7", "maj7#11"] as const satisfies readonly ChordQuality[];
+
+const SPECIAL_QUALITY_SET = new Set<string>(SPECIAL_CHORD_QUALITY_IDS);
+
+export function isSpecialChordQuality(quality: ChordQuality): boolean {
+  return SPECIAL_QUALITY_SET.has(quality);
+}
+
+export function visibleChordQualityIds(showSpecial: boolean): ChordQuality[] {
+  return showSpecial
+    ? CHORD_QUALITY_IDS
+    : CHORD_QUALITY_IDS.filter((quality) => !isSpecialChordQuality(quality));
+}
 
 export function isChordQuality(value: unknown): value is ChordQuality {
   return typeof value === "string" && value in CHORD_QUALITIES;
@@ -335,6 +390,11 @@ const ALIASES: Record<string, ChordQuality> = {
   dim7: "dim7",
   "°7": "dim7",
   o7: "dim7",
+  mmaj7: "mMaj7",
+  "m(maj7)": "mMaj7",
+  minmaj7: "mMaj7",
+  "maj7#11": "maj7#11",
+  "maj7#4": "maj7#11",
 };
 
 export interface ParsedChord {
@@ -365,7 +425,12 @@ export function parseChordSymbol(
   }
   if (letter < 0) return null;
   const rawSuffix = match[3] ?? "";
-  const suffix = rawSuffix === "M7" ? "maj7" : rawSuffix.toLowerCase().replace(/[()]/g, "");
+  const suffix =
+    rawSuffix === "M7"
+      ? "maj7"
+      : rawSuffix === "mMaj7" || rawSuffix === "mM7"
+        ? "mmaj7"
+        : rawSuffix.toLowerCase().replace(/[()]/g, "");
   const quality = ALIASES[suffix];
   if (!quality) return null;
   return { root: { letter, acc }, quality };

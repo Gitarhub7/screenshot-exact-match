@@ -3,7 +3,9 @@ import type { Json } from "@/integrations/supabase/types";
 import { isValidDegree, parseFormula } from "@/lib/admin/progression-formula";
 import { bundledExercises } from "@/lib/bundled-exercises";
 import {
-  EXERCISE_KINDS,
+  FRETBOARD_CHORD_KINDS,
+  FRETBOARD_SCALE_KINDS,
+  PROGRESSION_KINDS,
   type ExerciseCategory,
   type ExerciseKind,
   type ExerciseRow,
@@ -223,9 +225,6 @@ export const CATEGORY_LABELS: Record<ExerciseCategory, string> = {
   progression: "Akkordfolgen",
   fretboard_scale: "Griffbrett: Skalen",
   fretboard_chord: "Griffbrett: Akkorde",
-  ear: "Gehör",
-  lick: "Licks",
-  composition: "Komposition",
 };
 
 export const KIND_LABELS: Record<ExerciseKind, string> = {
@@ -236,6 +235,14 @@ export const KIND_LABELS: Record<ExerciseKind, string> = {
   random: "Zufallstöne",
   intervals: "Intervalle",
   chord_builder: "Akkord bauen",
+  lick: "Lick",
+  arpeggio: "Arpeggio",
+  solo: "Solo",
+  free_improvisation: "Freie Improvisation",
+  rhythm: "Rhythmus",
+  call_response: "Frage und Antwort",
+  chord_tones: "Akkordtöne",
+  transpose: "Transponieren",
 };
 
 export const TONE_LABELS: Record<ChordToneRole, string> = {
@@ -250,14 +257,11 @@ export const categoryLabel = (value: string) =>
   isExerciseCategory(value) ? CATEGORY_LABELS[value] : value;
 export const kindLabel = (value: string) => (isExerciseKind(value) ? KIND_LABELS[value] : value);
 
-/** Mechanics each category offers. Categories without a page accept every mechanic as a draft. */
+/** Mechanics each category offers. */
 export const KINDS_BY_CATEGORY: Record<ExerciseCategory, readonly ExerciseKind[]> = {
-  progression: ["target_note", "phrasing"],
-  fretboard_scale: ["strings", "scale", "random", "intervals"],
-  fretboard_chord: ["chord_builder"],
-  ear: EXERCISE_KINDS,
-  lick: EXERCISE_KINDS,
-  composition: EXERCISE_KINDS,
+  progression: PROGRESSION_KINDS,
+  fretboard_scale: FRETBOARD_SCALE_KINDS,
+  fretboard_chord: FRETBOARD_CHORD_KINDS,
 };
 
 /** Why a combination cannot be published yet, or null when the app can play it. */
@@ -265,8 +269,9 @@ export function draftOnlyReason(category: string, kind: string): string | null {
   if (kind === "chord_builder") {
     return "Die Mechanik „Akkord bauen“ ist nur vorbereitet und in der App noch nicht umgesetzt. Diese Übung kann vorerst nur als Entwurf gespeichert werden.";
   }
-  if (category === "ear" || category === "lick" || category === "composition") {
-    return `Für die Kategorie „${CATEGORY_LABELS[category]}“ gibt es in der App noch keine Seite. Diese Übung kann vorerst nur als Entwurf gespeichert werden.`;
+  if (!isExerciseCategory(category) || !isExerciseKind(kind)) return null;
+  if (!KINDS_BY_CATEGORY[category].includes(kind)) {
+    return `„${KIND_LABELS[kind]}“ passt nicht zur Kategorie „${CATEGORY_LABELS[category]}“.`;
   }
   return null;
 }
@@ -307,6 +312,10 @@ export interface RulesForm {
   intervalLabel: string;
   hint: string;
   chordQuality: string;
+  bars: string;
+  minBars: string;
+  metronome: boolean;
+  pattern: string;
 }
 
 export interface ExerciseForm {
@@ -364,7 +373,7 @@ export function exerciseFromRow(row: ExerciseRow): ExerciseItem {
   };
 }
 
-/** Stored rows plus any bundled exercise the table lacks, so all 18 originals stay editable. */
+/** Stored rows plus any bundled exercise the table lacks, so the catalog stays editable. */
 export function mergeBundledExercises(rows: readonly ExerciseRow[]): ExerciseItem[] {
   const items = rows.map(exerciseFromRow);
   const known = new Set(items.map((item) => item.slug));
@@ -399,14 +408,26 @@ export function defaultRules(kind: string): RulesForm {
     direction: "up",
     hideLabels: true,
     mode: "minor",
-    scale: kind === "scale" ? "naturalMinor" : "",
-    position: kind === "scale" ? "0" : "",
+    scale:
+      kind === "scale" ||
+      kind === "lick" ||
+      kind === "arpeggio" ||
+      kind === "free_improvisation" ||
+      kind === "call_response" ||
+      kind === "transpose"
+        ? "naturalMinor"
+        : "",
+    position: kind === "scale" || kind === "lick" || kind === "arpeggio" ? "0" : "",
     rootPc: "",
     interval: kind === "intervals" ? "5" : "",
-    semitones: "",
+    semitones: kind === "transpose" ? "2" : "",
     intervalLabel: "",
     hint: "",
     chordQuality: "maj",
+    bars: kind === "lick" ? "2" : kind === "call_response" ? "2" : "",
+    minBars: kind === "free_improvisation" || kind === "solo" ? "1" : "",
+    metronome: kind === "free_improvisation",
+    pattern: kind === "rhythm" ? "1 2 3 4" : "",
   };
 }
 
@@ -484,6 +505,10 @@ export function exerciseForm(item: ExerciseItem): ExerciseForm {
       intervalLabel: text(raw["intervalLabel"]),
       hint: text(raw["hint"]),
       chordQuality: text(raw["chordQuality"]) || base.chordQuality,
+      bars: text(raw["bars"]) || base.bars,
+      minBars: text(raw["minBars"]) || base.minBars,
+      metronome: raw["metronome"] === true || (raw["metronome"] === undefined && base.metronome),
+      pattern: text(raw["pattern"]) || base.pattern,
     },
   };
 }
@@ -569,8 +594,65 @@ export function rulesContent(form: ExerciseForm): JsonObject {
       content["hideLabels"] = r.hideLabels;
       break;
     case "chord_builder":
+    case "rhythm":
       content["chordQuality"] = r.chordQuality;
       if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
+      if (form.kind === "rhythm" && r.pattern.trim()) content["pattern"] = r.pattern.trim();
+      break;
+    case "lick":
+      content["bars"] = toInt(r.bars);
+      if (r.scale) {
+        content["scale"] = r.scale;
+        if (r.mode === "major" || r.mode === "minor") content["mode"] = r.mode;
+      }
+      if (form.category === "fretboard_scale") {
+        if (r.position !== "") content["position"] = toInt(r.position);
+        else if (form.rawContent["position"] === null) content["position"] = null;
+        if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
+      }
+      break;
+    case "arpeggio":
+      if (r.direction === "up" || r.direction === "down") content["direction"] = r.direction;
+      if (form.category === "fretboard_chord") {
+        content["chordQuality"] = r.chordQuality;
+        if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
+      } else if (form.category === "fretboard_scale") {
+        content["mode"] = r.mode;
+        if (r.scale) content["scale"] = r.scale;
+        if (r.position !== "") content["position"] = toInt(r.position);
+        else if (form.rawContent["position"] === null) content["position"] = null;
+        if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
+      }
+      break;
+    case "solo":
+      if (r.minBars.trim()) content["minBars"] = toInt(r.minBars);
+      break;
+    case "free_improvisation":
+      content["minBars"] = toInt(r.minBars);
+      content["metronome"] = r.metronome;
+      if (form.category === "fretboard_scale") {
+        content["mode"] = r.mode;
+        if (r.scale) content["scale"] = r.scale;
+        if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
+      }
+      break;
+    case "call_response":
+      content["bars"] = toInt(r.bars);
+      if (form.category === "fretboard_scale") {
+        content["mode"] = r.mode;
+        if (r.scale) content["scale"] = r.scale;
+      }
+      break;
+    case "chord_tones":
+      if ((TONES as string[]).includes(r.tone)) content["tone"] = r.tone;
+      break;
+    case "transpose":
+      content["semitones"] = toInt(r.semitones);
+      if (form.category === "fretboard_scale") {
+        content["mode"] = r.mode;
+        if (r.scale) content["scale"] = r.scale;
+        if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
+      }
       break;
   }
   return content;
@@ -584,6 +666,14 @@ const EDITED_RULES: Record<ExerciseKind, string[]> = {
   scale: ["mode", "scale", "position", "defaultRootPc"],
   intervals: ["mode", "interval", "semitones", "intervalLabel", "hint", "hideLabels"],
   chord_builder: ["chordQuality", "defaultRootPc"],
+  lick: ["bars", "mode", "scale", "position", "defaultRootPc"],
+  arpeggio: ["direction", "chordQuality", "defaultRootPc", "mode", "scale", "position"],
+  solo: ["minBars"],
+  free_improvisation: ["minBars", "metronome", "mode", "scale", "defaultRootPc"],
+  rhythm: ["chordQuality", "defaultRootPc", "pattern"],
+  call_response: ["bars", "mode", "scale"],
+  chord_tones: ["tone"],
+  transpose: ["semitones", "mode", "scale", "defaultRootPc"],
 };
 
 export function previewRules(form: ExerciseForm): ExerciseRules {
@@ -648,8 +738,67 @@ function validateRules(form: ExerciseForm, add: (field: string, message: string)
       break;
     }
     case "chord_builder":
+    case "rhythm":
       if (!isQuality(r.chordQuality)) add("chordQuality", "Bitte einen Akkordtyp wählen.");
       checkRoot();
+      if (form.kind === "rhythm" && !r.pattern.trim()) {
+        add("pattern", "Bitte ein Rhythmusmuster angeben.");
+      }
+      break;
+    case "lick":
+      if (!(toInt(r.bars) === 1 || toInt(r.bars) === 2)) {
+        add("bars", "Ein Lick dauert 1 oder 2 Takte.");
+      }
+      if (form.category === "fretboard_scale") {
+        const scale = findScale(r.scale);
+        if (r.scale && !scale) add("scale", "Bitte eine gültige Tonleiter wählen.");
+        else if (scale && scale.mode !== r.mode) {
+          add("scale", `Die Tonleiter „${scale.label}“ passt nicht zu ${modeLabel(r.mode)}.`);
+        }
+        if (r.position !== "" && !EXERCISE_POSITIONS.includes(toInt(r.position))) {
+          add("position", "Ungültige Lage.");
+        }
+        checkRoot();
+      }
+      break;
+    case "arpeggio":
+      if (r.direction !== "up" && r.direction !== "down") {
+        add("direction", "Bitte eine Richtung wählen.");
+      }
+      if (form.category === "fretboard_chord") {
+        if (!isQuality(r.chordQuality)) add("chordQuality", "Bitte einen Akkordtyp wählen.");
+        checkRoot();
+      }
+      break;
+    case "solo":
+      if (r.minBars.trim() && !(toInt(r.minBars) >= 1 && toInt(r.minBars) <= 16)) {
+        add("minBars", "Die Mindestlänge muss zwischen 1 und 16 Takten liegen.");
+      }
+      break;
+    case "free_improvisation":
+      if (!(toInt(r.minBars) >= 1 && toInt(r.minBars) <= 16)) {
+        add("minBars", "Freie Improvisation braucht mindestens 1 Takt.");
+      }
+      if (form.category === "fretboard_scale") {
+        const scale = findScale(r.scale);
+        if (r.scale && !scale) add("scale", "Bitte eine gültige Tonleiter wählen.");
+        checkRoot();
+      }
+      break;
+    case "call_response":
+      if (!(toInt(r.bars) >= 1 && toInt(r.bars) <= 4)) {
+        add("bars", "Frage und Antwort brauchen 1 bis 4 Takte.");
+      }
+      break;
+    case "chord_tones":
+      if (r.tone && !(TONES as string[]).includes(r.tone)) {
+        add("tone", "Bitte einen Akkordton wählen oder das Feld leer lassen.");
+      }
+      break;
+    case "transpose":
+      if (!(toInt(r.semitones) >= 1 && toInt(r.semitones) <= 11)) {
+        add("semitones", "Die Transposition muss zwischen 1 und 11 Halbtönen liegen.");
+      }
       break;
   }
 }
@@ -694,6 +843,9 @@ export function validateExercise(
   }
   const level = toInt(form.level);
   if (!(level >= 1 && level <= 10)) add("level", "Das Level muss zwischen 1 und 10 liegen.");
+  else if (form.kind === "free_improvisation" && level !== 10) {
+    add("level", "Freie Improvisation ist für Level 10 vorgesehen.");
+  }
   if (!validOrder(toInt(form.sortOrder))) add("sortOrder", ORDER_ERROR);
 
   if (form.isFree && status !== "archived") {
