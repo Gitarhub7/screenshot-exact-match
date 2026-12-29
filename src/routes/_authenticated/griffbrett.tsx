@@ -144,6 +144,7 @@ function FretboardPage() {
   const [run, setRun] = useState<RunState>(EMPTY_RUN);
   const [completed, setCompleted] = useState<string[]>([]);
   const [allOpen, setAllOpen] = useState(false);
+  const [boardReset, setBoardReset] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -161,6 +162,10 @@ function FretboardPage() {
   const baseMarkers = useMemo(
     () => scaleMarkers(scaleKey, scale, { labels: labelMode, naming, maxFret, position }),
     [scaleKey, scale, labelMode, naming, maxFret, position],
+  );
+  const neckMarkers = useMemo(
+    () => scaleMarkers(scaleKey, scale, { labels: labelMode, naming, maxFret, position: null }),
+    [scaleKey, scale, labelMode, naming, maxFret],
   );
   const scalePath = useMemo(
     () => [...baseMarkers].sort((a, b) => a.midi - b.midi || a.string - b.string),
@@ -204,6 +209,7 @@ function FretboardPage() {
           ? exercise.position
           : clampPosition(exercise.position, maxFret),
       );
+      setBoardReset((value) => value + 1);
     }
     if (exercise.defaultRootPc !== undefined) setKeyPc(exercise.defaultRootPc);
     setLabels(exercise.hideLabels === false ? "notes" : "off");
@@ -341,7 +347,7 @@ function FretboardPage() {
 
   const markers = exerciseMarkers({
     active,
-    baseMarkers,
+    baseMarkers: neckMarkers,
     run,
     walk,
     maxFret,
@@ -352,9 +358,25 @@ function FretboardPage() {
     selected,
     showIntervals,
     intervalName,
-    lowFret,
-    highFret,
+    lowFret: 0,
+    highFret: maxFret,
   });
+
+  const applyLage = (next: number | null, fromBoard = false) => {
+    setPosition(next);
+    setSelected(null);
+    setRevealed([]);
+    if (!fromBoard) setBoardReset((value) => value + 1);
+    if (active?.kind === "scale" || active?.kind === "strings") {
+      setRun((state) => ({
+        ...state,
+        scaleIndex: 0,
+        fretIndex: 0,
+        complete: false,
+        feedback: null,
+      }));
+    }
+  };
 
   const prompt = exercisePrompt({
     active,
@@ -433,20 +455,7 @@ function FretboardPage() {
                 className="w-[7.5rem]"
                 label="Lage"
                 value={position ?? -1}
-                onChange={(next) => {
-                  setPosition(next === -1 ? null : next);
-                  setSelected(null);
-                  setRevealed([]);
-                  if (active?.kind === "scale" || active?.kind === "strings") {
-                    setRun((state) => ({
-                      ...state,
-                      scaleIndex: 0,
-                      fretIndex: 0,
-                      complete: false,
-                      feedback: null,
-                    }));
-                  }
-                }}
+                onChange={(next) => applyLage(next === -1 ? null : next)}
                 options={[
                   ...positions.map((value) => ({
                     value,
@@ -542,11 +551,18 @@ function FretboardPage() {
             markers={markers}
             lowFret={lowFret}
             highFret={highFret}
+            maxFret={maxFret}
             naming={naming}
             selected={selected}
             showLabels={labels !== "off"}
             revealed={revealed}
             pickAny={Boolean(active) || showIntervals}
+            interactive
+            resetKey={boardReset}
+            allowWholeLage
+            onLageChange={(next) => {
+              if (next !== position) applyLage(next, true);
+            }}
             onSelect={onBoardClick}
             label="Griffbrett zum Üben"
           />

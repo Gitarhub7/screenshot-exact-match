@@ -160,6 +160,8 @@ export function chordFocus(
     naming: Naming;
     targetRole: ChordToneRole;
     lookAheadFrets?: number;
+    /** Mark the whole neck so a pannable board can reveal notes outside the current Lage. */
+    fullNeck?: boolean;
   },
 ): ChordFocus {
   const segment = piece.segments[segmentIndex] ?? piece.segments[0];
@@ -168,14 +170,16 @@ export function chordFocus(
   for (const note of piece.notes) {
     if (note.segment === segment.index) played.set(`${note.string}:${note.fret}`, note);
   }
-  const [windowLow, windowHigh] = positionWindow(piece.position, piece.maxFret);
+  const [windowLow, windowHigh] = options.fullNeck
+    ? [0, piece.maxFret]
+    : positionWindow(piece.position, piece.maxFret);
   let lowFret = windowLow;
   let highFret = windowHigh;
   for (const note of played.values()) {
     lowFret = Math.min(lowFret, note.fret);
     highFret = Math.max(highFret, note.fret);
   }
-  if (options.lookAheadFrets) {
+  if (!options.fullNeck && options.lookAheadFrets) {
     highFret = Math.min(piece.maxFret, highFret + options.lookAheadFrets);
   }
 

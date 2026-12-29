@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate as useRouterNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/AppHeader";
@@ -26,11 +26,7 @@ import {
 import { ChordDiagram } from "@/components/music/ChordDiagram";
 import { CompactSelect, Panel, StateMessage } from "@/components/music/controls";
 import { Fretboard } from "@/components/music/Fretboard";
-import {
-  PracticePlayer,
-  type PlayerSettings,
-  formatDuration,
-} from "@/components/music/PracticePlayer";
+import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { TabLegend, TabView } from "@/components/music/TabView";
 import { APP_LEAD } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
@@ -41,7 +37,6 @@ import {
   bumpSkillStat,
   errorMessage,
   exercisesQuery,
-  logPracticeSession,
   templatesQuery,
 } from "@/lib/data";
 import {
@@ -65,6 +60,14 @@ import {
   progressionOptionLabel,
   relativeAxisHint,
 } from "@/lib/progressions";
+import {
+  contentWithQualities,
+  findSavedProgression,
+  progressionOwnerId,
+  readSavedProgressions,
+  saveProgression,
+  type SavedProgression,
+} from "@/lib/saved-progressions";
 import { progressionTemplates } from "@/lib/templates";
 import {
   compact,
@@ -132,7 +135,6 @@ export function Workspace({
   search: WorkspaceSearch;
   onSearch: (patch: Partial<WorkspaceSearch>) => void;
 }) {
-  const queryClient = useQueryClient();
   const routerNavigate = useRouterNavigate();
   const { data: templates } = useSuspenseQuery(templatesQuery);
   const { data: exercises } = useSuspenseQuery(exercisesQuery);
@@ -157,9 +159,9 @@ export function Workspace({
   const [activeExercise, setActiveExercise] = useState<RankedExercise | null>(null);
   const boardSectionRef = useRef<HTMLElement>(null);
   const [completed, setCompleted] = useState<string[]>([]);
-  const [elapsed, setElapsed] = useState(0);
-  const [loggedAt, setLoggedAt] = useState(0);
   const [allExercisesOpen, setAllExercisesOpen] = useState(false);
+  const [boardReset, setBoardReset] = useState(0);
+  const [savedProgressions, setSavedProgressions] = useState<SavedProgression[]>([]);
   const [editChord, setEditChord] = useState<number | null>(null);
   const [player, setPlayer] = useState<PlayerSettings>({
     bpm: clampBpm(search.bpm ?? 90),
@@ -181,6 +183,10 @@ export function Workspace({
 
   useEffect(() => {
     setCompleted(readCompletedExercises(user?.id ?? null));
+  }, [user?.id]);
+
+  useEffect(() => {
+    setSavedProgressions(readSavedProgressions(progressionOwnerId(user?.id)));
   }, [user?.id]);
 
   const mode = content?.mode ?? "minor";
@@ -222,9 +228,6 @@ export function Workspace({
     ],
   );
 
-  const title =
-    search.c && !search.t ? "Eigene Folge" : (template?.template.title ?? "Akkordfolge");
-
   const leaveTo = async (target: { type: "list" } | { type: "template"; id: string }) => {
     if (target.type === "list") {
       await routerNavigate({ to: "/akkordfolgen" });
@@ -237,24 +240,6 @@ export function Workspace({
       k: search.k,
     });
   };
-
-  const log = useMutation({
-    mutationFn: () =>
-      logPracticeSession({
-        title,
-        key: keyId(key),
-        guitar_type: guitarType,
-        tempo_bpm: player.bpm,
-        duration_seconds: Math.round(elapsed - loggedAt),
-        template_id: template?.template.id ?? null,
-      }),
-    onSuccess: async () => {
-      setLoggedAt(elapsed);
-      await queryClient.invalidateQueries({ queryKey: ["sessions"] });
-      toast.success("Übung eingetragen. Gut gemacht!");
-    },
-    onError: (error) => toast.error(`Eintragen fehlgeschlagen: ${errorMessage(error)}`),
-  });
 
   if (!content || !piece) {
     return (
@@ -279,7 +264,7 @@ export function Workspace({
   const focusSegment = piece.segments[focusIndex];
   const activeTarget = activeExercise?.kind === "target_note" ? activeExercise : undefined;
   const targetRole: ChordToneRole = activeTarget?.content.tone ?? "third";
-  const focus = chordFocus(piece, focusIndex, { labels, naming, targetRole });
+  const focus = chordFocus(piece, focusIndex, { labels, naming, targetRole, fullNeck: true });
   const fretMarkers = filterFretMarkers(focus.markers, {
     ...layers,
     target: layers.target && Boolean(activeTarget),
@@ -290,8 +275,11 @@ export function Workspace({
         segment.index > focusIndex && segment.chordIndex !== piece.segments[focusIndex]?.chordIndex,
     ) ??
     piece.segments.find((segment) => segment.chordIndex !== piece.segments[focusIndex]?.chordIndex);
-  const unlogged = Math.round(elapsed - loggedAt);
   const positions = availablePositions(maxFret);
+  const ownerId = progressionOwnerId(user?.id);
+  const savedMatch = findSavedProgression(ownerId, search.c);
+  const chordChanged = Object.keys(overrides).length > 0;
+  const selectValue = savedMatch ? `saved:${savedMatch.id}` : (template?.template.id ?? "");
   const editing = editChord === null ? undefined : content.chords[editChord];
   const maxFretOptions = Array.from(
     { length: MAX_MAX_FRET - MIN_MAX_FRET + 1 },
@@ -311,8 +299,9 @@ export function Workspace({
   };
 
   const practiceChords = progressionChordLine(content, key, naming);
-  const progressionLabel =
-    search.c && !search.t
+  const progressionLabel = savedMatch
+    ? savedMatch.title
+    : search.c && !search.t
       ? `Eigene Folge · ${practiceChords}`
       : content
         ? progressionClosedLabel(content, key, naming)
@@ -324,7 +313,6 @@ export function Workspace({
     ? chordSymbol(nextSegment.resolved.root, nextSegment.resolved.quality, naming)
     : "";
   const axisHint = relativeAxisHint(content);
-  const variantHint = VARIANTS.find((entry) => entry.id === variant)?.hint;
 
   const dismissHint = () => {
     setHintOpen(false);
@@ -357,7 +345,12 @@ export function Workspace({
                 <li>3. Übung starten</li>
               </ol>
             </div>
-            <Button variant="ghost" size="sm" className="h-8 self-start sm:self-auto" onClick={dismissHint}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 self-start sm:self-auto"
+              onClick={dismissHint}
+            >
               Überspringen
             </Button>
           </div>
@@ -366,8 +359,19 @@ export function Workspace({
         <div data-testid="constraints" className="space-y-2">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
             <Select
-              value={template?.template.id ?? ""}
+              value={selectValue}
               onValueChange={(id) => {
+                if (id.startsWith("saved:")) {
+                  const saved = savedProgressions.find((entry) => entry.id === id.slice(6));
+                  if (!saved) return;
+                  onSearch({
+                    t: undefined,
+                    c: encodeProgression(saved.content),
+                    ov: undefined,
+                    k: saved.keyId,
+                  });
+                  return;
+                }
                 if (id && id !== template?.template.id) void leaveTo({ type: "template", id });
               }}
             >
@@ -378,6 +382,16 @@ export function Workspace({
                 <span className="truncate">{progressionLabel}</span>
               </SelectTrigger>
               <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+                {savedProgressions.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Gespeichert</SelectLabel>
+                    {savedProgressions.map((entry) => (
+                      <SelectItem key={entry.id} value={`saved:${entry.id}`}>
+                        <span className="font-medium">{entry.title}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
                 {(["major", "minor"] as const).map((group) => (
                   <SelectGroup key={group}>
                     <SelectLabel>{group === "major" ? "Dur" : "Moll"}</SelectLabel>
@@ -403,7 +417,10 @@ export function Workspace({
           {axisHint && <p className="text-xs text-muted-foreground">{axisHint}</p>}
         </div>
 
-        <section ref={boardSectionRef} className="rounded-xl border border-border bg-card/40 px-3 py-2 sm:px-4">
+        <section
+          ref={boardSectionRef}
+          className="rounded-xl border border-border bg-card/40 px-3 py-2 sm:px-4"
+        >
           <div className="mb-1.5 flex flex-wrap items-end justify-between gap-2">
             <div className="flex flex-wrap items-end gap-2">
               {focusSegment && (
@@ -412,7 +429,9 @@ export function Workspace({
                   className={`rounded-lg border border-primary bg-accent px-3 py-1.5 ${reducedMotion ? "" : "chord-flash"}`}
                 >
                   <p className="text-[11px] text-muted-foreground">Aktuell</p>
-                  <p className="font-display text-2xl font-semibold leading-none sm:text-3xl">{currentChordName}</p>
+                  <p className="font-display text-2xl font-semibold leading-none sm:text-3xl">
+                    {currentChordName}
+                  </p>
                 </div>
               )}
               {nextSegment && (
@@ -443,9 +462,15 @@ export function Workspace({
             <div className="min-w-0 flex-1">
               <Fretboard
                 markers={fretMarkers}
-                lowFret={focus.lowFret}
-                highFret={focus.highFret}
+                lowFret={position}
+                highFret={Math.min(maxFret, position + 4)}
+                maxFret={maxFret}
                 naming={naming}
+                interactive
+                resetKey={`${boardReset}:${maxFret}`}
+                onLageChange={(next) => {
+                  if (next !== null && next !== position) onSearch({ p: next });
+                }}
                 label="Griffbrett mit Akkordtönen und Zielton"
               />
               <div className="mt-1 flex flex-wrap gap-1.5">
@@ -523,7 +548,10 @@ export function Workspace({
             className="w-[6.5rem] max-w-full"
             label="Lage"
             value={position}
-            onChange={(next) => onSearch({ p: next })}
+            onChange={(next) => {
+              onSearch({ p: next });
+              setBoardReset((value) => value + 1);
+            }}
             options={positions.map((value) => ({
               value,
               label: value === 0 ? "Offen" : `${value}. Bund`,
@@ -543,52 +571,28 @@ export function Workspace({
                   key={entry.id}
                   type="button"
                   aria-pressed={variant === entry.id}
-                  title={entry.hint}
-                  onClick={() => onSearch({ v: entry.id, p: undefined })}
+                  onClick={() => {
+                    onSearch({ v: entry.id, p: undefined });
+                    setBoardReset((value) => value + 1);
+                  }}
                   className={
                     variant === entry.id
-                      ? "h-10 rounded-md border border-primary bg-primary px-3 text-sm font-semibold text-primary-foreground"
-                      : "h-10 rounded-md border border-border bg-secondary px-3 text-sm font-medium text-secondary-foreground"
+                      ? "h-8 rounded-full border border-primary bg-primary px-3 text-xs font-semibold tracking-wide text-primary-foreground shadow-sm"
+                      : "h-8 rounded-full border border-border/80 bg-background/70 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                   }
                 >
                   {entry.label}
                 </button>
               ))}
             </div>
-            {variantHint && (
-              <p className="text-xs text-muted-foreground">
-                Gleiche Folge, {variant === "basis" ? "ohne Zusatznoten" : "mehr Zusatznoten"}: {variantHint}
-              </p>
-            )}
           </div>
-        </div>
-
-        <Panel title="Begleitloop" className="min-w-0 p-3 sm:p-4">
           <PracticePlayer
             piece={piece}
             settings={player}
             onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
             onBeat={setBeat}
-            onElapsed={setElapsed}
           />
-          {signedIn && (
-            <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center">
-              <Button
-                variant="secondary"
-                className="h-11"
-                disabled={unlogged < 5 || log.isPending}
-                onClick={() => log.mutate()}
-              >
-                {log.isPending ? "Wird eingetragen …" : "Übung eintragen"}
-              </Button>
-              <p className="text-sm text-muted-foreground">
-                {unlogged >= 5
-                  ? `${formatDuration(unlogged)} bei ${player.bpm} BPM`
-                  : "Nach 5 Sekunden Üben kannst du die Einheit eintragen."}
-              </p>
-            </div>
-          )}
-        </Panel>
+        </div>
 
         <Panel title="Nächste Übung">
           <ol className="grid gap-3 lg:grid-cols-2">
@@ -628,20 +632,49 @@ export function Workspace({
               );
             })}
           </div>
-          {focusSegment && (
-            <Button
-              variant="link"
-              className="mt-1 h-auto p-0"
-              onClick={() => setEditChord(focusSegment.chordIndex)}
-            >
-              Akkordtyp von{" "}
-              {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}{" "}
-              ändern
-            </Button>
-          )}
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            {focusSegment && (
+              <Button
+                variant="link"
+                className="h-auto p-0"
+                onClick={() => setEditChord(focusSegment.chordIndex)}
+              >
+                Akkordtyp von{" "}
+                {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}{" "}
+                ändern
+              </Button>
+            )}
+            {chordChanged && (
+              <Button
+                className="h-9"
+                onClick={() => {
+                  const qualities = content.chords.map((_, index) => {
+                    const segment = piece.segments.find((entry) => entry.chordIndex === index);
+                    return segment?.chord.quality;
+                  });
+                  const nextContent = contentWithQualities(content, qualities);
+                  const saved = saveProgression(ownerId, {
+                    title: progressionChordLine(nextContent, key, naming),
+                    content: nextContent,
+                    keyId: keyId(key),
+                  });
+                  setSavedProgressions(readSavedProgressions(ownerId));
+                  onSearch({
+                    t: undefined,
+                    c: encodeProgression(saved.content),
+                    ov: undefined,
+                    k: keyId(key),
+                  });
+                  toast.success("Akkordfolge gespeichert.");
+                }}
+              >
+                Neue Akkordfolge speichern
+              </Button>
+            )}
+          </div>
         </Panel>
 
-        <Panel title="Tabulatur" className="min-w-0">
+        <Panel title="Tabulatur Begleitloop" className="min-w-0">
           <div className="max-w-full overflow-x-auto overscroll-x-contain pb-1">
             <TabView piece={piece} naming={naming} beat={beat} />
           </div>
@@ -824,7 +857,9 @@ function ExerciseSteps({
   const allChecked = remaining === 0;
   return (
     <div className="mt-3 space-y-2">
-      <p className="text-xs text-muted-foreground">Hake die Schritte ab, wenn du sie gespielt hast.</p>
+      <p className="text-xs text-muted-foreground">
+        Hake die Schritte ab, wenn du sie gespielt hast.
+      </p>
       <ol className="space-y-2">
         {steps.map((step, index) => {
           const id = `${exercise.id}:${index}`;

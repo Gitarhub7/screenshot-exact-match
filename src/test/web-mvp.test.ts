@@ -16,6 +16,12 @@ import {
   rankExercises,
 } from "@/lib/exercises";
 import { DEFAULT_FRETBOARD_LAYERS, filterFretMarkers } from "@/lib/fretboard-layers";
+import { lageFromView, panNeckView, viewForLage, zoomNeckView } from "@/lib/neck-view";
+import {
+  contentWithQualities,
+  saveProgression,
+  readSavedProgressions,
+} from "@/lib/saved-progressions";
 import {
   FRETBOARD_EXERCISES,
   exerciseSemitones,
@@ -418,7 +424,9 @@ describe("guest workspace defaults and practice rules", () => {
     ]);
     expect(nextOpenExercise(ranked, new Set(), false)?.title).toBe("Grundton als Anker");
     expect(isFreeExercise(ranked.find((entry) => entry.title === "Ein Ton pro Takt")!)).toBe(false);
-    expect(isFreeExercise(ranked.find((entry) => entry.title === "Septime als Farbe")!)).toBe(false);
+    expect(isFreeExercise(ranked.find((entry) => entry.title === "Septime als Farbe")!)).toBe(
+      false,
+    );
     const guestPool = guestExercisePool(ranked);
     expect(guestPool).toHaveLength(4);
     expect(guestPool.map((entry) => entry.level)).toEqual([1, 2, 3, 4]);
@@ -543,5 +551,46 @@ describe("login return path and consistent dashboard keys", () => {
   it("marks the shared Am–F–C–G axis in major and minor", () => {
     expect(relativeAxisHint(SEED_PROGRESSIONS[1]!.content)).toMatch(/Schwerpunkt bleiben Dur/);
     expect(relativeAxisHint(SEED_PROGRESSIONS[5]!.content)).toMatch(/Schwerpunkt bleiben Moll/);
+  });
+
+  it("maps a panned or zoomed neck window back to the nearest Lage", () => {
+    expect(viewForLage(null, 15)).toEqual({ start: 0, span: 15 });
+    expect(viewForLage(5, 15)).toEqual({ start: 5, span: 5 });
+    expect(lageFromView({ start: 0, span: 15 }, 15)).toBeNull();
+    expect(lageFromView({ start: 5, span: 5 }, 15)).toBe(5);
+    expect(lageFromView(panNeckView(viewForLage(5, 15), 15, 2), 15, false)).toBe(7);
+    expect(zoomNeckView(viewForLage(5, 15), 15, 0.8).span).toBeLessThan(5);
+  });
+
+  it("marks the whole neck when the practice board can pan", () => {
+    const piece = realizeProgression(SEED_PROGRESSIONS[5]!.content, parseKeyId("Am")!, {
+      variant: "basis",
+      meter: "4/4",
+      barsPerChord: 1,
+      maxFret: 15,
+      position: 0,
+    });
+    const focus = chordFocus(piece, 0, {
+      labels: "notes",
+      naming: "international",
+      targetRole: "third",
+      fullNeck: true,
+    });
+    expect(focus.lowFret).toBe(0);
+    expect(focus.highFret).toBe(15);
+    expect(focus.markers.some((marker) => marker.fret > 7)).toBe(true);
+  });
+
+  it("stores a manually changed progression for later selection", () => {
+    const owner = "test-owner";
+    localStorage.removeItem(`gitarhub.savedProgressions.${owner}`);
+    const content = contentWithQualities(SEED_PROGRESSIONS[0]!.content, ["m7"]);
+    const saved = saveProgression(owner, {
+      title: "Am7 Folge",
+      content,
+      keyId: "Am",
+    });
+    expect(readSavedProgressions(owner)[0]?.id).toBe(saved.id);
+    expect(readSavedProgressions(owner)[0]?.content.chords[0]?.quality).toBe("m7");
   });
 });

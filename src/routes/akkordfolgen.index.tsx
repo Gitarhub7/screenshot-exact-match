@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,12 @@ import { Label } from "@/components/ui/label";
 import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
-import { templatesQuery } from "@/lib/data";
+import { authUserQuery, templatesQuery } from "@/lib/data";
+import {
+  progressionOwnerId,
+  readSavedProgressions,
+  type SavedProgression,
+} from "@/lib/saved-progressions";
 import {
   customProgressionTitle,
   progressionChordLine,
@@ -38,8 +43,14 @@ function Progressions() {
   const { naming } = useGuitar();
   const navigate = useNavigate();
   const templates = progressionTemplates(data);
+  const { data: user } = useQuery(authUserQuery);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<SavedProgression[]>([]);
+
+  useEffect(() => {
+    setSaved(readSavedProgressions(progressionOwnerId(user?.id)));
+  }, [user?.id]);
 
   function openOwn(event: React.FormEvent) {
     event.preventDefault();
@@ -98,6 +109,31 @@ function Progressions() {
             </p>
           )}
         </Panel>
+        {saved.length > 0 && (
+          <section className="mb-5">
+            <h2 className="mb-2 font-display text-xl font-semibold">Gespeichert</h2>
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card/70">
+              {saved.map((entry) => (
+                <li key={entry.id}>
+                  <Link
+                    to="/"
+                    search={{ c: encodeProgression(entry.content), k: entry.keyId }}
+                    className="flex flex-col gap-1 px-3 py-3 transition-colors hover:bg-accent/50 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-display text-lg font-semibold">{entry.title}</p>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {progressionRomanLabel(entry.content)} ·{" "}
+                        {entry.content.mode === "major" ? "Dur" : "Moll"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold text-primary">Öffnen</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {templates.length === 0 ? (
           <StateMessage
             title="Noch keine Vorlagen"
@@ -127,17 +163,24 @@ function Progressions() {
                             className="flex flex-col gap-1 px-3 py-3 transition-colors hover:bg-accent/50 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-4"
                           >
                             <div className="min-w-0">
-                              {customTitle && <p className="text-sm font-semibold">{customTitle}</p>}
+                              {customTitle && (
+                                <p className="text-sm font-semibold">{customTitle}</p>
+                              )}
                               <p className="font-display text-lg font-semibold">
-                                {progressionRomanLabel(content)} · {mode === "major" ? "Dur" : "Moll"}
+                                {progressionRomanLabel(content)} ·{" "}
+                                {mode === "major" ? "Dur" : "Moll"}
                               </p>
                               <p className="mt-0.5 font-medium">{chords}</p>
-                              <p className="mt-0.5 text-sm text-muted-foreground">{template.description}</p>
+                              <p className="mt-0.5 text-sm text-muted-foreground">
+                                {template.description}
+                              </p>
                               {axisHint && (
                                 <p className="mt-1 text-xs text-muted-foreground">{axisHint}</p>
                               )}
                             </div>
-                            <span className="shrink-0 text-sm font-semibold text-primary">Öffnen</span>
+                            <span className="shrink-0 text-sm font-semibold text-primary">
+                              Öffnen
+                            </span>
                           </Link>
                         </li>
                       );

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Minus, Play, Plus, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { type Meter, MAX_BPM, METER_IDS, MIN_BPM, clampBpm } from "@/music/core/progression";
+import { type Meter, METER_IDS, clampBpm } from "@/music/core/progression";
 import { type Playback, audioSupported, startPlayback } from "@/music/audio/engine";
 import { backingAudioEvents, guitarAudioEvents } from "@/music/audio/schedule";
 import type { RealizedPiece } from "@/music/guitar/realize";
@@ -161,57 +160,44 @@ export function PracticePlayer({
   }
 
   return (
-    <div className="min-w-0 space-y-3">
-      <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-3">
+    <div className="min-w-0 space-y-2">
+      <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
         <Button
           type="button"
-          size="lg"
           onClick={toggle}
           disabled={starting}
-          className="h-12 w-12 shrink-0 rounded-full p-0 [&_svg]:size-5"
+          className="h-9 w-9 shrink-0 rounded-full p-0 [&_svg]:size-4"
           aria-label={playing ? "Stopp" : "Loop starten"}
         >
           {playing ? <Square /> : <Play />}
         </Button>
-        <div className="flex min-w-0 flex-1 basis-[12rem] flex-col gap-1">
-          <p className="text-[11px] text-muted-foreground">Tempo</p>
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              className="h-9 w-9"
-              aria-label="Tempo verringern"
-              onClick={() => onSettings({ bpm: clampBpm(settings.bpm - 5) })}
-            >
-              <Minus />
-            </Button>
-            <div className="min-w-[4.75rem] shrink-0 text-center">
-              <span data-testid="bpm" className="font-mono text-xl font-semibold tabular-nums">
-                {settings.bpm}
-              </span>
-              <span className="ml-1 text-xs text-muted-foreground">BPM</span>
-            </div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              className="h-9 w-9"
-              aria-label="Tempo erhöhen"
-              onClick={() => onSettings({ bpm: clampBpm(settings.bpm + 5) })}
-            >
-              <Plus />
-            </Button>
-            <Slider
-              className="min-w-0 basis-full sm:basis-24 sm:flex-1"
-              aria-label="Tempo"
-              min={MIN_BPM}
-              max={MAX_BPM}
-              step={1}
-              value={[settings.bpm]}
-              onValueChange={(value) => onSettings({ bpm: clampBpm(value[0] ?? settings.bpm) })}
-            />
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            className="h-8 w-8"
+            aria-label="Tempo verringern"
+            onClick={() => onSettings({ bpm: clampBpm(settings.bpm - 5) })}
+          >
+            <Minus />
+          </Button>
+          <div className="min-w-[4.25rem] text-center">
+            <span data-testid="bpm" className="font-mono text-base font-semibold tabular-nums">
+              {settings.bpm}
+            </span>
+            <span className="ml-1 text-xs text-muted-foreground">BPM</span>
           </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            className="h-8 w-8"
+            aria-label="Tempo erhöhen"
+            onClick={() => onSettings({ bpm: clampBpm(settings.bpm + 5) })}
+          >
+            <Plus />
+          </Button>
         </div>
         {!fixedForm && (
           <CompactSelect
@@ -222,6 +208,10 @@ export function PracticePlayer({
             options={METER_IDS.map((id) => ({ value: id, label: id }))}
           />
         )}
+        <div className="flex min-h-9 items-center gap-2">
+          <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
+          <Label htmlFor="layer-metronome">Metronom</Label>
+        </div>
         {!fixedForm && (
           <CompactSelect
             className="w-[7.25rem] max-w-full"
@@ -234,6 +224,14 @@ export function PracticePlayer({
             ]}
           />
         )}
+        <div className="flex min-h-9 items-center gap-2">
+          <Switch id="layer-band" checked={band} onCheckedChange={setBand} />
+          <Label htmlFor="layer-band">Beat</Label>
+        </div>
+        <div className="flex min-h-9 items-center gap-2">
+          <Switch id="layer-guitar" checked={guitar} onCheckedChange={setGuitar} />
+          <Label htmlFor="layer-guitar">Akkorde</Label>
+        </div>
         <CompactSelect
           className="w-[6.5rem] max-w-full"
           label="Einzähler"
@@ -245,21 +243,7 @@ export function PracticePlayer({
             { value: 2, label: "2 Takte" },
           ]}
         />
-      </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <div className="flex min-h-9 items-center gap-2">
-          <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
-          <Label htmlFor="layer-metronome">Metronom</Label>
-        </div>
-        <div className="flex min-h-9 items-center gap-2">
-          <Switch id="layer-band" checked={band} onCheckedChange={setBand} />
-          <Label htmlFor="layer-band">Beat</Label>
-        </div>
-        <div className="flex min-h-9 items-center gap-2">
-          <Switch id="layer-guitar" checked={guitar} onCheckedChange={setGuitar} />
-          <Label htmlFor="layer-guitar">Akkorde</Label>
-        </div>
-        <div className="flex min-w-0 flex-1 basis-28 items-center gap-2 sm:max-w-48">
+        <div className="flex min-w-0 flex-1 basis-24 items-center gap-2 sm:max-w-40">
           <span className="text-[11px] text-muted-foreground">Takt</span>
           <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
             <div
@@ -270,12 +254,11 @@ export function PracticePlayer({
         </div>
       </div>
 
-      <p aria-live="polite" className="text-sm text-muted-foreground">
+      <p aria-live="polite" className="text-xs text-muted-foreground">
         {starting && "Audio wird gestartet …"}
         {!starting && count !== null && `Einzähler: ${count}`}
         {!starting && count === null && playing && `Loop läuft · ${formatDuration(elapsed)}`}
         {!starting && !playing && elapsed > 0 && `${formatDuration(elapsed)} geübt`}
-        {!starting && !playing && elapsed === 0 && "Loop bereit"}
       </p>
       {error && (
         <p role="alert" className="rounded-lg border border-destructive/50 px-4 py-3 text-sm">
