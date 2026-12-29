@@ -13,6 +13,8 @@ export function bundledTemplates(): Template[] {
     difficulty: seed.difficulty,
     content: seed.content as unknown as NonNullable<Json>,
     is_public: true,
+    status: "published",
+    sort_order: 0,
     created_at: "",
   }));
 }

@@ -30,9 +30,9 @@ import {
   nextStringIndex,
   orderedFretboardExercises,
   practiceRoots,
-  readCompletedFretboardExercises,
+  loadCompletedFretboardExercises,
   stringWalkFrets,
-  writeCompletedFretboardExercises,
+  persistCompletedFretboardExercises,
   type FretboardExercise,
 } from "@/lib/fretboard-exercises";
 import { bundledExercises } from "@/lib/bundled-exercises";
@@ -148,7 +148,7 @@ function FretboardPage() {
 
   useEffect(() => {
     if (!user) return;
-    setCompleted(readCompletedFretboardExercises(user.id));
+    void loadCompletedFretboardExercises(user.id).then(setCompleted);
   }, [user]);
 
   const scaleKey = keyFromPc(keyPc, mode);
@@ -226,7 +226,7 @@ function FretboardPage() {
     if (!user) return;
     const next = [...new Set([...completed, exercise.id])];
     setCompleted(next);
-    writeCompletedFretboardExercises(user.id, next);
+    void persistCompletedFretboardExercises(user.id, next);
     if (active?.id === exercise.id) setActive(null);
   };
 

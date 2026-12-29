@@ -525,7 +525,6 @@ describe("login return path and consistent dashboard keys", () => {
           duration_seconds: 30,
           guitar_type: "western",
           key: "E",
-          repertoire_item_id: null,
           template_id: "00000000-0000-4000-8000-000000000001",
           tempo_bpm: 90,
           title: "I – V – vi – IV",

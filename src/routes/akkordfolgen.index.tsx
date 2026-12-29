@@ -9,11 +9,7 @@ import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { authUserQuery, templatesQuery } from "@/lib/data";
-import {
-  progressionOwnerId,
-  readSavedProgressions,
-  type SavedProgression,
-} from "@/lib/saved-progressions";
+import { loadSavedProgressions, type SavedProgression } from "@/lib/saved-progressions";
 import {
   customProgressionTitle,
   progressionChordLine,
@@ -49,7 +45,7 @@ function Progressions() {
   const [saved, setSaved] = useState<SavedProgression[]>([]);
 
   useEffect(() => {
-    setSaved(readSavedProgressions(progressionOwnerId(user?.id)));
+    void loadSavedProgressions(user?.id).then(setSaved);
   }, [user?.id]);
 
   function openOwn(event: React.FormEvent) {

@@ -1,3 +1,4 @@
+import { loadCompletions, persistCompletions } from "@/lib/exercise-completions";
 import { interval, mod, type IntervalName, type Mode, type ScaleId } from "@/music/core/theory";
 import { STRING_COUNT } from "@/music/guitar/fretboard";
 
@@ -248,6 +249,16 @@ export function readCompletedFretboardExercises(userId: string): string[] {
 export function writeCompletedFretboardExercises(userId: string, ids: string[]): void {
   if (typeof localStorage === "undefined") return;
   localStorage.setItem(progressStorageKey(userId), JSON.stringify([...new Set(ids)]));
+}
+
+export function loadCompletedFretboardExercises(userId: string): Promise<string[]> {
+  return loadCompletions(userId, "fretboard", () => readCompletedFretboardExercises(userId));
+}
+
+export function persistCompletedFretboardExercises(userId: string, ids: string[]): Promise<void> {
+  return persistCompletions(userId, "fretboard", ids, (next) =>
+    writeCompletedFretboardExercises(userId, next),
+  );
 }
 
 export function stringWalkFrets(maxFret: number, direction: "up" | "down"): number[] {

@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { parseProgressionContent } from "@/music/core/content";
 import type { ProgressionContent } from "@/music/core/progression";
 import { encodeProgression } from "@/lib/workspace-params";
@@ -20,6 +22,28 @@ export function progressionOwnerId(userId: string | undefined): string {
   return userId ?? "guest";
 }
 
+function parseSavedProgression(entry: unknown): SavedProgression | null {
+  if (!entry || typeof entry !== "object") return null;
+  const record = entry as Record<string, unknown>;
+  const content = parseProgressionContent(record["content"]);
+  if (
+    typeof record["id"] !== "string" ||
+    typeof record["title"] !== "string" ||
+    typeof record["keyId"] !== "string" ||
+    typeof record["createdAt"] !== "string" ||
+    !content
+  ) {
+    return null;
+  }
+  return {
+    id: record["id"],
+    title: record["title"],
+    content,
+    keyId: record["keyId"],
+    createdAt: record["createdAt"],
+  };
+}
+
 export function readSavedProgressions(ownerId: string): SavedProgression[] {
   if (typeof localStorage === "undefined") return [];
   try {
@@ -27,27 +51,8 @@ export function readSavedProgressions(ownerId: string): SavedProgression[] {
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     if (!Array.isArray(parsed)) return [];
     return parsed.flatMap((entry) => {
-      if (!entry || typeof entry !== "object") return [];
-      const record = entry as Record<string, unknown>;
-      const content = parseProgressionContent(record["content"]);
-      if (
-        typeof record["id"] !== "string" ||
-        typeof record["title"] !== "string" ||
-        typeof record["keyId"] !== "string" ||
-        typeof record["createdAt"] !== "string" ||
-        !content
-      ) {
-        return [];
-      }
-      return [
-        {
-          id: record["id"],
-          title: record["title"],
-          content,
-          keyId: record["keyId"],
-          createdAt: record["createdAt"],
-        },
-      ];
+      const saved = parseSavedProgression(entry);
+      return saved ? [saved] : [];
     });
   } catch {
     return [];
@@ -57,6 +62,76 @@ export function readSavedProgressions(ownerId: string): SavedProgression[] {
 export function writeSavedProgressions(ownerId: string, items: SavedProgression[]): void {
   if (typeof localStorage === "undefined") return;
   localStorage.setItem(storageKey(ownerId), JSON.stringify(items));
+}
+
+function fromRow(row: {
+  id: string;
+  title: string;
+  key: string;
+  content: NonNullable<Json>;
+  created_at: string;
+}): SavedProgression | null {
+  return parseSavedProgression({
+    id: row.id,
+    title: row.title,
+    keyId: row.key,
+    content: row.content,
+    createdAt: row.created_at,
+  });
+}
+
+async function readRemoteProgressions(): Promise<SavedProgression[]> {
+  const { data, error } = await supabase
+    .from("saved_progressions")
+    .select("id, title, key, content, created_at")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data.flatMap((row) => {
+    const saved = fromRow(row);
+    return saved ? [saved] : [];
+  });
+}
+
+async function insertRemoteProgression(
+  item: Omit<SavedProgression, "id" | "createdAt">,
+): Promise<SavedProgression> {
+  const { data, error } = await supabase
+    .from("saved_progressions")
+    .insert({
+      title: item.title,
+      key: item.keyId,
+      content: item.content as unknown as NonNullable<Json>,
+    })
+    .select("id, title, key, content, created_at")
+    .single();
+  if (error) throw error;
+  const saved = fromRow(data);
+  if (!saved) throw new Error("Die Akkordfolge konnte nicht gespeichert werden.");
+  return saved;
+}
+
+export async function loadSavedProgressions(
+  userId: string | undefined,
+): Promise<SavedProgression[]> {
+  if (!userId) return readSavedProgressions(progressionOwnerId(undefined));
+  try {
+    const remote = await readRemoteProgressions();
+    const local = readSavedProgressions(userId);
+    if (remote.length > 0 || local.length === 0) return remote;
+    const imported: SavedProgression[] = [];
+    for (const item of local) {
+      imported.push(
+        await insertRemoteProgression({
+          title: item.title,
+          content: item.content,
+          keyId: item.keyId,
+        }),
+      );
+    }
+    return imported;
+  } catch {
+    return readSavedProgressions(userId);
+  }
 }
 
 export function saveProgression(
@@ -76,14 +151,28 @@ export function saveProgression(
   return saved;
 }
 
+export async function persistProgression(
+  userId: string | undefined,
+  item: Omit<SavedProgression, "id" | "createdAt">,
+): Promise<SavedProgression> {
+  if (!userId) return saveProgression(progressionOwnerId(undefined), item);
+  const encoded = encodeProgression(item.content);
+  const existing = await loadSavedProgressions(userId);
+  const duplicate = existing.find((entry) => encodeProgression(entry.content) === encoded);
+  if (duplicate) return duplicate;
+  try {
+    return await insertRemoteProgression(item);
+  } catch {
+    return saveProgression(userId, item);
+  }
+}
+
 export function findSavedProgression(
-  ownerId: string,
+  items: readonly SavedProgression[],
   encoded: string | undefined,
 ): SavedProgression | undefined {
   if (!encoded) return undefined;
-  return readSavedProgressions(ownerId).find(
-    (entry) => encodeProgression(entry.content) === encoded,
-  );
+  return items.find((entry) => encodeProgression(entry.content) === encoded);
 }
 
 export function contentWithQualities(
