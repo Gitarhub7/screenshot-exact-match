@@ -161,8 +161,8 @@ export function PracticePlayer({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+    <div className="min-w-0 space-y-3">
+      <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-3">
         <Button
           type="button"
           size="lg"
@@ -173,9 +173,9 @@ export function PracticePlayer({
         >
           {playing ? <Square /> : <Play />}
         </Button>
-        <div className="flex min-w-[16rem] flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 basis-[12rem] flex-col gap-1">
           <p className="text-[11px] text-muted-foreground">Tempo</p>
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <Button
               type="button"
               variant="secondary"
@@ -203,7 +203,7 @@ export function PracticePlayer({
               <Plus />
             </Button>
             <Slider
-              className="min-w-24 flex-1"
+              className="min-w-0 basis-full sm:basis-24 sm:flex-1"
               aria-label="Tempo"
               min={MIN_BPM}
               max={MAX_BPM}
@@ -215,7 +215,7 @@ export function PracticePlayer({
         </div>
         {!fixedForm && (
           <CompactSelect
-            className="w-[5.5rem]"
+            className="w-[5.5rem] max-w-full"
             label="Taktart"
             value={settings.meter}
             onChange={(meter) => onSettings({ meter })}
@@ -224,7 +224,7 @@ export function PracticePlayer({
         )}
         {!fixedForm && (
           <CompactSelect
-            className="w-[7.25rem]"
+            className="w-[7.25rem] max-w-full"
             label="Takte"
             value={settings.barsPerChord}
             onChange={(barsPerChord) => onSettings({ barsPerChord })}
@@ -235,7 +235,7 @@ export function PracticePlayer({
           />
         )}
         <CompactSelect
-          className="w-[6.5rem]"
+          className="w-[6.5rem] max-w-full"
           label="Einzähler"
           value={settings.countInBars}
           onChange={(countInBars) => onSettings({ countInBars })}
@@ -246,7 +246,7 @@ export function PracticePlayer({
           ]}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
         <div className="flex min-h-9 items-center gap-2">
           <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
           <Label htmlFor="layer-metronome">Metronom</Label>
@@ -259,9 +259,9 @@ export function PracticePlayer({
           <Switch id="layer-guitar" checked={guitar} onCheckedChange={setGuitar} />
           <Label htmlFor="layer-guitar">Akkorde</Label>
         </div>
-        <div className="ml-auto flex min-w-28 flex-1 items-center gap-2 sm:max-w-48">
+        <div className="flex min-w-0 flex-1 basis-28 items-center gap-2 sm:max-w-48">
           <span className="text-[11px] text-muted-foreground">Takt</span>
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
             <div
               className="h-full bg-primary transition-[width] duration-150"
               style={{ width: `${Math.min(100, Math.max(0, barProgress * 100))}%` }}

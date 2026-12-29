@@ -58,7 +58,7 @@ import {
   filterFretMarkers,
   type FretboardLayers,
 } from "@/lib/fretboard-layers";
-import { progressionChordLine, progressionOptionLabel } from "@/lib/progressions";
+import { progressionChordLine, progressionOptionLabel, relativeAxisHint } from "@/lib/progressions";
 import { phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
 import {
   compact,
@@ -165,9 +165,13 @@ export function Workspace({
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
+    if (signedIn) {
+      setHintOpen(false);
+      return;
+    }
     if (typeof localStorage === "undefined") return;
     if (!localStorage.getItem("gitarhub.firstUseHintSeen")) setHintOpen(true);
-  }, []);
+  }, [signedIn]);
 
   useEffect(() => {
     setCompleted(readCompletedExercises(user?.id ?? null));
@@ -269,7 +273,7 @@ export function Workspace({
   const focusSegment = piece.segments[focusIndex];
   const activeTarget = activeExercise?.kind === "target" ? activeExercise : undefined;
   const targetRole: ChordToneRole = activeTarget?.content.tone ?? "third";
-  const focus = chordFocus(piece, focusIndex, { labels, naming, targetRole, lookAheadFrets: 3 });
+  const focus = chordFocus(piece, focusIndex, { labels, naming, targetRole });
   const fretMarkers = filterFretMarkers(focus.markers, {
     ...layers,
     target: layers.target && Boolean(activeTarget),
@@ -319,6 +323,8 @@ export function Workspace({
   const nextChordName = nextSegment
     ? chordSymbol(nextSegment.resolved.root, nextSegment.resolved.quality, naming)
     : "";
+  const axisHint = relativeAxisHint(content);
+  const variantHint = VARIANTS.find((entry) => entry.id === variant)?.hint;
 
   const dismissHint = () => {
     setHintOpen(false);
@@ -337,9 +343,9 @@ export function Workspace({
   };
 
   return (
-    <div className="min-h-screen pb-24 md:pb-8">
+    <div className="min-h-screen overflow-x-hidden pb-24 md:pb-8">
       <AppHeader />
-      <main className="mx-auto w-full max-w-[90rem] space-y-2 px-4 py-2 sm:px-8">
+      <main className="mx-auto w-full max-w-[90rem] min-w-0 space-y-2 px-4 py-2 sm:px-8">
         {!hintOpen && <p className="sr-only">{APP_LEAD}</p>}
         {hintOpen && (
           <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card/80 px-3 py-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -371,7 +377,7 @@ export function Workspace({
               >
                 <span className="truncate">{progressionLabel}</span>
               </SelectTrigger>
-              <SelectContent className="min-w-[26rem]">
+              <SelectContent className="max-w-[calc(100vw-1.5rem)]">
                 {(["major", "minor"] as const).map((group) => (
                   <SelectGroup key={group}>
                     <SelectLabel>{group === "major" ? "Dur" : "Moll"}</SelectLabel>
@@ -379,8 +385,8 @@ export function Workspace({
                       .filter((entry) => entry.content.mode === group)
                       .map((entry) => (
                         <SelectItem key={entry.template.id} value={entry.template.id}>
-                          <span className="flex min-w-[22rem] items-baseline gap-3">
-                            <span className="w-40 shrink-0 text-muted-foreground">
+                          <span className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+                            <span className="text-muted-foreground">
                               {progressionOptionLabel(entry.content)}
                             </span>
                             <span className="font-medium">
@@ -397,52 +403,7 @@ export function Workspace({
               {chordLine}
             </p>
           </div>
-          <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card/70 px-3 py-2">
-            <CompactSelect
-              className="w-[7.25rem] shrink-0"
-              label="Tonart"
-              value={keyId(key)}
-              onChange={(next) => onSearch({ k: next })}
-              options={allKeys(mode).map((entry) => ({
-                value: keyId(entry),
-                label: formatKey(entry, naming),
-              }))}
-            />
-            <CompactSelect
-              className="w-[6.5rem]"
-              label="Lage"
-              value={position}
-              onChange={(next) => onSearch({ p: next })}
-              options={positions.map((value) => ({
-                value,
-                label: value === 0 ? "Offen" : `${value}. Bund`,
-              }))}
-            />
-            <CompactSelect
-              className="w-[7.25rem]"
-              label="Höchster Bund"
-              value={maxFret}
-              onChange={(next) => onSearch({ f: next, p: clampPosition(position, next) })}
-              options={maxFretOptions.map((value) => ({ value, label: String(value) }))}
-            />
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Variante">
-              {VARIANTS.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  aria-pressed={variant === entry.id}
-                  onClick={() => onSearch({ v: entry.id, p: undefined })}
-                  className={
-                    variant === entry.id
-                      ? "h-10 rounded-md border border-primary bg-primary px-3 text-sm font-semibold text-primary-foreground"
-                      : "h-10 rounded-md border border-border bg-secondary px-3 text-sm font-medium text-secondary-foreground"
-                  }
-                >
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          {axisHint && <p className="text-xs text-muted-foreground">{axisHint}</p>}
         </div>
 
         <section ref={boardSectionRef} className="rounded-xl border border-border bg-card/40 px-3 py-2 sm:px-4">
@@ -493,10 +454,10 @@ export function Workspace({
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {(
                   [
-                    ["root", "Grundton", "bg-primary"],
-                    ["tone", "Akkordton", "bg-tone"],
-                    ["scale", "Tonleiterton", "bg-scale-note"],
-                    ["played", "Griff", "border-2 border-played bg-tone"],
+                    ["root", "Grundton des Akkords", "bg-primary"],
+                    ["tone", "weiterer Akkordton", "bg-tone"],
+                    ["scale", "Ton der Tonleiter", "bg-scale-note"],
+                    ["played", "gespielter Griff", "border-2 border-played bg-tone"],
                     ...(activeTarget
                       ? ([["target", "Zielton", "border-2 border-target"]] as const)
                       : []),
@@ -550,77 +511,86 @@ export function Workspace({
           </div>
         </section>
 
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-          <Panel title="Griffbilder" className="p-3 sm:p-4">
-            <div className="flex gap-3 overflow-x-auto pb-2">
-              {piece.segments.map((segment) => {
-                const current = segment.index === focusIndex;
-                const next = nextSegment?.index === segment.index && !current;
-                return (
-                  <ChordDiagram
-                    key={segment.index}
-                    voicing={segment.voicing}
-                    root={segment.resolved.root}
-                    quality={segment.resolved.quality}
-                    name={chordSymbol(segment.resolved.root, segment.resolved.quality, naming)}
-                    caption={romanNumeral(segment.chord, mode)}
-                    active={current}
-                    next={next}
-                    labels={labels}
-                    naming={naming}
-                    onClick={() => setSelectedSegment(segment.index)}
-                  />
-                );
-              })}
-            </div>
-            {focusSegment && (
-              <Button
-                variant="link"
-                className="mt-1 h-auto p-0"
-                onClick={() => setEditChord(focusSegment.chordIndex)}
-              >
-                Akkordtyp von{" "}
-                {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}{" "}
-                ändern
-              </Button>
-            )}
-          </Panel>
-
-          <Panel title="Begleitloop" className="p-3 sm:p-4">
-            <PracticePlayer
-              piece={piece}
-              settings={player}
-              onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
-              onBeat={setBeat}
-              onElapsed={setElapsed}
-            />
-            {signedIn && (
-              <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center">
-                <Button
-                  variant="secondary"
-                  className="h-11"
-                  disabled={unlogged < 5 || log.isPending}
-                  onClick={() => log.mutate()}
+        <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card/70 px-3 py-2">
+          <CompactSelect
+            className="w-[7.25rem] max-w-full shrink-0"
+            label="Tonart"
+            value={keyId(key)}
+            onChange={(next) => onSearch({ k: next })}
+            options={allKeys(mode).map((entry) => ({
+              value: keyId(entry),
+              label: formatKey(entry, naming),
+            }))}
+          />
+          <CompactSelect
+            className="w-[6.5rem] max-w-full"
+            label="Lage"
+            value={position}
+            onChange={(next) => onSearch({ p: next })}
+            options={positions.map((value) => ({
+              value,
+              label: value === 0 ? "Offen" : `${value}. Bund`,
+            }))}
+          />
+          <CompactSelect
+            className="w-[7.25rem] max-w-full"
+            label="Höchster Bund"
+            value={maxFret}
+            onChange={(next) => onSearch({ f: next, p: clampPosition(position, next) })}
+            options={maxFretOptions.map((value) => ({ value, label: String(value) }))}
+          />
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Variante">
+              {VARIANTS.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  aria-pressed={variant === entry.id}
+                  title={entry.hint}
+                  onClick={() => onSearch({ v: entry.id, p: undefined })}
+                  className={
+                    variant === entry.id
+                      ? "h-10 rounded-md border border-primary bg-primary px-3 text-sm font-semibold text-primary-foreground"
+                      : "h-10 rounded-md border border-border bg-secondary px-3 text-sm font-medium text-secondary-foreground"
+                  }
                 >
-                  {log.isPending ? "Wird eingetragen …" : "Übung eintragen"}
-                </Button>
-                {unlogged >= 5 && (
-                  <p className="text-sm text-muted-foreground">
-                    {formatDuration(unlogged)} bei {player.bpm} BPM
-                  </p>
-                )}
-              </div>
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+            {variantHint && (
+              <p className="text-xs text-muted-foreground">
+                Gleiche Folge, {variant === "basis" ? "ohne Zusatznoten" : "mehr Zusatznoten"}: {variantHint}
+              </p>
             )}
-          </Panel>
+          </div>
         </div>
 
-        <Panel title="Tabulatur">
-          <div className="overflow-x-auto pb-1">
-            <TabView piece={piece} naming={naming} beat={beat} />
-          </div>
-          <div className="mt-3">
-            <TabLegend />
-          </div>
+        <Panel title="Begleitloop" className="min-w-0 p-3 sm:p-4">
+          <PracticePlayer
+            piece={piece}
+            settings={player}
+            onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
+            onBeat={setBeat}
+            onElapsed={setElapsed}
+          />
+          {signedIn && (
+            <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center">
+              <Button
+                variant="secondary"
+                className="h-11"
+                disabled={unlogged < 5 || log.isPending}
+                onClick={() => log.mutate()}
+              >
+                {log.isPending ? "Wird eingetragen …" : "Übung eintragen"}
+              </Button>
+              <p className="text-sm text-muted-foreground">
+                {unlogged >= 5
+                  ? `${formatDuration(unlogged)} bei ${player.bpm} BPM`
+                  : "Nach 5 Sekunden Üben kannst du die Einheit eintragen."}
+              </p>
+            </div>
+          )}
         </Panel>
 
         <Panel title="Nächste Übung">
@@ -639,6 +609,50 @@ export function Workspace({
           </ol>
         </Panel>
 
+        <Panel title="Griffbilder" className="min-w-0 p-3 sm:p-4">
+          <div className="flex max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-2">
+            {piece.segments.map((segment) => {
+              const current = segment.index === focusIndex;
+              const next = nextSegment?.index === segment.index && !current;
+              return (
+                <ChordDiagram
+                  key={segment.index}
+                  voicing={segment.voicing}
+                  root={segment.resolved.root}
+                  quality={segment.resolved.quality}
+                  name={chordSymbol(segment.resolved.root, segment.resolved.quality, naming)}
+                  caption={romanNumeral(segment.chord, mode)}
+                  active={current}
+                  next={next}
+                  labels={labels}
+                  naming={naming}
+                  onClick={() => setSelectedSegment(segment.index)}
+                />
+              );
+            })}
+          </div>
+          {focusSegment && (
+            <Button
+              variant="link"
+              className="mt-1 h-auto p-0"
+              onClick={() => setEditChord(focusSegment.chordIndex)}
+            >
+              Akkordtyp von{" "}
+              {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}{" "}
+              ändern
+            </Button>
+          )}
+        </Panel>
+
+        <Panel title="Tabulatur" className="min-w-0">
+          <div className="max-w-full overflow-x-auto overscroll-x-contain pb-1">
+            <TabView piece={piece} naming={naming} beat={beat} />
+          </div>
+          <div className="mt-3">
+            <TabLegend />
+          </div>
+        </Panel>
+
         <div className="flex flex-wrap justify-center gap-2 pb-6">
           <Button
             variant="secondary"
@@ -647,11 +661,9 @@ export function Workspace({
           >
             Alle Akkordfolgen
           </Button>
-          {signedIn && (
-            <Button variant="secondary" className="h-11" onClick={() => setAllExercisesOpen(true)}>
-              Alle Übungen
-            </Button>
-          )}
+          <Button variant="secondary" className="h-11" onClick={() => setAllExercisesOpen(true)}>
+            Alle Übungen
+          </Button>
         </div>
       </main>
 
@@ -660,20 +672,35 @@ export function Workspace({
           <DialogHeader>
             <DialogTitle>Alle Übungen</DialogTitle>
             <DialogDescription>
-              Alle vorhandenen Übungen nach Level. Abgeschlossene Übungen bleiben wiederholbar.
+              Übersicht nach Level. Starte eine Übung, danach hakst du die Schritte ab.
             </DialogDescription>
           </DialogHeader>
-          <ol className="space-y-3">
-            {ranked.map((exercise) => (
-              <ExerciseCard
+          <ol className="space-y-2">
+            {exercisePool.map((exercise) => (
+              <li
                 key={exercise.template.id}
-                exercise={exercise}
-                done={completedSet.has(exercise.template.id)}
-                highlighted={nextExercise?.template.id === exercise.template.id}
-                active={activeExercise?.template.id === exercise.template.id}
-                onStart={() => startExercise(exercise)}
-                onDone={() => markDone(exercise)}
-              />
+                className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {exercise.level} · {exercise.template.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {completedSet.has(exercise.template.id)
+                      ? "Geschafft"
+                      : nextExercise?.template.id === exercise.template.id
+                        ? "Als Nächstes"
+                        : "Offen"}
+                  </p>
+                </div>
+                <Button
+                  className="h-10 shrink-0"
+                  variant={activeExercise?.template.id === exercise.template.id ? "secondary" : "default"}
+                  onClick={() => startExercise(exercise)}
+                >
+                  {activeExercise?.template.id === exercise.template.id ? "Läuft" : "Starten"}
+                </Button>
+              </li>
             ))}
           </ol>
         </DialogContent>
@@ -765,12 +792,20 @@ function ExerciseCard({
             )}
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{exercise.instruction}</p>
-          <ExerciseSteps exercise={exercise} disabled={false} done={done} onDone={onDone} />
           <div className="mt-3">
             <Button className="h-11" variant={active ? "secondary" : "default"} onClick={onStart}>
               {active ? "Übung läuft" : "Übung starten"}
             </Button>
           </div>
+          {active ? (
+            <ExerciseSteps exercise={exercise} done={done} onDone={onDone} />
+          ) : (
+            <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+              {exercise.content.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          )}
         </div>
       </div>
     </li>
@@ -779,12 +814,10 @@ function ExerciseCard({
 
 function ExerciseSteps({
   exercise,
-  disabled,
   done,
   onDone,
 }: {
   exercise: RankedExercise;
-  disabled: boolean;
   done: boolean;
   onDone: () => Promise<void>;
 }) {
@@ -794,6 +827,7 @@ function ExerciseSteps({
   const allChecked = remaining === 0;
   return (
     <div className="mt-3 space-y-2">
+      <p className="text-xs text-muted-foreground">Hake die Schritte ab, wenn du sie gespielt hast.</p>
       <ol className="space-y-2">
         {steps.map((step, index) => {
           const id = `${exercise.template.id}:${index}`;
@@ -803,7 +837,6 @@ function ExerciseSteps({
                 id={id}
                 className="mt-0.5 size-5"
                 checked={checked[id] === true}
-                disabled={disabled}
                 onCheckedChange={(value) =>
                   setChecked((state) => ({ ...state, [id]: value === true }))
                 }
@@ -819,18 +852,14 @@ function ExerciseSteps({
         <Button
           variant="secondary"
           className="h-11"
-          disabled={disabled || !allChecked}
+          disabled={!allChecked}
           onClick={() => {
             void onDone().catch((error) => {
               toast.error(`Konnte nicht gespeichert werden: ${errorMessage(error)}`);
             });
           }}
         >
-          {allChecked
-            ? "Übung abhaken"
-            : remaining === 1
-              ? "Noch 1 Schritt"
-              : `Noch ${remaining} Schritte`}
+          {allChecked ? "Übung abhaken" : "Erst alle Schritte abhaken"}
         </Button>
       )}
     </div>

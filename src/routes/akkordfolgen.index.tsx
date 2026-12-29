@@ -9,7 +9,7 @@ import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { templatesQuery } from "@/lib/data";
-import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
+import { progressionChordLine, progressionRomanLabel, relativeAxisHint } from "@/lib/progressions";
 import { progressionTemplates } from "@/lib/templates";
 import { encodeProgression } from "@/lib/workspace-params";
 import { progressionFromSymbols } from "@/music/core/progression";
@@ -53,59 +53,15 @@ function Progressions() {
   }
 
   return (
-    <div className="min-h-screen pb-24 md:pb-8">
+    <div className="min-h-screen overflow-x-hidden pb-24 md:pb-8">
       <AppHeader />
-      <main className="mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-8 sm:py-8">
+      <main className="mx-auto w-full max-w-[90rem] min-w-0 px-4 py-4 sm:px-8 sm:py-8">
         <PageHeader
           title="Alle Akkordfolgen"
           lead="Wähle eine Folge – du bekommst sie in jeder Tonart als Basis, Aufgepeppt und Profi."
         />
-        {templates.length === 0 ? (
-          <StateMessage
-            title="Noch keine Vorlagen"
-            text="Es sind keine Akkordfolgen hinterlegt. Gib unten deine eigene Folge ein."
-          />
-        ) : (
-          <div className="space-y-8">
-            {(["major", "minor"] as const).map((mode) => {
-              const group = templates.filter((entry) => entry.content.mode === mode);
-              if (group.length === 0) return null;
-              const previewKey = keyFromPc(mode === "major" ? 0 : 9, mode);
-              return (
-                <section key={mode}>
-                  <h2 className="mb-3 font-display text-2xl font-semibold">
-                    {mode === "major" ? "Dur" : "Moll"}
-                  </h2>
-                  <ul className="divide-y divide-border rounded-xl border border-border bg-card/70">
-                    {group.map(({ template, content }) => (
-                      <li key={template.id}>
-                        <Link
-                          to="/"
-                          search={{ t: template.id }}
-                          className="flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-accent/50 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-display text-xl font-semibold">
-                              {progressionRomanLabel(content)}
-                            </p>
-                            <p className="mt-1 font-medium">
-                              {progressionChordLine(content, previewKey, naming)}
-                            </p>
-                            <p className="mt-1 text-sm text-muted-foreground">{template.description}</p>
-                          </div>
-                          <span className="shrink-0 text-sm font-semibold text-primary">Öffnen</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
-        )}
-
         <Panel
-          className="mt-8"
+          className="mb-5"
           title="Eigene Akkordfolge"
           hint="Tippe zwei bis acht Akkordsymbole. Der erste Akkord bestimmt die Tonart – transponieren kannst du danach."
         >
@@ -137,6 +93,54 @@ function Progressions() {
             </p>
           )}
         </Panel>
+        {templates.length === 0 ? (
+          <StateMessage
+            title="Noch keine Vorlagen"
+            text="Es sind keine Akkordfolgen hinterlegt. Gib oben deine eigene Folge ein."
+          />
+        ) : (
+          <div className="space-y-5">
+            {(["major", "minor"] as const).map((mode) => {
+              const group = templates.filter((entry) => entry.content.mode === mode);
+              if (group.length === 0) return null;
+              const previewKey = keyFromPc(mode === "major" ? 0 : 9, mode);
+              return (
+                <section key={mode}>
+                  <h2 className="mb-2 font-display text-xl font-semibold">
+                    {mode === "major" ? "Dur" : "Moll"}
+                  </h2>
+                  <ul className="divide-y divide-border rounded-xl border border-border bg-card/70">
+                    {group.map(({ template, content }) => {
+                      const chords = progressionChordLine(content, previewKey, naming);
+                      const axisHint = relativeAxisHint(content);
+                      return (
+                        <li key={template.id}>
+                          <Link
+                            to="/"
+                            search={{ t: template.id }}
+                            className="flex flex-col gap-1 px-3 py-3 transition-colors hover:bg-accent/50 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-4"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-display text-lg font-semibold">
+                                {progressionRomanLabel(content)} · {mode === "major" ? "Dur" : "Moll"}
+                              </p>
+                              <p className="mt-0.5 font-medium">{chords}</p>
+                              <p className="mt-0.5 text-sm text-muted-foreground">{template.description}</p>
+                              {axisHint && (
+                                <p className="mt-1 text-xs text-muted-foreground">{axisHint}</p>
+                              )}
+                            </div>
+                            <span className="shrink-0 text-sm font-semibold text-primary">Öffnen</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        )}
       </main>
     </div>
   );

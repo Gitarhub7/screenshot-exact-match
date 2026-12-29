@@ -54,6 +54,14 @@ function ProfilePage() {
   const [keys, setKeys] = useState<string[]>(profile.favorite_keys);
   const toggle = (list: string[], value: string) =>
     list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
+  const dirty =
+    displayName !== (profile.display_name ?? "") ||
+    guitar !== (isGuitarType(profile.guitar_type) ? profile.guitar_type : "western") ||
+    maxFret !== clampMaxFret(profile.max_fret) ||
+    naming !== resolveNaming(profile.note_naming) ||
+    skill !== (profile.skill_level ?? "") ||
+    goals.join("|") !== profile.learning_goals.join("|") ||
+    keys.join("|") !== profile.favorite_keys.join("|");
 
   const save = useMutation({
     mutationFn: () =>
@@ -148,7 +156,7 @@ function ProfilePage() {
           />
         </Panel>
 
-        <Panel title="Ziele">
+        <Panel title="Ziele" hint="Mehrfachauswahl: du kannst mehrere Ziele gleichzeitig wählen.">
           <div className="flex flex-wrap gap-1.5">
             {LEARNING_GOALS.map((goal) => (
               <Chip
@@ -166,9 +174,14 @@ function ProfilePage() {
           <FavoriteKeyPicker value={keys} onChange={setKeys} naming={naming} />
         </Panel>
 
-        <Button className="h-12 px-8" disabled={save.isPending} onClick={() => save.mutate()}>
-          {save.isPending ? "Wird gespeichert …" : "Profil speichern"}
-        </Button>
+        <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-border bg-background/95 px-4 py-3 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
+          {dirty && (
+            <p className="mb-2 text-sm text-warning">Ungespeicherte Änderungen. Speichere, bevor du die Seite verlässt.</p>
+          )}
+          <Button className="h-12 w-full px-8 sm:w-auto" disabled={save.isPending} onClick={() => save.mutate()}>
+            {save.isPending ? "Wird gespeichert …" : "Profil speichern"}
+          </Button>
+        </div>
       </div>
     </>
   );

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Chip, FavoriteKeyPicker, GuitarTypeSwitch, Segmented } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { errorMessage, profileQuery, updateProfile } from "@/lib/data";
+import { takeReturnTo } from "@/lib/session";
 import { LEARNING_GOALS, SKILL_LEVELS } from "@/lib/templates";
 import { resolveNaming } from "@/music/core/theory";
 import { GUITAR_TYPES, type GuitarType, isGuitarType } from "@/music/guitar/fretboard";
@@ -42,6 +43,11 @@ function Onboarding() {
       }),
     onSuccess: async (updated) => {
       queryClient.setQueryData(profileQuery.queryKey, updated);
+      const back = takeReturnTo();
+      if (back) {
+        window.location.assign(back);
+        return;
+      }
       await navigate({ to: "/", replace: true });
     },
     onError: (error) => toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`),

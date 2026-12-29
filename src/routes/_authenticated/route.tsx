@@ -2,14 +2,24 @@ import { createFileRoute, Outlet, redirect, useMatchRoute } from "@tanstack/reac
 import { AppHeader } from "@/components/AppHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQuery } from "@/lib/data";
+import { rememberReturnTo } from "@/lib/session";
+
+function destinationOf(location: { pathname: string; searchStr?: string }): string {
+  return `${location.pathname}${location.searchStr ?? ""}`;
+}
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ context, location }) => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
+    if (!data.user) {
+      const next = destinationOf(location);
+      rememberReturnTo(next);
+      throw redirect({ to: "/auth", search: { next } });
+    }
     const profile = await context.queryClient.ensureQueryData(profileQuery);
     if (!profile.onboarded_at && location.pathname !== "/onboarding") {
+      rememberReturnTo(destinationOf(location));
       throw redirect({ to: "/onboarding" });
     }
   },
@@ -23,9 +33,9 @@ function AppLayout() {
   if (onboarding) return <Outlet />;
 
   return (
-    <div className="min-h-screen pb-24 md:pb-0">
+    <div className="min-h-screen overflow-x-hidden pb-24 md:pb-0">
       <AppHeader />
-      <main className="mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-8 sm:py-8">
+      <main className="mx-auto w-full max-w-[90rem] min-w-0 px-4 py-4 sm:px-8 sm:py-8">
         <Outlet />
       </main>
     </div>

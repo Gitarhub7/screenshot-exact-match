@@ -6,14 +6,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { APP_NAME } from "@/config/app";
 import { supabase } from "@/integrations/supabase/client";
-import { takeReturnTo } from "@/lib/session";
+import {
+  loginLeadForPath,
+  peekReturnTo,
+  sanitizeNextPath,
+  signupLeadForPath,
+  takeReturnTo,
+} from "@/lib/session";
 
 type AuthMode = "login" | "signup" | "forgot";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>): { mode?: AuthMode } => {
+  validateSearch: (search: Record<string, unknown>): { mode?: AuthMode; next?: string } => {
     const mode = search["mode"];
-    return mode === "signup" || mode === "forgot" ? { mode } : {};
+    const next = sanitizeNextPath(search["next"]);
+    return {
+      ...(mode === "signup" || mode === "forgot" ? { mode } : {}),
+      ...(next ? { next } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -77,9 +87,10 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const destination = search.next ?? peekReturnTo();
 
   const goAfterAuth = () => {
-    const back = takeReturnTo();
+    const back = takeReturnTo() ?? sanitizeNextPath(search.next) ?? null;
     if (back) {
       window.location.assign(back);
       return;
@@ -135,8 +146,23 @@ function AuthPage() {
   }
 
   const copy = COPY[mode];
+  const lead =
+    mode === "login"
+      ? destination
+        ? loginLeadForPath(destination)
+        : copy.lead
+      : mode === "signup"
+        ? destination
+          ? signupLeadForPath(destination)
+          : copy.lead
+        : copy.lead;
+  const modeSearch = (nextMode?: AuthMode) => ({
+    ...(nextMode ? { mode: nextMode } : {}),
+    ...(search.next ? { next: search.next } : {}),
+  });
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-5 py-10">
+    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden px-5 py-10">
       <Link to="/" aria-label="Zur Startseite">
         <Logo className="text-2xl" />
       </Link>
@@ -147,7 +173,7 @@ function AuthPage() {
       </p>
       <main className="mt-8 w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-soft">
         <h1 className="text-2xl font-semibold">{copy.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{copy.lead}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{lead}</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           {mode === "signup" && (
             <div className="space-y-1.5">
@@ -211,14 +237,14 @@ function AuthPage() {
             <>
               <p>
                 Neu hier?{" "}
-                <Link to="/auth" search={{ mode: "signup" }} className="font-semibold text-primary">
+                <Link to="/auth" search={modeSearch("signup")} className="font-semibold text-primary">
                   Konto erstellen
                 </Link>
               </p>
               <p>
                 <Link
                   to="/auth"
-                  search={{ mode: "forgot" }}
+                  search={modeSearch("forgot")}
                   className="underline underline-offset-4"
                 >
                   Passwort vergessen?
@@ -229,7 +255,7 @@ function AuthPage() {
           {mode !== "login" && (
             <p>
               Schon ein Konto?{" "}
-              <Link to="/auth" className="font-semibold text-primary">
+              <Link to="/auth" search={modeSearch()} className="font-semibold text-primary">
                 Anmelden
               </Link>
             </p>

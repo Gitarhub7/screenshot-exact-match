@@ -1,20 +1,51 @@
 const RETURN_KEY = "gitarhub.returnTo";
 
+export function isSafeInternalPath(path: string): boolean {
+  return path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/auth");
+}
+
+export function sanitizeNextPath(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  return isSafeInternalPath(value) ? value : undefined;
+}
+
 export function rememberReturnTo(path: string): void {
   if (typeof sessionStorage === "undefined") return;
-  if (!path.startsWith("/") || path.startsWith("//")) return;
+  if (!isSafeInternalPath(path)) return;
   sessionStorage.setItem(RETURN_KEY, path);
 }
 
-export function takeReturnTo(): string | null {
+export function peekReturnTo(): string | null {
   if (typeof sessionStorage === "undefined") return null;
   const value = sessionStorage.getItem(RETURN_KEY);
-  sessionStorage.removeItem(RETURN_KEY);
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
+  if (!value || !isSafeInternalPath(value)) return null;
+  return value;
+}
+
+export function takeReturnTo(): string | null {
+  const value = peekReturnTo();
+  if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(RETURN_KEY);
   return value;
 }
 
 export function currentPathWithSearch(): string {
   if (typeof window === "undefined") return "/";
   return `${window.location.pathname}${window.location.search}`;
+}
+
+export function loginLeadForPath(path: string | null | undefined): string {
+  const pathname = (path ?? "").split("?")[0] ?? "";
+  if (pathname.startsWith("/griffbrett")) return "Melde dich an, um das Griffbrett zu öffnen.";
+  if (pathname.startsWith("/profil")) return "Melde dich an, um dein Profil zu öffnen.";
+  if (pathname.startsWith("/dashboard")) return "Melde dich an, um Heute zu öffnen.";
+  if (pathname.startsWith("/onboarding")) return "Melde dich an, um die Einrichtung fortzusetzen.";
+  return "Melde dich an, um weiter zu üben.";
+}
+
+export function signupLeadForPath(path: string | null | undefined): string {
+  const pathname = (path ?? "").split("?")[0] ?? "";
+  if (pathname.startsWith("/griffbrett")) return "Erstelle ein Konto, um das Griffbrett zu öffnen.";
+  if (pathname.startsWith("/profil")) return "Erstelle ein Konto, um dein Profil zu öffnen.";
+  if (pathname.startsWith("/dashboard")) return "Erstelle ein Konto, um Heute zu öffnen.";
+  return "In einer Minute bei deiner ersten Akkordfolge.";
 }

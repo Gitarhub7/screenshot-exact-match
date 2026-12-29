@@ -143,6 +143,7 @@
 .fretboard-stage {
   perspective: 1600px;
   padding: 0.35rem 0 0.85rem;
+  -webkit-overflow-scrolling: touch;
 }
 
 .fretboard-neck {
@@ -153,6 +154,7 @@
   box-shadow:
     var(--shadow-raised),
     inset 0 1px 0 oklch(0.7 0.04 70 / 18%);
+  width: 100%;
 }
 
 @media (max-width: 768px) {

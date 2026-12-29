@@ -5,16 +5,17 @@ import { Button } from "@/components/ui/button";
 import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
+import { resolveDashboardPractice } from "@/lib/dashboard";
 import { authUserQuery, profileQuery, sessionsQuery, skillStatsQuery, templatesQuery } from "@/lib/data";
 import {
   nextOpenExercise,
   rankExercises,
   readCompletedExercises,
 } from "@/lib/exercises";
-import { LEARNING_GOALS, phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
-import { formatKey, parseKeyId } from "@/music/core/theory";
+import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
+import { LEARNING_GOALS, phrasingExercises, targetExercises } from "@/lib/templates";
+import { formatKey, keyId, parseKeyId } from "@/music/core/theory";
 import { GUITAR_TYPES } from "@/music/guitar/fretboard";
-import { levelRingColor } from "@/lib/exercises";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: `Heute – ${APP_NAME}` }] }),
@@ -47,10 +48,7 @@ function Dashboard() {
     setCompleted(readCompletedExercises(user?.id ?? null));
   }, [user?.id]);
 
-  const progressions = progressionTemplates(templates);
   const favorite = profile.favorite_keys[0];
-  const favoriteKey = favorite ? parseKeyId(favorite) : null;
-  const suggestion = progressions[0];
   const lastSession = sessions[0];
   const goals = LEARNING_GOALS.filter((goal) => profile.learning_goals.includes(goal.value));
   const practicedKeys = stats.filter((stat) => stat.dimension === "key").slice(0, 6);
@@ -60,33 +58,30 @@ function Dashboard() {
     [templates],
   );
   const nextExercise = nextOpenExercise(ranked, new Set(completed), true);
+  const practice = resolveDashboardPractice({
+    templates,
+    sessions,
+    favoriteKeyId: favorite,
+  });
+  const practiceKeyLabel = formatKey(practice.key, naming);
+  const practiceChords = practice.progression
+    ? progressionChordLine(practice.progression.content, practice.key, naming)
+    : null;
 
   return (
     <>
-      <PageHeader
-        title={greeting}
-        lead="Eine kurze Einheit reicht: Akkordfolge wählen, Variante vergleichen, mit dem Loop spielen."
-      />
+      <PageHeader title={greeting} lead="Übersicht für heute: weitermachen, Setup prüfen, Fortschritt sehen." />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Nächste Übung">
+        <Panel title="Weiter üben">
           {nextExercise ? (
             <>
-              <div className="flex items-start gap-3">
-                <span
-                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border-[3px] text-sm font-bold"
-                  style={{ borderColor: levelRingColor(nextExercise.level) }}
-                  aria-label={`Level ${nextExercise.level}`}
-                >
-                  {nextExercise.level}
-                </span>
-                <div>
-                  <p className="font-display text-2xl font-semibold">{nextExercise.template.title}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">{nextExercise.instruction}</p>
-                </div>
-              </div>
+              <p className="font-display text-2xl font-semibold">{nextExercise.template.title}</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Level {nextExercise.level}. Die Schritte startest du auf der Übungsseite.
+              </p>
               <Button asChild className="mt-4 h-11">
-                <Link to="/">Übung öffnen</Link>
+                <Link to="/">Zur Übung</Link>
               </Button>
             </>
           ) : (
@@ -94,25 +89,23 @@ function Dashboard() {
           )}
         </Panel>
 
-        <Panel
-          title="Letzte Akkordfolge"
-          hint="Eine vorhandene Folge, in einer Tonart die zu dir passt."
-        >
-          {suggestion ? (
+        <Panel title="Letzte Akkordfolge" hint="Tonart, Modus und Akkorde gehören zusammen.">
+          {practice.progression ? (
             <>
-              <p className="font-display text-2xl font-semibold">{suggestion.template.title}</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {suggestion.template.description}
+              <p className="font-display text-2xl font-semibold">
+                {progressionRomanLabel(practice.progression.content)} ·{" "}
+                {practice.progression.content.mode === "major" ? "Dur" : "Moll"}
               </p>
-              {favoriteKey && (
-                <p className="mt-2 text-sm">Start in {formatKey(favoriteKey, naming)}</p>
-              )}
+              <p className="mt-2 text-sm">
+                {practiceKeyLabel}
+                {practiceChords ? ` · ${practiceChords}` : ""}
+              </p>
               <Button asChild className="mt-4 h-11">
                 <Link
                   to="/"
                   search={{
-                    t: suggestion.template.id,
-                    ...(favorite ? { k: favorite } : {}),
+                    t: practice.progression.template.id,
+                    k: keyId(practice.key),
                   }}
                 >
                   Folge öffnen
@@ -160,20 +153,26 @@ function Dashboard() {
             <p className="text-sm text-muted-foreground">Noch keine Übung eingetragen.</p>
           ) : (
             <ul className="space-y-2 text-sm">
-              {sessions.slice(0, 5).map((session) => (
-                <li
-                  key={session.id}
-                  className="flex justify-between gap-3 border-b border-border py-2 last:border-0"
-                >
-                  <span>{session.title ?? "Übung"}</span>
-                  <span className="font-mono text-muted-foreground">
-                    {session.tempo_bpm} BPM ·{" "}
-                    {session.duration_seconds < 60
-                      ? `${session.duration_seconds} s`
-                      : `${Math.round(session.duration_seconds / 60)} min`}
-                  </span>
-                </li>
-              ))}
+              {sessions.slice(0, 5).map((session) => {
+                const sessionKey = parseKeyId(session.key);
+                return (
+                  <li
+                    key={session.id}
+                    className="flex justify-between gap-3 border-b border-border py-2 last:border-0"
+                  >
+                    <span>
+                      {session.title ?? "Übung"}
+                      {sessionKey ? ` · ${formatKey(sessionKey, naming)}` : ""}
+                    </span>
+                    <span className="shrink-0 font-mono text-muted-foreground">
+                      {session.tempo_bpm} BPM ·{" "}
+                      {session.duration_seconds < 60
+                        ? `${session.duration_seconds} s`
+                        : `${Math.round(session.duration_seconds / 60)} min`}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
           {lastSession && (
@@ -182,7 +181,7 @@ function Dashboard() {
             </p>
           )}
           <div className="mt-4">
-            <p className="text-sm font-semibold">Ziele und Tonarten</p>
+            <p className="text-sm font-semibold">Ziele</p>
             {goals.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">
                 Noch keine Ziele gewählt. Du kannst sie im Profil setzen.
@@ -196,7 +195,13 @@ function Dashboard() {
             )}
             {practicedKeys.length > 0 && (
               <p className="mt-4 text-sm text-muted-foreground">
-                Geübte Tonarten: {practicedKeys.map((stat) => stat.dimension_value).join(", ")}
+                Geübte Tonarten:{" "}
+                {practicedKeys
+                  .map((stat) => {
+                    const parsed = parseKeyId(stat.dimension_value);
+                    return parsed ? formatKey(parsed, naming) : stat.dimension_value;
+                  })
+                  .join(", ")}
               </p>
             )}
           </div>

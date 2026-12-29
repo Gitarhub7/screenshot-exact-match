@@ -163,7 +163,7 @@ export const FRETBOARD_EXERCISES: FretboardExercise[] = [
     level: 9,
     title: "Dur-Tonleiter in einer Lage",
     instruction:
-      "Spiele die Dur-Tonleiter in der offenen Lage vom gewählten Ausgangston. Hinauf und hinunter.",
+      "Spiele die Dur-Tonleiter in der offenen Lage vom gewählten Grundton. Hinauf und hinunter.",
     steps: [
       "Grundton finden",
       "Tonleiter in der Lage hinauf spielen",

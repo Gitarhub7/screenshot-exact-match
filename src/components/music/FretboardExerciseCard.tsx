@@ -54,42 +54,55 @@ export function FretboardExerciseCard({
             )}
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{exercise.instruction}</p>
-          <ol className="mt-3 space-y-2">
-            {exercise.steps.map((step, index) => {
-              const id = `${exercise.id}:${index}`;
-              return (
-                <li key={id} className="flex min-h-9 items-start gap-3">
-                  <Checkbox
-                    id={id}
-                    className="mt-0.5 size-5"
-                    checked={done || checked[id] === true}
-                    disabled={done}
-                    onCheckedChange={(value) =>
-                      setChecked((state) => ({ ...state, [id]: value === true }))
-                    }
-                  />
-                  <Label htmlFor={id} className="text-sm font-normal leading-snug">
-                    {step}
-                  </Label>
-                </li>
-              );
-            })}
-          </ol>
-          {!done && (
-            <Button
-              variant="secondary"
-              className="mt-3 h-11"
-              disabled={!allChecked}
-              onClick={onDone}
-            >
-              {allChecked ? "Übung abschließen" : `Noch ${remaining} Schritte`}
-            </Button>
-          )}
           <div className="mt-3">
             <Button className="h-11" variant={active ? "secondary" : "default"} onClick={onStart}>
               {active ? "Übung läuft" : "Übung starten"}
             </Button>
           </div>
+          {active ? (
+            <>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Hake die Schritte ab, wenn du sie gespielt hast.
+              </p>
+              <ol className="mt-2 space-y-2">
+                {exercise.steps.map((step, index) => {
+                  const id = `${exercise.id}:${index}`;
+                  return (
+                    <li key={id} className="flex min-h-9 items-start gap-3">
+                      <Checkbox
+                        id={id}
+                        className="mt-0.5 size-5"
+                        checked={done || checked[id] === true}
+                        disabled={done}
+                        onCheckedChange={(value) =>
+                          setChecked((state) => ({ ...state, [id]: value === true }))
+                        }
+                      />
+                      <Label htmlFor={id} className="text-sm font-normal leading-snug">
+                        {step}
+                      </Label>
+                    </li>
+                  );
+                })}
+              </ol>
+              {!done && (
+                <Button
+                  variant="secondary"
+                  className="mt-3 h-11"
+                  disabled={!allChecked}
+                  onClick={onDone}
+                >
+                  {allChecked ? "Übung abschließen" : "Erst alle Schritte abhaken"}
+                </Button>
+              )}
+            </>
+          ) : (
+            <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+              {exercise.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          )}
         </div>
       </div>
     </li>

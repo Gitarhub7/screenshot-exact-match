@@ -265,10 +265,10 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <header className="mb-4 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="font-display text-3xl font-semibold sm:text-4xl">{title}</h1>
-        {lead && <p className="mt-2 max-w-2xl text-muted-foreground">{lead}</p>}
+        <h1 className="font-display text-2xl font-semibold sm:text-4xl">{title}</h1>
+        {lead && <p className="mt-1 max-w-2xl text-sm text-muted-foreground sm:mt-2 sm:text-base">{lead}</p>}
       </div>
       {children && <div className="shrink-0">{children}</div>}
     </header>

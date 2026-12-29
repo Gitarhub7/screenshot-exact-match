@@ -25,3 +25,15 @@ export function progressionChordLine(
   const keyed = key.mode === content.mode ? key : keyFromPc(notePc(key.tonic), content.mode);
   return content.chords.map((chord) => chordSpecSymbol(keyed, chord, naming)).join(" – ");
 }
+
+/** Same four chords can sit in relative major or minor; start and harmonic center differ. */
+export function relativeAxisHint(content: ProgressionContent): string | null {
+  const roman = progressionRomanLabel(content);
+  if (content.mode === "major" && roman === "vi – IV – I – V") {
+    return "Gleiche Akkorde wie i – VI – III – VII in Moll. Start und Schwerpunkt bleiben Dur.";
+  }
+  if (content.mode === "minor" && roman === "i – VI – III – VII") {
+    return "Gleiche Akkorde wie vi – IV – I – V in Dur. Start und Schwerpunkt bleiben Moll.";
+  }
+  return null;
+}

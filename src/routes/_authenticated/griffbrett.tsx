@@ -71,7 +71,7 @@ export const Route = createFileRoute("/_authenticated/griffbrett")({
   component: FretboardPage,
 });
 
-type LabelChoice = "off" | "notes" | "intervals";
+type LabelChoice = "off" | "notes" | "degrees";
 type BoardView = "scales" | "chords";
 type IntervalChoice = "off" | IntervalName;
 
@@ -117,7 +117,7 @@ function FretboardPage() {
   const [quality, setQuality] = useState<ChordQuality>("maj");
   const [labels, setLabels] = useState<LabelChoice>("notes");
   const [revealed, setRevealed] = useState<{ string: number; fret: number }[]>([]);
-  const [position, setPosition] = useState<number | null>(null);
+  const [position, setPosition] = useState<number | null>(0);
   const [selected, setSelected] = useState<{ string: number; fret: number } | null>(null);
   const [intervalName, setIntervalName] = useState<IntervalChoice>("off");
   const [active, setActive] = useState<FretboardExercise | null>(null);
@@ -136,7 +136,7 @@ function FretboardPage() {
   const completedSet = useMemo(() => new Set(completed), [completed]);
   const visible = fretboardExercisePair(catalog, completedSet);
   const nextExercise = nextFretboardExercise(catalog, completedSet);
-  const labelMode = labels === "intervals" ? "intervals" : "notes";
+  const labelMode = labels === "degrees" ? "intervals" : "notes";
   const baseMarkers = useMemo(
     () => scaleMarkers(scaleKey, scale, { labels: labelMode, naming, maxFret, position }),
     [scaleKey, scale, labelMode, naming, maxFret, position],
@@ -346,7 +346,7 @@ function FretboardPage() {
         data-testid="constraints"
         className="rounded-lg border border-border bg-card/80 px-3 py-2.5"
       >
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
           <Segmented
             label="Ansicht"
             value={view}
@@ -363,7 +363,7 @@ function FretboardPage() {
           />
           <CompactSelect
             className="w-[7.25rem]"
-            label={view === "chords" ? "Grundton" : "Ausgangston"}
+            label="Grundton"
             value={keyPc}
             onChange={changeRoot}
             options={Array.from({ length: 12 }, (_, pc) => ({
@@ -414,11 +414,11 @@ function FretboardPage() {
                   }
                 }}
                 options={[
-                  { value: -1, label: "Ganzes Brett" },
                   ...positions.map((value) => ({
                     value,
                     label: value === 0 ? "Offen" : `${value}. Bund`,
                   })),
+                  { value: -1, label: "Ganzes Brett" },
                 ]}
               />
               <CompactSelect
@@ -452,7 +452,7 @@ function FretboardPage() {
             .join(" · ")}`}
         >
           {voicings.length > 0 ? (
-            <div className="flex gap-3 overflow-x-auto pb-2">
+            <div className="flex max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-2">
               {voicings.map((voicing) => (
                 <ChordDiagram
                   key={voicing.frets.join("-")}
@@ -526,7 +526,7 @@ function FretboardPage() {
               options={[
                 { value: "off", label: "Aus" },
                 { value: "notes", label: "Notenname" },
-                { value: "intervals", label: "Intervall" },
+                { value: "degrees", label: "Stufe zum Grundton" },
               ]}
             />
           </div>
@@ -538,48 +538,66 @@ function FretboardPage() {
         </Panel>
       )}
 
-      <Panel className="mt-4" title="Übungen">
-        <ol className="grid gap-3 lg:grid-cols-2">
-          {visible.map((exercise) => (
-            <FretboardExerciseCard
-              key={exercise.id}
-              exercise={exercise}
-              done={completedSet.has(exercise.id)}
-              highlighted={nextExercise?.id === exercise.id}
-              active={active?.id === exercise.id}
-              onStart={() => startExercise(exercise)}
-              onDone={() => markDone(exercise)}
-            />
-          ))}
-        </ol>
-      </Panel>
+      {view === "scales" && (
+        <>
+          <Panel className="mt-4" title="Übungen">
+            <ol className="grid gap-3 lg:grid-cols-2">
+              {visible.map((exercise) => (
+                <FretboardExerciseCard
+                  key={exercise.id}
+                  exercise={exercise}
+                  done={completedSet.has(exercise.id)}
+                  highlighted={nextExercise?.id === exercise.id}
+                  active={active?.id === exercise.id}
+                  onStart={() => startExercise(exercise)}
+                  onDone={() => markDone(exercise)}
+                />
+              ))}
+            </ol>
+          </Panel>
 
-      <div className="mt-4 flex flex-wrap justify-center gap-2 pb-6">
-        <Button variant="secondary" className="h-11" onClick={() => setAllOpen(true)}>
-          Alle Übungen
-        </Button>
-      </div>
+          <div className="mt-4 flex flex-wrap justify-center gap-2 pb-6">
+            <Button variant="secondary" className="h-11" onClick={() => setAllOpen(true)}>
+              Alle Übungen
+            </Button>
+          </div>
+        </>
+      )}
 
       <Dialog open={allOpen} onOpenChange={setAllOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Alle Übungen</DialogTitle>
             <DialogDescription>
-              Die Reihenfolge folgt dem Level. Neue Übungen können später ergänzt oder umsortiert
-              werden.
+              Übersicht nach Level. Starte eine Übung, danach hakst du die Schritte ab.
             </DialogDescription>
           </DialogHeader>
-          <ol className="space-y-3">
+          <ol className="space-y-2">
             {catalog.map((exercise) => (
-              <FretboardExerciseCard
+              <li
                 key={exercise.id}
-                exercise={exercise}
-                done={completedSet.has(exercise.id)}
-                highlighted={nextExercise?.id === exercise.id}
-                active={active?.id === exercise.id}
-                onStart={() => startExercise(exercise)}
-                onDone={() => markDone(exercise)}
-              />
+                className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {exercise.level} · {exercise.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {completedSet.has(exercise.id)
+                      ? "Geschafft"
+                      : nextExercise?.id === exercise.id
+                        ? "Als Nächstes"
+                        : "Offen"}
+                  </p>
+                </div>
+                <Button
+                  className="h-10 shrink-0"
+                  variant={active?.id === exercise.id ? "secondary" : "default"}
+                  onClick={() => startExercise(exercise)}
+                >
+                  {active?.id === exercise.id ? "Läuft" : "Starten"}
+                </Button>
+              </li>
             ))}
           </ol>
         </DialogContent>
@@ -620,7 +638,7 @@ function exerciseMarkers({
   highFret: number;
 }): FretMarker[] {
   const labelFor = (pc: number) =>
-    labels === "intervals"
+    labels === "degrees"
       ? intervalFromSemitones(pc - keyPc)
       : formatNote(keyFromPc(pc, mode).tonic, naming);
   const allPositions = (): FretMarker[] => {

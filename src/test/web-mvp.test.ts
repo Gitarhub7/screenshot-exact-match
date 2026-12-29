@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { APP_NAME, NAV_ITEMS } from "@/config/app";
+import { resolveDashboardPractice } from "@/lib/dashboard";
+import { loginLeadForPath, sanitizeNextPath } from "@/lib/session";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { colors, semantic, tokens } from "@/design/tokens";
@@ -25,6 +27,7 @@ import {
   progressionChordLine,
   progressionOptionLabel,
   progressionRomanLabel,
+  relativeAxisHint,
 } from "@/lib/progressions";
 import { phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
 import { SEED_EXERCISES, SEED_PROGRESSIONS } from "@/music/core/seed-templates";
@@ -487,5 +490,56 @@ describe("guest workspace defaults and practice rules", () => {
         FRETBOARD_EXERCISES.find((exercise) => exercise.id === "fretboard-octave")!,
       ),
     ).toBe(12);
+  });
+});
+
+describe("login return path and consistent dashboard keys", () => {
+  it("keeps internal destinations and names the login target", () => {
+    expect(sanitizeNextPath("/griffbrett")).toBe("/griffbrett");
+    expect(sanitizeNextPath("//evil.example")).toBeUndefined();
+    expect(sanitizeNextPath("/auth")).toBeUndefined();
+    expect(loginLeadForPath("/griffbrett")).toBe("Melde dich an, um das Griffbrett zu öffnen.");
+    expect(loginLeadForPath("/profil")).toBe("Melde dich an, um dein Profil zu öffnen.");
+    expect(loginLeadForPath("/dashboard")).toBe("Melde dich an, um Heute zu öffnen.");
+  });
+
+  it("pairs the last progression with a key of the same mode", () => {
+    const templates = bundledTemplates();
+    const major = resolveDashboardPractice({
+      templates,
+      sessions: [
+        {
+          id: "s1",
+          created_at: "",
+          duration_seconds: 30,
+          guitar_type: "western",
+          key: "E",
+          repertoire_item_id: null,
+          template_id: "00000000-0000-4000-8000-000000000001",
+          tempo_bpm: 90,
+          title: "I – V – vi – IV",
+          user_id: "u1",
+        },
+      ],
+      favoriteKeyId: "Em",
+    });
+    expect(major.progression?.content.mode).toBe("major");
+    expect(formatKey(major.key, "international")).toBe("E-Dur");
+    expect(progressionChordLine(major.progression!.content, major.key, "international")).toBe(
+      "E – B – C#m – A",
+    );
+
+    const minor = resolveDashboardPractice({
+      templates,
+      sessions: [],
+      favoriteKeyId: "Em",
+    });
+    expect(minor.progression?.content.mode).toBe("minor");
+    expect(formatKey(minor.key, "international")).toBe("E-Moll");
+  });
+
+  it("marks the shared Am–F–C–G axis in major and minor", () => {
+    expect(relativeAxisHint(SEED_PROGRESSIONS[1]!.content)).toMatch(/Schwerpunkt bleiben Dur/);
+    expect(relativeAxisHint(SEED_PROGRESSIONS[5]!.content)).toMatch(/Schwerpunkt bleiben Moll/);
   });
 });

@@ -43,12 +43,13 @@ export function Fretboard({
   const showNut = lowFret === 0;
   const first = showNut ? 1 : lowFret;
   const fretCount = Math.max(1, highFret - first + 1);
-  const cell = fretCount > 8 ? 58 : 76;
+  const cell = 76;
   const left = 42;
   const top = 22;
   const gap = 35;
   const width = left + fretCount * cell + 22;
   const height = top + (STRING_COUNT - 1) * gap + 38;
+  const minWidthPx = Math.max(280, left + fretCount * 52 + 22);
   const stringY = (string: number) => top + (STRING_COUNT - 1 - string) * gap;
   const fretX = (fret: number) =>
     fret === 0 && showNut ? left - 18 : left + (fret - first + 0.5) * cell;
@@ -56,14 +57,14 @@ export function Fretboard({
   const boardHeight = (STRING_COUNT - 1) * gap + 20;
 
   return (
-    <div className="fretboard-stage w-full max-w-full overflow-x-auto">
-      <div className="fretboard-neck w-full bg-fretboard-edge">
+    <div className="fretboard-stage w-full max-w-full overflow-x-auto overscroll-x-contain">
+      <div className="fretboard-neck bg-fretboard-edge" style={{ minWidth: minWidthPx }}>
         <svg
           role="img"
           aria-label={label}
           viewBox={`0 0 ${width} ${height}`}
           width="100%"
-          className="mx-auto block h-auto max-h-[16.75rem] w-full md:max-h-[18rem]"
+          className="mx-auto block h-auto w-full"
           preserveAspectRatio="xMidYMid meet"
         >
           <defs>
@@ -176,7 +177,7 @@ export function Fretboard({
                     key={`pick-${string}-${fret}`}
                     cx={fretX(fret)}
                     cy={stringY(string)}
-                    r={16}
+                    r={18}
                     className="cursor-pointer fill-transparent"
                     onClick={() => onSelect({ string, fret, midi: pitchAt(string, fret) })}
                   />
@@ -237,7 +238,7 @@ export function Fretboard({
                     x={0}
                     y={3.5}
                     textAnchor="middle"
-                    className={`${text} text-[11px] font-semibold`}
+                    className={`${text} text-[13px] font-semibold`}
                   >
                     {marker.label}
                   </text>
@@ -266,26 +267,26 @@ export function FretboardLegend({
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {withChord && (
         <li className="flex items-center gap-1.5">
-          <span className="size-3 rounded-full bg-primary" />
-          Grundton
+              <span className="size-3 rounded-full bg-primary" />
+          Grundton des Akkords
         </li>
       )}
       {withChord && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full bg-tone" />
-          Akkordton
+          weiterer Akkordton
         </li>
       )}
       {withScale && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full bg-scale-note" />
-          Tonleiterton
+          Ton der Tonleiter
         </li>
       )}
       {withPlayed && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full border-2 border-played bg-tone" />
-          gegriffen
+          gespielter Griff
         </li>
       )}
       {withTarget && (
