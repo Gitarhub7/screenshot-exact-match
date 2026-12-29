@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Guitar, Home, LogOut, Music2, User } from "lucide-react";
+import { Guitar, Home, LogOut, Music2, ShieldCheck, User } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
-import { APP_SLOGAN, NAV_ITEMS } from "@/config/app";
+import { ADMIN_NAV_ITEM, APP_SLOGAN, NAV_ITEMS } from "@/config/app";
 import { supabase } from "@/integrations/supabase/client";
-import { authUserQuery } from "@/lib/data";
+import { isAdminProfile } from "@/lib/admin/access";
+import { authUserQuery, optionalProfileQuery } from "@/lib/data";
 import { currentPathWithSearch, rememberReturnTo } from "@/lib/session";
 
 const NAV_ICONS = {
@@ -17,13 +18,17 @@ const NAV_ICONS = {
 
 const LOGIN_PATHS = new Set(["/dashboard", "/griffbrett", "/profil"]);
 
-const NAV = NAV_ITEMS.map((item) => ({ ...item, icon: NAV_ICONS[item.to] }));
+const BASE_NAV = NAV_ITEMS.map((item) => ({ ...item, icon: NAV_ICONS[item.to] }));
+const ADMIN_NAV = [...BASE_NAV, { ...ADMIN_NAV_ITEM, icon: ShieldCheck }];
 
 export function AppHeader({ compact = false }: { compact?: boolean }) {
   const { data: user } = useQuery(authUserQuery);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const signedIn = Boolean(user);
+  const { data: profile } = useQuery({ ...optionalProfileQuery, enabled: signedIn });
+  const isAdmin = signedIn && profile?.id === user?.id && isAdminProfile(profile);
+  const NAV = isAdmin ? ADMIN_NAV : BASE_NAV;
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -82,7 +87,7 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <nav
           aria-label="Hauptnavigation mobil"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] md:hidden"
+          className={`fixed inset-x-0 bottom-0 z-40 grid ${isAdmin ? "grid-cols-[repeat(5,auto)]" : "grid-cols-4"} border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] md:hidden`}
         >
           {NAV.map((item) => {
             const needsLogin = !signedIn && LOGIN_PATHS.has(item.to);
@@ -90,7 +95,7 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
               <Link
                 key={item.to}
                 to={item.to}
-                className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-muted-foreground"
+                className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 ${isAdmin ? "px-0.5 text-[10px]" : "px-1 text-[11px]"} font-medium text-muted-foreground`}
                 activeProps={{ className: "text-primary" }}
               >
                 <item.icon className="size-5 shrink-0" aria-hidden />

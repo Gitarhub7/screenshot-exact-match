@@ -61,6 +61,7 @@ import {
 import {
   STRING_COUNT,
   availablePositions,
+  clampPosition,
   pcAt,
   pitchAt,
   stringName,
@@ -197,9 +198,15 @@ function FretboardPage() {
       setMode(SCALES[exercise.scale].family);
     }
     if (exercise.mode) setMode(exercise.mode);
-    if (exercise.position !== undefined) setPosition(exercise.position);
+    if (exercise.position !== undefined) {
+      setPosition(
+        exercise.position === null || positions.includes(exercise.position)
+          ? exercise.position
+          : clampPosition(exercise.position, maxFret),
+      );
+    }
     if (exercise.defaultRootPc !== undefined) setKeyPc(exercise.defaultRootPc);
-    setLabels("off");
+    setLabels(exercise.hideLabels === false ? "notes" : "off");
     setRevealed([]);
     setRun({
       ...EMPTY_RUN,

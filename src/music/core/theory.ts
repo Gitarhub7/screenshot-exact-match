@@ -156,7 +156,7 @@ export function transpose(note: Note, name: IntervalName): Note {
 export const SCALES = {
   major: { label: "Dur", family: "major", formula: ["1", "2", "3", "4", "5", "6", "7"] },
   naturalMinor: {
-    label: "Natürlich Moll",
+    label: "Moll",
     family: "minor",
     formula: ["1", "2", "b3", "4", "5", "b6", "b7"],
   },

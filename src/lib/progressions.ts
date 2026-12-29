@@ -46,3 +46,16 @@ export function relativeAxisHint(content: ProgressionContent): string | null {
   }
   return null;
 }
+
+const formulaTokens = (text: string): string[] =>
+  text.split(/[\s,–—|-]+/).filter((token) => token.length > 0);
+
+/** The stored title when it says more than the roman formula; otherwise null. */
+export function customProgressionTitle(title: string, content: ProgressionContent): string | null {
+  const trimmed = title.trim();
+  if (!trimmed) return null;
+  const collapse = (tokens: string[]) =>
+    tokens.filter((token, index) => token !== tokens[index - 1]).join(" ");
+  const formula = content.chords.map((chord) => romanNumeral(chord, content.mode));
+  return collapse(formulaTokens(trimmed)) === collapse(formula) ? null : trimmed;
+}

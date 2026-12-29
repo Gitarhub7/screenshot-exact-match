@@ -36,6 +36,7 @@ export function currentPathWithSearch(): string {
 export function loginLeadForPath(path: string | null | undefined): string {
   const pathname = (path ?? "").split("?")[0] ?? "";
   if (pathname.startsWith("/griffbrett")) return "Melde dich an, um das Griffbrett zu öffnen.";
+  if (pathname.startsWith("/admin")) return "Melde dich an, um den Adminbereich zu öffnen.";
   if (pathname.startsWith("/profil")) return "Melde dich an, um dein Profil zu öffnen.";
   if (pathname.startsWith("/dashboard")) return "Melde dich an, um Heute zu öffnen.";
   if (pathname.startsWith("/onboarding")) return "Melde dich an, um die Einrichtung fortzusetzen.";

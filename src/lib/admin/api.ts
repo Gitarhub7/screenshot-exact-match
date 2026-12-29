@@ -1,0 +1,195 @@
+/** Admin data access through the signed-in user's client. RLS decides what may be written. */
+import { queryOptions } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import {
+  type ExerciseForm,
+  type ExerciseItem,
+  type ProgressionForm,
+  type ProgressionItem,
+  mergeBundledExercises,
+  progressionContent,
+  progressionFromRow,
+  rulesContent,
+  toInt,
+} from "@/lib/admin/model";
+import { errorMessage } from "@/lib/data";
+import {
+  type ContentStatus,
+  type ManagedTemplate,
+  hasPublishingColumns,
+} from "@/lib/template-status";
+
+export const ADMIN_QUERY_KEY = ["admin"] as const;
+
+const NO_PERMISSION =
+  "Keine Änderung gespeichert. Die Datenbank erlaubt diesem Konto das Schreiben nicht, oder der Eintrag existiert nicht mehr.";
+
+export function adminErrorMessage(error: unknown): string {
+  const code = (error as { code?: string } | null)?.code;
+  if (code === "23505") return "Dieser Slug oder diese ID ist bereits vergeben.";
+  if (code === "42501") return NO_PERMISSION;
+  if (code === "23514") return `Die Datenbank lehnt einen Wert ab: ${errorMessage(error)}`;
+  if (code === "PGRST204" || code === "42703") {
+    return "In der Datenbank fehlen Spalten für den Adminbereich. Bitte das vorbereitete SQL ausführen.";
+  }
+  return errorMessage(error);
+}
+
+function expectOne<T>(result: { data: T[] | null; error: unknown }): T {
+  if (result.error) throw result.error;
+  const row = result.data?.[0];
+  if (!row) throw new Error(NO_PERMISSION);
+  return row;
+}
+
+// The generated types do not know `status` and `sort_order` yet.
+const templates = () => (supabase as unknown as SupabaseClient).from("templates");
+
+export interface ProgressionList {
+  items: ProgressionItem[];
+  /** False until the publishing columns exist. */
+  writable: boolean;
+}
+
+export const adminProgressionsQuery = queryOptions({
+  queryKey: [...ADMIN_QUERY_KEY, "progressions"],
+  queryFn: async (): Promise<ProgressionList> => {
+    const { data, error } = await supabase
+      .from("templates")
+      .select("*")
+      .eq("type", "progression")
+      .order("difficulty")
+      .order("id");
+    if (error) throw error;
+    const rows = data as ManagedTemplate[];
+    let writable = rows[0] ? hasPublishingColumns(rows[0]) : false;
+    if (rows.length === 0) {
+      const probe = await templates().select("status, sort_order").limit(1);
+      writable = !probe.error;
+    }
+    return { items: rows.map(progressionFromRow), writable };
+  },
+});
+
+export async function saveProgression(form: ProgressionForm, status: ContentStatus) {
+  const content = progressionContent(form);
+  if (!content) throw new Error("Die Formel ist ungültig.");
+  const values = {
+    title: form.title.trim(),
+    description: form.description.trim(),
+    difficulty: toInt(form.level),
+    sort_order: toInt(form.sortOrder),
+    status,
+    is_public: status === "published",
+    content,
+  };
+  const request = form.originalId
+    ? templates().update(values).eq("id", form.originalId).eq("type", "progression")
+    : templates().insert({ ...values, id: form.id.trim().toLowerCase(), type: "progression" });
+  expectOne<unknown>(await request.select("id"));
+}
+
+export async function setProgressionStatus(id: string, status: ContentStatus) {
+  expectOne<unknown>(
+    await templates()
+      .update({ status, is_public: status === "published" })
+      .eq("id", id)
+      .eq("type", "progression")
+      .select("id"),
+  );
+}
+
+export async function deleteProgression(id: string) {
+  expectOne<unknown>(
+    await templates().delete().eq("id", id).eq("type", "progression").select("id"),
+  );
+}
+
+export const adminExercisesQuery = queryOptions({
+  queryKey: [...ADMIN_QUERY_KEY, "exercises"],
+  queryFn: async (): Promise<ExerciseItem[]> => {
+    const { data, error } = await supabase
+      .from("exercises")
+      .select("*")
+      .order("level")
+      .order("sort_order")
+      .order("slug");
+    if (error) throw error;
+    return mergeBundledExercises(data);
+  },
+});
+
+/** Stores missing bundled exercises first, so one write cannot hide the rest of the catalog. */
+async function storeBundled(items: readonly ExerciseItem[]) {
+  const missing: TablesInsert<"exercises">[] = items
+    .filter((item) => item.bundledOnly)
+    .map((item) => ({
+      slug: item.slug,
+      category: item.category,
+      kind: item.kind,
+      title: item.title,
+      description: item.description,
+      instruction: item.instruction,
+      steps: item.steps as NonNullable<Json>,
+      level: item.level,
+      sort_order: item.sortOrder,
+      is_free: item.isFree,
+      status: item.status,
+      content: item.content as NonNullable<Json>,
+    }));
+  if (missing.length === 0) return;
+  const { error } = await supabase
+    .from("exercises")
+    .upsert(missing, { onConflict: "slug", ignoreDuplicates: true });
+  if (error) throw error;
+}
+
+export async function saveExercise(
+  form: ExerciseForm,
+  status: ContentStatus,
+  items: readonly ExerciseItem[],
+) {
+  await storeBundled(items);
+  const values = {
+    category: form.category,
+    kind: form.kind,
+    title: form.title.trim(),
+    description: form.description.trim(),
+    instruction: form.instruction.trim(),
+    steps: form.steps.map((step) => step.trim()),
+    level: toInt(form.level),
+    sort_order: toInt(form.sortOrder),
+    is_free: form.isFree,
+    status,
+    content: rulesContent(form),
+  } satisfies TablesUpdate<"exercises">;
+  const table = supabase.from("exercises");
+  // The slug keys user progress and is never part of an update.
+  const request = form.originalSlug
+    ? table
+        .update({ ...values, updated_at: new Date().toISOString() })
+        .eq("slug", form.originalSlug)
+    : table.insert({ ...values, slug: form.slug.trim() });
+  expectOne(await request.select("slug"));
+}
+
+export async function setExerciseStatus(
+  slug: string,
+  status: ContentStatus,
+  items: readonly ExerciseItem[],
+) {
+  await storeBundled(items);
+  expectOne(
+    await supabase
+      .from("exercises")
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("slug", slug)
+      .select("slug"),
+  );
+}
+
+export async function deleteExercise(slug: string) {
+  expectOne(await supabase.from("exercises").delete().eq("slug", slug).select("slug"));
+}

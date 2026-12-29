@@ -141,12 +141,11 @@ export function Workspace({
   const { guitarType, maxFret, naming } = useGuitar(undefined, search.f);
 
   const progressions = progressionTemplates(templates);
-  const defaultTemplate = progressions.find(
-    (entry) => entry.template.id === DEFAULT_PROGRESSION_ID,
-  );
-  const template = progressions.find(
-    (entry) => entry.template.id === (search.t ?? DEFAULT_PROGRESSION_ID),
-  );
+  const defaultTemplate =
+    progressions.find((entry) => entry.template.id === DEFAULT_PROGRESSION_ID) ?? progressions[0];
+  const template = search.t
+    ? progressions.find((entry) => entry.template.id === search.t)
+    : defaultTemplate;
   const content =
     decodeProgression(search.c) ?? template?.content ?? defaultTemplate?.content ?? null;
   const ranked = rankExercises(exercises);

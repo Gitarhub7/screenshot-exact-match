@@ -8,6 +8,7 @@ import {
   type ExerciseRecord,
   type ExerciseRow,
 } from "@/lib/exercise-catalog";
+import { publicTemplates } from "@/lib/template-status";
 
 export type Profile = Tables<"profiles">;
 export type Template = Tables<"templates">;
@@ -75,7 +76,7 @@ export const templatesQuery = queryOptions({
   queryKey: ["templates"],
   queryFn: async (): Promise<Template[]> => {
     const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return bundledTemplates();
+    if (!auth.user) return loadGuestTemplates();
     const { data, error } = await supabase
       .from("templates")
       .select("*")
@@ -83,10 +84,35 @@ export const templatesQuery = queryOptions({
       .order("difficulty")
       .order("id");
     if (error) throw error;
-    return data.length > 0 ? data : bundledTemplates();
+    // Admins can read drafts too; practice pages only ever show published rows.
+    return data.length > 0 ? publicTemplates(data) : bundledTemplates();
   },
   staleTime: 10 * 60_000,
 });
+
+/** Guests get centrally published progressions when RLS allows it, otherwise the bundled set. */
+async function loadGuestTemplates(): Promise<Template[]> {
+  const bundled = bundledTemplates();
+  try {
+    const { data, error } = await withTimeout(
+      Promise.resolve(
+        supabase
+          .from("templates")
+          .select("*")
+          .eq("type", "progression")
+          .order("difficulty")
+          .order("id"),
+      ),
+      EXERCISE_LOAD_TIMEOUT_MS,
+    );
+    if (error || !data) return bundled;
+    const published = publicTemplates(data);
+    if (published.length === 0) return bundled;
+    return [...published, ...bundled.filter((template) => template.type !== "progression")];
+  } catch {
+    return bundled;
+  }
+}
 
 const EXERCISE_LOAD_TIMEOUT_MS = 4000;
 

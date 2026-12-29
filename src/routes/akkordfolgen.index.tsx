@@ -9,7 +9,12 @@ import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { templatesQuery } from "@/lib/data";
-import { progressionChordLine, progressionRomanLabel, relativeAxisHint } from "@/lib/progressions";
+import {
+  customProgressionTitle,
+  progressionChordLine,
+  progressionRomanLabel,
+  relativeAxisHint,
+} from "@/lib/progressions";
 import { progressionTemplates } from "@/lib/templates";
 import { encodeProgression } from "@/lib/workspace-params";
 import { progressionFromSymbols } from "@/music/core/progression";
@@ -113,6 +118,7 @@ function Progressions() {
                     {group.map(({ template, content }) => {
                       const chords = progressionChordLine(content, previewKey, naming);
                       const axisHint = relativeAxisHint(content);
+                      const customTitle = customProgressionTitle(template.title, content);
                       return (
                         <li key={template.id}>
                           <Link
@@ -121,6 +127,7 @@ function Progressions() {
                             className="flex flex-col gap-1 px-3 py-3 transition-colors hover:bg-accent/50 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-4"
                           >
                             <div className="min-w-0">
+                              {customTitle && <p className="text-sm font-semibold">{customTitle}</p>}
                               <p className="font-display text-lg font-semibold">
                                 {progressionRomanLabel(content)} · {mode === "major" ? "Dur" : "Moll"}
                               </p>

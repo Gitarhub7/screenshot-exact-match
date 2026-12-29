@@ -17,6 +17,9 @@ export const NAV_ITEMS = [
   { to: "/profil", label: "Profil" },
 ] as const;
 
+/** Shown only to signed-in admins. */
+export const ADMIN_NAV_ITEM = { to: "/admin", label: "Admin" } as const;
+
 export const STATE_LABELS = {
   success: "Erfolg",
   warning: "Hinweis",
