@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { type Meter, METER_IDS, clampBpm } from "@/music/core/progression";
 import { type Playback, audioSupported, startPlayback } from "@/music/audio/engine";
 import { backingAudioEvents, guitarAudioEvents } from "@/music/audio/schedule";
+import type { GuitarType } from "@/music/guitar/fretboard";
 import type { RealizedPiece } from "@/music/guitar/realize";
 import { CompactSelect, SETTINGS_LABEL } from "./controls";
 
@@ -21,6 +22,7 @@ export interface PlayerSettings {
 interface Props {
   piece: RealizedPiece;
   settings: PlayerSettings;
+  guitarType?: GuitarType;
   onSettings: (patch: Partial<PlayerSettings>) => void;
   /** Hide meter and loop length for content with a fixed form (licks). */
   fixedForm?: boolean;
@@ -42,6 +44,7 @@ export function formatDuration(seconds: number): string {
 export function PracticePlayer({
   piece,
   settings,
+  guitarType = "western",
   onSettings,
   fixedForm,
   onBeat,
@@ -95,6 +98,7 @@ export function PracticePlayer({
         countInBars: settings.countInBars,
         metronome,
         loop: true,
+        guitarType,
         onBeat: (nextBeat) => {
           if (nextBeat < 0) {
             setCount(Math.ceil(-nextBeat));
@@ -113,7 +117,7 @@ export function PracticePlayer({
     } finally {
       setStarting(false);
     }
-  }, [piece, settings.bpm, settings.meter, settings.countInBars, band, guitar, metronome]);
+  }, [piece, settings.bpm, settings.meter, settings.countInBars, band, guitar, metronome, guitarType]);
 
   // Restart with the new music or settings while playing; never auto-start.
   const playingRef = useRef(false);

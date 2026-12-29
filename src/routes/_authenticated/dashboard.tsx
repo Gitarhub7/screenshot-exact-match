@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { resolveDashboardPractice } from "@/lib/dashboard";
 import {
   authUserQuery,
@@ -45,13 +46,26 @@ function Dashboard() {
   const { data: exercises } = useSuspenseQuery(exercisesQuery);
   const { data: sessions } = useSuspenseQuery(sessionsQuery);
   const { data: stats } = useSuspenseQuery(skillStatsQuery);
-  const { data: user } = useQuery(authUserQuery);
+  const hydrated = useHydrated();
+  const { data: user, isPending: authQueryPending } = useQuery(authUserQuery);
+  const authPending = !hydrated || authQueryPending;
   const { naming, guitarType, maxFret } = useGuitar();
   const [completed, setCompleted] = useState<string[]>([]);
+  const [progressReady, setProgressReady] = useState(false);
 
   useEffect(() => {
-    void loadCompletedExercises(user?.id ?? null).then(setCompleted);
-  }, [user?.id]);
+    if (authPending) return;
+    let cancelled = false;
+    setProgressReady(false);
+    void loadCompletedExercises(user?.id ?? null).then((ids) => {
+      if (cancelled) return;
+      setCompleted(ids);
+      setProgressReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, authPending]);
 
   const favorite = profile.favorite_keys[0];
   const lastSession = sessions[0];
@@ -79,7 +93,9 @@ function Dashboard() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Weiter üben">
-          {nextExercise ? (
+          {authPending || !progressReady ? (
+            <p className="text-sm text-muted-foreground">Übung wird geladen …</p>
+          ) : nextExercise ? (
             <>
               <p className="font-display text-2xl font-semibold">{nextExercise.title}</p>
               <p className="mt-2 text-sm text-muted-foreground">

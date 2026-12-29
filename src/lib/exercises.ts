@@ -88,7 +88,11 @@ export function writeCompletedExercises(userId: string | null, ids: string[]): v
 }
 
 export function loadCompletedExercises(userId: string | null): Promise<string[]> {
-  return loadCompletions(userId, "practice", () => readCompletedExercises(userId));
+  return loadCompletions(userId, "practice", () => readCompletedExercises(userId), {
+    readGuest: () => readCompletedExercises(null),
+    writeLocal: (ids) => writeCompletedExercises(userId, ids),
+    clearGuest: () => writeCompletedExercises(null, []),
+  });
 }
 
 export function persistCompletedExercises(userId: string | null, ids: string[]): Promise<void> {

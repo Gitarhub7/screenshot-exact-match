@@ -5,6 +5,7 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { ADMIN_NAV_ITEM, APP_SLOGAN, NAV_ITEMS } from "@/config/app";
 import { supabase } from "@/integrations/supabase/client";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { isAdminProfile } from "@/lib/admin/access";
 import { authUserQuery, optionalProfileQuery } from "@/lib/data";
 import { currentPathWithSearch, rememberReturnTo } from "@/lib/session";
@@ -20,14 +21,46 @@ const LOGIN_PATHS = new Set(["/dashboard", "/profil"]);
 const BASE_NAV = NAV_ITEMS.map((item) => ({ ...item, icon: NAV_ICONS[item.to] }));
 const ADMIN_NAV = [...BASE_NAV, { ...ADMIN_NAV_ITEM, icon: ShieldCheck }];
 
+export function headerAuthState(input: {
+  authPending: boolean;
+  signedIn: boolean;
+  profilePending: boolean;
+  isAdmin: boolean;
+}): {
+  ready: boolean;
+  showLogin: boolean;
+  showLogout: boolean;
+  showAdmin: boolean;
+  showLoginHints: boolean;
+} {
+  const ready = !input.authPending && !(input.signedIn && input.profilePending);
+  return {
+    ready,
+    showLogin: ready && !input.signedIn,
+    showLogout: ready && input.signedIn,
+    showAdmin: ready && input.signedIn && input.isAdmin,
+    showLoginHints: ready && !input.signedIn,
+  };
+}
+
 export function AppHeader({ compact = false }: { compact?: boolean }) {
-  const { data: user } = useQuery(authUserQuery);
+  const hydrated = useHydrated();
+  const { data: user, isPending: authPending } = useQuery(authUserQuery);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const signedIn = Boolean(user);
-  const { data: profile } = useQuery({ ...optionalProfileQuery, enabled: signedIn });
+  const signedIn = hydrated && Boolean(user);
+  const { data: profile, isPending: profilePending } = useQuery({
+    ...optionalProfileQuery,
+    enabled: signedIn,
+  });
   const isAdmin = signedIn && profile?.id === user?.id && isAdminProfile(profile);
-  const NAV = isAdmin ? ADMIN_NAV : BASE_NAV;
+  const auth = headerAuthState({
+    authPending: !hydrated || authPending,
+    signedIn,
+    profilePending: signedIn && profilePending,
+    isAdmin,
+  });
+  const NAV = auth.showAdmin ? ADMIN_NAV : BASE_NAV;
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -62,21 +95,32 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
                   activeProps={{ className: "bg-accent text-foreground" }}
                 >
                   {item.label}
-                  {!signedIn && LOGIN_PATHS.has(item.to) ? (
+                  {auth.showLoginHints && LOGIN_PATHS.has(item.to) ? (
                     <span className="ml-1 text-[11px] font-normal text-muted-foreground">Login</span>
                   ) : null}
                 </Link>
               ))}
             </nav>
           )}
-          {signedIn ? (
+          {auth.showLogout ? (
             <Button variant="ghost" size="sm" onClick={signOut} className="ml-auto shrink-0 md:ml-0">
               <LogOut /> Abmelden
             </Button>
-          ) : (
-            <Button variant="secondary" size="sm" onClick={goLogin} className="ml-auto h-9 shrink-0 px-3 md:ml-0">
+          ) : auth.showLogin ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={goLogin}
+              className="ml-auto h-9 shrink-0 px-3 md:ml-0"
+            >
               Anmelden
             </Button>
+          ) : (
+            <span
+              className="ml-auto inline-flex h-9 min-w-20 shrink-0 md:ml-0"
+              aria-busy="true"
+              aria-label="Anmeldung wird geprüft"
+            />
           )}
         </div>
         <p className="truncate border-t border-border/70 px-4 py-1.5 font-display text-xs text-muted-foreground lg:hidden">
@@ -86,10 +130,10 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <nav
           aria-label="Hauptnavigation mobil"
-          className={`fixed inset-x-0 bottom-0 z-40 grid ${isAdmin ? "grid-cols-4" : "grid-cols-3"} border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] md:hidden`}
+          className={`fixed inset-x-0 bottom-0 z-40 grid ${auth.showAdmin ? "grid-cols-4" : "grid-cols-3"} border-t border-border bg-background/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden`}
         >
           {NAV.map((item) => {
-            const needsLogin = !signedIn && LOGIN_PATHS.has(item.to);
+            const needsLogin = auth.showLoginHints && LOGIN_PATHS.has(item.to);
             return (
               <Link
                 key={item.to}

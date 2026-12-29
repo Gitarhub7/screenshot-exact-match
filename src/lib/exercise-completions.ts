@@ -2,17 +2,25 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type CompletionKind = "practice" | "fretboard";
 
+export function mergeCompletedIds(...groups: readonly (readonly string[])[]): string[] {
+  return [...new Set(groups.flat().filter((id) => typeof id === "string" && id.length > 0))];
+}
+
 async function readRemoteCompletions(kind: CompletionKind): Promise<string[]> {
   const { data, error } = await supabase
     .from("exercise_completions")
     .select("exercise_id")
     .eq("kind", kind);
   if (error) throw error;
-  return data.map((row) => row.exercise_id);
+  return mergeCompletedIds((data ?? []).map((row) => row.exercise_id));
 }
 
-async function writeRemoteCompletions(kind: CompletionKind, ids: string[]): Promise<void> {
-  const unique = [...new Set(ids)];
+async function writeRemoteCompletions(
+  userId: string,
+  kind: CompletionKind,
+  ids: string[],
+): Promise<void> {
+  const unique = mergeCompletedIds(ids);
   const existing = await readRemoteCompletions(kind);
   const missing = unique.filter((id) => !existing.includes(id));
   if (missing.length === 0) return;
@@ -20,25 +28,43 @@ async function writeRemoteCompletions(kind: CompletionKind, ids: string[]): Prom
     missing.map((exercise_id) => ({
       kind,
       exercise_id,
+      user_id: userId,
     })),
   );
-  if (error) throw error;
+  if (error && !/duplicate|unique/i.test(error.message)) throw error;
 }
 
 export async function loadCompletions(
   userId: string | null,
   kind: CompletionKind,
   readLocal: () => string[],
+  extras?: {
+    readGuest?: () => string[];
+    writeLocal?: (ids: string[]) => void;
+    clearGuest?: () => void;
+  },
 ): Promise<string[]> {
-  if (!userId) return readLocal();
+  const local = mergeCompletedIds(readLocal());
+  if (!userId) return local;
+  const guest = mergeCompletedIds(extras?.readGuest?.() ?? []);
   try {
     const remote = await readRemoteCompletions(kind);
-    const local = readLocal();
-    if (remote.length > 0 || local.length === 0) return remote;
-    await writeRemoteCompletions(kind, local);
-    return local;
+    const merged = mergeCompletedIds(remote, local, guest);
+    extras?.writeLocal?.(merged);
+    try {
+      if (merged.some((id) => !remote.includes(id))) {
+        await writeRemoteCompletions(userId, kind, merged);
+      }
+    } catch {
+      // Keep the merged list locally if uploading missing rows fails.
+    }
+    if (guest.length > 0) extras?.clearGuest?.();
+    return merged;
   } catch {
-    return readLocal();
+    const merged = mergeCompletedIds(local, guest);
+    extras?.writeLocal?.(merged);
+    if (guest.length > 0) extras?.clearGuest?.();
+    return merged;
   }
 }
 
@@ -48,11 +74,12 @@ export async function persistCompletions(
   ids: string[],
   writeLocal: (ids: string[]) => void,
 ): Promise<void> {
-  writeLocal(ids);
+  const unique = mergeCompletedIds(ids);
+  writeLocal(unique);
   if (!userId) return;
   try {
-    await writeRemoteCompletions(kind, ids);
+    await writeRemoteCompletions(userId, kind, unique);
   } catch {
-    // Local copy stays available if the database write fails.
+    // Local copy stays available if the database write fails or the table is missing.
   }
 }

@@ -35,6 +35,7 @@ import { PracticePlayer, type PlayerSettings } from "@/components/music/Practice
 import { TabLegend, TabView } from "@/components/music/TabView";
 import { APP_LEAD } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
 import {
@@ -139,10 +140,13 @@ export function Workspace({
 }) {
   const { data: templates } = useSuspenseQuery(templatesQuery);
   const { data: exercises } = useSuspenseQuery(exercisesQuery);
-  const { data: user } = useQuery(authUserQuery);
+  const hydrated = useHydrated();
+  const { data: user, isPending: authQueryPending } = useQuery(authUserQuery);
+  const authPending = !hydrated || authQueryPending;
   const { data: profile } = useQuery(optionalProfileQuery);
-  const signedIn = Boolean(user);
+  const signedIn = hydrated && Boolean(user);
   const { guitarType, maxFret, naming } = useGuitar(undefined, search.f);
+  const [progressReady, setProgressReady] = useState(false);
 
   const progressions = progressionTemplates(templates);
   const defaultTemplate =
@@ -176,17 +180,28 @@ export function Workspace({
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
+    if (authPending) return;
     if (signedIn) {
       setHintOpen(false);
       return;
     }
     if (typeof localStorage === "undefined") return;
     if (!localStorage.getItem("gitarhub.firstUseHintSeen")) setHintOpen(true);
-  }, [signedIn]);
+  }, [signedIn, authPending]);
 
   useEffect(() => {
-    void loadCompletedExercises(user?.id ?? null).then(setCompleted);
-  }, [user?.id]);
+    if (authPending) return;
+    let cancelled = false;
+    setProgressReady(false);
+    void loadCompletedExercises(user?.id ?? null).then((ids) => {
+      if (cancelled) return;
+      setCompleted(ids);
+      setProgressReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, authPending]);
 
   useEffect(() => {
     void loadSavedProgressions(user?.id).then(setSavedProgressions);
@@ -222,6 +237,7 @@ export function Workspace({
   const exercisePool = practiceExercisePool(ranked, signedIn);
   const visibleExercises = practiceExercisePair(exercisePool, completedSet);
   const nextExercise = nextOpenExercise(exercisePool, completedSet, true);
+  const practiceReady = !authPending && progressReady;
 
   const piece = useMemo(
     () =>
@@ -397,6 +413,7 @@ export function Workspace({
           label="Einstellungen"
           piece={piece}
           settings={player}
+          guitarType={guitarType}
           onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
           onBeat={setBeat}
           leading={
@@ -644,19 +661,23 @@ export function Workspace({
       </section>
 
       <Panel title="Nächste Übung">
-        <ol className="grid gap-3 lg:grid-cols-2">
-          {visibleExercises.map((exercise) => (
-            <ExerciseCard
-              key={exercise.id}
-              exercise={exercise}
-              done={completedSet.has(exercise.id)}
-              highlighted={nextExercise?.id === exercise.id}
-              active={activeExercise?.id === exercise.id}
-              onStart={() => startExercise(exercise)}
-              onDone={() => markDone(exercise)}
-            />
-          ))}
-        </ol>
+        {practiceReady ? (
+          <ol className="grid gap-3 lg:grid-cols-2">
+            {visibleExercises.map((exercise) => (
+              <ExerciseCard
+                key={exercise.id}
+                exercise={exercise}
+                done={completedSet.has(exercise.id)}
+                highlighted={nextExercise?.id === exercise.id}
+                active={activeExercise?.id === exercise.id}
+                onStart={() => startExercise(exercise)}
+                onDone={() => markDone(exercise)}
+              />
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted-foreground">Übungen werden geladen …</p>
+        )}
       </Panel>
 
       <Panel title="Griffbilder" className="min-w-0 p-3 sm:p-4">
@@ -755,7 +776,7 @@ export function Workspace({
             </DialogDescription>
           </DialogHeader>
           <ol className="space-y-2">
-            {exercisePool.map((exercise) => (
+            {(practiceReady ? exercisePool : []).map((exercise) => (
               <li
                 key={exercise.id}
                 className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"

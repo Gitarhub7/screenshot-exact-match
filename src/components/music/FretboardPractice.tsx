@@ -14,6 +14,7 @@ import { CompactSelect, Panel, SETTINGS_BAR, StateMessage } from "@/components/m
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { FretboardExerciseCard } from "@/components/music/FretboardExerciseCard";
 import { useGuitar } from "@/hooks/use-guitar";
+import { useHydrated } from "@/hooks/use-hydrated";
 import {
   exerciseIntervalLabel,
   exerciseSemitones,
@@ -23,11 +24,10 @@ import {
   nextStringIndex,
   orderedFretboardExercises,
   practiceRoots,
-  readCompletedFretboardExercises,
-  writeCompletedFretboardExercises,
   loadCompletedFretboardExercises,
   stringWalkFrets,
   persistCompletedFretboardExercises,
+  exerciseHidesNoteLabels,
   type FretboardExercise,
 } from "@/lib/fretboard-exercises";
 import { bundledExercises } from "@/lib/bundled-exercises";
@@ -99,8 +99,6 @@ const INTERVAL_CHOICES = [...INTERVAL_NAMES].sort(
     interval(left).number - interval(right).number,
 );
 
-const GUEST_PROGRESS = "guest";
-
 /** Scale and chord sections of the practice page. */
 export function FretboardPractice({
   view,
@@ -111,7 +109,9 @@ export function FretboardPractice({
 }) {
   const { naming, maxFret } = useGuitar();
   const navigate = useNavigate();
-  const { data: user, isPending: authPending } = useQuery(authUserQuery);
+  const hydrated = useHydrated();
+  const { data: user, isPending: authQueryPending } = useQuery(authUserQuery);
+  const authPending = !hydrated || authQueryPending;
   const { data: exerciseRows } = useQuery({
     ...exercisesQuery,
     placeholderData: bundledExercises(),
@@ -140,6 +140,7 @@ export function FretboardPractice({
   const [active, setActive] = useState<FretboardExercise | null>(null);
   const [run, setRun] = useState<RunState>(EMPTY_RUN);
   const [completed, setCompleted] = useState<string[]>([]);
+  const [progressReady, setProgressReady] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
   const [boardReset, setBoardReset] = useState(0);
 
@@ -150,14 +151,19 @@ export function FretboardPractice({
     if (active && viewOf(active) !== view) setActive(null);
   }
 
-  const userId = user?.id;
+  const userId = user?.id ?? null;
   useEffect(() => {
     if (authPending) return;
-    if (!userId) {
-      setCompleted(readCompletedFretboardExercises(GUEST_PROGRESS));
-      return;
-    }
-    void loadCompletedFretboardExercises(userId).then(setCompleted);
+    let cancelled = false;
+    setProgressReady(false);
+    void loadCompletedFretboardExercises(userId).then((ids) => {
+      if (cancelled) return;
+      setCompleted(ids);
+      setProgressReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [userId, authPending]);
 
   const scaleKey = keyFromPc(keyPc, mode);
@@ -167,8 +173,9 @@ export function FretboardPractice({
   const fullCatalog = view === "chords" ? chordCatalog : catalog;
   // Like chord-progression exercises, guests only get exercises marked free.
   const activeCatalog = user ? fullCatalog : fullCatalog.filter((exercise) => exercise.is_free);
-  const lockedCount = authPending ? 0 : fullCatalog.length - activeCatalog.length;
-  const visible = fretboardExercisePair(activeCatalog, completedSet);
+  const practiceReady = !authPending && progressReady;
+  const lockedCount = practiceReady ? fullCatalog.length - activeCatalog.length : 0;
+  const visible = practiceReady ? fretboardExercisePair(activeCatalog, completedSet) : [];
   const nextExercise = nextFretboardExercise(activeCatalog, completedSet);
   const baseMarkers = useMemo(
     () => scaleMarkers(scaleKey, scale, { labels: "notes", naming, maxFret, position }),
@@ -234,8 +241,7 @@ export function FretboardPractice({
   const markDone = (exercise: FretboardExercise) => {
     const next = [...new Set([...completed, exercise.id])];
     setCompleted(next);
-    if (user) void persistCompletedFretboardExercises(user.id, next);
-    else writeCompletedFretboardExercises(GUEST_PROGRESS, next);
+    void persistCompletedFretboardExercises(user?.id ?? null, next);
     if (active?.id === exercise.id) setActive(null);
   };
 
@@ -538,6 +544,7 @@ export function FretboardPractice({
             naming={naming}
             selected={selected}
             pickAny={Boolean(active) || showIntervals}
+            showLabels={!exerciseHidesNoteLabels(active)}
             interactive
             resetKey={boardReset}
             allowWholeLage
@@ -559,7 +566,9 @@ export function FretboardPractice({
       )}
 
       <Panel className="mt-2" title="Übungen">
-        {lockedCount > 0 && activeCatalog.length === 0 ? null : activeCatalog.length === 0 ? (
+        {!practiceReady ? (
+          <p className="text-sm text-muted-foreground">Übungen werden geladen …</p>
+        ) : lockedCount > 0 && activeCatalog.length === 0 ? null : activeCatalog.length === 0 ? (
           <StateMessage
             title={view === "chords" ? "Noch keine Akkordübungen" : "Noch keine Griffbrettübungen"}
             text={
@@ -607,7 +616,7 @@ export function FretboardPractice({
         )}
       </Panel>
 
-      {activeCatalog.length > 0 && (
+      {practiceReady && activeCatalog.length > 0 && (
         <div className="mt-4 flex flex-wrap justify-center gap-2 pb-6">
           <Button variant="secondary" className="h-11" onClick={() => setAllOpen(true)}>
             Alle Übungen

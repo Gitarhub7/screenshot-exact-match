@@ -1,6 +1,6 @@
 import { Suspense, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PracticePage } from "@/components/music/PracticePage";
@@ -60,6 +60,12 @@ function expectNoteNames() {
   for (const marker of markers) expect(marker.textContent).toMatch(/^[A-H]/);
 }
 
+function expectHiddenNoteNames() {
+  const markers = screen.getAllByTestId("fret-marker");
+  expect(markers.length).toBeGreaterThan(0);
+  for (const marker of markers) expect(marker.textContent).toBe("");
+}
+
 describe("Übungen page", { timeout: 20000 }, () => {
   it("starts with the chord progression and switches between the three sections", () => {
     const section = renderPage();
@@ -85,7 +91,7 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByText("weiterer Akkordton")).toBeInTheDocument();
   });
 
-  it("shows note names for interval targets and during scale exercises", () => {
+  it("shows note names for interval targets and during scale exercises", async () => {
     const section = renderPage();
     fireEvent.click(section("Skala"));
     const intervals = params().getByRole("combobox", { name: "Intervall" });
@@ -94,19 +100,43 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(document.querySelector('[data-target="true"]')).not.toBeNull();
     expectNoteNames();
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Übung starten" })[0]!);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Alle Übungen" })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Alle Übungen" }));
+    const overview = within(screen.getByRole("dialog", { name: "Alle Übungen" }));
+    fireEvent.click(
+      overview.getByText("3 · Moll-Pentatonik in einer Lage").closest("li")!.querySelector("button")!,
+    );
     expect(screen.getByRole("button", { name: "Übung beenden" })).toBeInTheDocument();
     expectNoteNames();
 
     fireEvent.click(section("Akkorde"));
     fireEvent.click(section("Skala"));
     expect(screen.queryByRole("button", { name: "Übung beenden" })).toBeNull();
+    expectNoteNames();
   });
 
-  it("offers guests a login for scale exercises", () => {
+  it("hides note names only while a hideLabels exercise is running", async () => {
+    const section = renderPage();
+    fireEvent.click(section("Skala"));
+    expectNoteNames();
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "Übung starten" }).length).toBeGreaterThan(0);
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Übung starten" })[0]!);
+    expect(screen.getByRole("button", { name: "Übung beenden" })).toBeInTheDocument();
+    expectHiddenNoteNames();
+    fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
+    expectNoteNames();
+  });
+
+  it("offers guests a login for scale exercises", async () => {
     const section = renderPage(null);
     fireEvent.click(section("Skala"));
-    expect(screen.getByRole("button", { name: "Für Übungen anmelden" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Für Übungen anmelden" })).toBeInTheDocument();
+    });
     expect(screen.queryByRole("button", { name: "Übung starten" })).toBeNull();
   });
 

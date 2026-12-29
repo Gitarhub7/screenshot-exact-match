@@ -251,14 +251,28 @@ export function writeCompletedFretboardExercises(userId: string, ids: string[]):
   localStorage.setItem(progressStorageKey(userId), JSON.stringify([...new Set(ids)]));
 }
 
-export function loadCompletedFretboardExercises(userId: string): Promise<string[]> {
-  return loadCompletions(userId, "fretboard", () => readCompletedFretboardExercises(userId));
+export function loadCompletedFretboardExercises(userId: string | null): Promise<string[]> {
+  const owner = userId ?? "guest";
+  return loadCompletions(userId, "fretboard", () => readCompletedFretboardExercises(owner), {
+    readGuest: () => readCompletedFretboardExercises("guest"),
+    writeLocal: (ids) => writeCompletedFretboardExercises(owner, ids),
+    clearGuest: () => writeCompletedFretboardExercises("guest", []),
+  });
 }
 
-export function persistCompletedFretboardExercises(userId: string, ids: string[]): Promise<void> {
+export function persistCompletedFretboardExercises(
+  userId: string | null,
+  ids: string[],
+): Promise<void> {
+  const owner = userId ?? "guest";
   return persistCompletions(userId, "fretboard", ids, (next) =>
-    writeCompletedFretboardExercises(userId, next),
+    writeCompletedFretboardExercises(owner, next),
   );
+}
+
+/** Note names stay visible unless the running exercise asks to hide them. */
+export function exerciseHidesNoteLabels(exercise: FretboardExercise | null): boolean {
+  return Boolean(exercise?.hideLabels);
 }
 
 export function stringWalkFrets(maxFret: number, direction: "up" | "down"): number[] {
