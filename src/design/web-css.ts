@@ -56,6 +56,8 @@ export function webTokenCss(): string {
   --shadow-soft: ${elevation.soft};
   --shadow-raised: ${elevation.raised};
   --fretboard-tilt: ${motion.tilt};
+  --fretboard-tilt-mobile: ${motion.tiltMobile};
+  --fretboard-tilt-reduced: ${motion.tiltReduced};
   --font-sans: ${typography.sans};
   --font-display: ${typography.display};
   --font-mono: ${typography.mono};

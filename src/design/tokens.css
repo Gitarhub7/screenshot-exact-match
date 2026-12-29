@@ -45,5 +45,7 @@
   --error: oklch(0.64 0.2 25);
   --shadow-soft: 0 14px 36px -20px oklch(0 0 0 / 72%);
   --shadow-raised: 0 28px 56px -24px oklch(0 0 0 / 80%);
-  --fretboard-tilt: 4deg;
+  --fretboard-tilt: 15deg;
+  --fretboard-tilt-mobile: 7deg;
+  --fretboard-tilt-reduced: 3deg;
 }

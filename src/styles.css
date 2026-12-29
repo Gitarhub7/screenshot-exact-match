@@ -143,39 +143,48 @@
 }
 
 .fretboard-stage {
-  perspective: 4000px;
-  perspective-origin: center;
-  padding: 0.25rem 0 0.5rem;
+  perspective: 1600px;
+  padding: 0.35rem 0 0.85rem;
 }
 
 .fretboard-neck {
-  transform: rotateX(var(--fretboard-tilt, 4deg));
-  transform-origin: center;
-  border-radius: 0.6rem;
+  transform: rotateX(var(--fretboard-tilt, 15deg));
+  transform-origin: center 85%;
+  border-radius: 0.45rem;
   box-shadow:
-    var(--shadow-soft),
+    var(--shadow-raised),
     inset 0 1px 0 oklch(0.7 0.04 70 / 18%);
-  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
   overflow: hidden;
 }
 
+.fret-marker-in {
+  animation: fret-marker-in 220ms ease-out;
+}
+
+@keyframes fret-marker-in {
+  from {
+    opacity: 0.55;
+  }
+}
+
 @media (max-width: 768px) {
-  :root {
-    --fretboard-tilt: 2deg;
+  .fretboard-stage {
+    --fretboard-tilt: var(--fretboard-tilt-mobile, 7deg);
+    perspective: 1100px;
+    padding-bottom: 0.65rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --fretboard-tilt: 0deg;
+  .fretboard-stage {
+    --fretboard-tilt: var(--fretboard-tilt-reduced, 3deg);
   }
 
   .target-pulse,
-  .chord-flash {
+  .chord-flash,
+  .fret-marker-in {
     animation: none;
-  }
-
-  .fretboard-neck {
-    transform: none;
   }
 }

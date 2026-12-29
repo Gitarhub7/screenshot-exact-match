@@ -1,17 +1,21 @@
 import { STRING_COUNT } from "@/music/guitar/fretboard";
 
+/** Narrowest fret space that still fits a readable note. */
 const MIN_CELL = 34;
+/** Fret spaces a Lage-sized board is dimensioned for. */
+const BASE_SLOTS = 6;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export interface NeckLayout {
   /** Width of the fixed column with the string names. */
   gutter: number;
-  /** Width of the drawn neck; larger than the available space when it has to scroll. */
+  /** Width of the visible slice of the neck. */
   width: number;
   height: number;
-  scrolls: boolean;
-  /** Horizontal padding outside the scrolling viewport. */
-  scrollPad: number;
+  /** Number of fret slots that fit into `width`. */
+  visible: number;
+  /** True when fewer slots fit than requested, so the rest is reached by panning. */
+  clipped: boolean;
   gap: number;
   cell: number;
   radius: number;
@@ -22,80 +26,69 @@ export interface NeckLayout {
   boardBottom: number;
   edge: number;
   numberY: number;
-  /** Left edge of the wooden board. */
-  boardLeft: number;
-  boardRight: number;
-  showNut: boolean;
   stringY: (string: number) => number;
+  /** Position of a continuous slot coordinate; slot `n` runs from n to n + 1. */
+  slotX: (slot: number) => number;
   /** Center of the space in which `fret` is played. */
   fretX: (fret: number) => number;
   /** Position of the wire that closes `fret` (wire 0 is the nut). */
   wireX: (fret: number) => number;
 }
 
-/** Pixel layout of frets low..high. Fret 0 gets its own column in front of the nut. */
-export function neckLayout(available: number, low: number, high: number): NeckLayout {
-  const compact = available < 640;
-  const gutter = compact ? 26 : 40;
-  const pad = compact ? 6 : 14;
-  const gap = Math.round(clamp(available / 27, 38, 48));
-  const maxRadius = Math.min(16, gap * 0.33);
+/**
+ * Pixel layout of a neck showing `span` fret slots. A Lage keeps the compact
+ * proportions of a real neck; wider views grow into the available space and,
+ * once notes would get too small, show a pannable part of it.
+ */
+export function neckLayout(available: number, span: number): NeckLayout {
+  const compact = available < 560;
+  const gutter = compact ? 24 : 34;
+  const room = Math.max(160, available - gutter);
+  const gap = compact ? 36 : 38;
+  const maxRadius = compact ? 14 : 16;
 
-  const showNut = low === 0;
-  const first = Math.max(1, low);
-  const count = Math.max(1, high - first + 1);
-  const inner = Math.max(120, available - gutter) - pad * 2;
+  const preferred = Math.round(gap * 2.63);
+  const base = Math.min(room, BASE_SLOTS * preferred);
+  // Wider views may use the full width before their fret spaces shrink below this.
+  const roomy = Math.round(gap * 1.6);
+  const width = Math.min(room, Math.max(base, span * roomy));
 
-  const viewport = Math.max(120, available - gutter);
-  const slots = count + (showNut ? 1 : 0);
-  const scrolls = inner / slots < MIN_CELL;
-  // When scrolling, a whole number of equal slots fills the viewport so none is cut at rest.
-  const perPage = Math.max(1, Math.floor(inner / MIN_CELL));
-  const open = !showNut
-    ? 0
-    : scrolls
-      ? inner / perPage
-      : Math.min(inner / slots, maxRadius * 2 + 28);
-  const fitted = scrolls ? inner / perPage : (inner - open) / count;
-  // A scrolling viewport ends exactly on a fret wire; its padding sits outside.
-  const inset = scrolls ? 0 : pad;
-  const width = scrolls ? Math.ceil(fitted * slots) : viewport;
+  const capacity = Math.max(1, Math.floor(room / MIN_CELL));
+  const clipped = span > capacity + 1e-6;
+  const visible = clipped ? capacity : Math.max(1, span);
+  const cell = width / visible;
 
-  const radius = Math.min(maxRadius, fitted * 0.4);
-  const ring = radius + (compact ? 3 : 4);
-  const margin = Math.ceil(ring * 1.16 + 4);
-  const boardTop = 6;
-  const top = boardTop + margin;
-  const boardBottom = top + (STRING_COUNT - 1) * gap + margin;
-  const edge = compact ? 5 : 7;
-  const numberSize = compact ? 12 : 14;
-  const numberY = boardBottom + edge + numberSize + 8;
-  const boardLeft = inset + open;
+  const radius = Math.min(maxRadius, cell * 0.42);
+  const ring = radius + (compact ? 3 : 3.5);
+  const outer = Math.ceil(ring * 1.16 + 1.5);
+  const margin = Math.ceil(radius + 3);
+  const top = outer + 1;
+  const bottom = top + (STRING_COUNT - 1) * gap;
+  const boardTop = top - margin;
+  const boardBottom = bottom + margin;
+  const edge = compact ? 6 : 8;
+  const numberSize = compact ? 12 : 13.5;
+  const numberY = boardBottom + edge + numberSize + 5;
 
   return {
     gutter,
     width,
-    height: numberY + 12,
-    scrolls,
-    scrollPad: scrolls ? pad : 0,
+    height: Math.ceil(numberY + 8),
+    visible,
+    clipped,
     gap,
-    cell: fitted,
+    cell,
     radius,
     ring,
-    fontSize: clamp(radius * 0.98, 10, 16),
+    fontSize: clamp(radius, 11, 16),
     numberSize,
     boardTop,
     boardBottom,
     edge,
     numberY,
-    boardLeft,
-    boardRight: boardLeft + fitted * count,
-    showNut,
     stringY: (string) => top + (STRING_COUNT - 1 - string) * gap,
-    fretX: (fret) =>
-      fret === 0 && showNut
-        ? inset + open / 2 - (scrolls ? 0 : 2)
-        : boardLeft + (fret - first + 0.5) * fitted,
-    wireX: (fret) => boardLeft + (fret - first + 1) * fitted,
+    slotX: (slot) => slot * cell,
+    fretX: (fret) => (fret + 0.5) * cell,
+    wireX: (fret) => (fret + 1) * cell,
   };
 }

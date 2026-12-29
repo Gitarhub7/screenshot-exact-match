@@ -34,7 +34,7 @@ export function viewFromWindow(lowFret: number, highFret: number, maxFret: numbe
   return clampNeckView({ start: lowFret, span: highFret - lowFret + 1 }, maxFret);
 }
 
-/** Rounds a freely panned or zoomed view to whole frets. */
+/** Rounds a view to whole frets for reporting. The drawn view itself stays continuous. */
 export function snapNeckView(view: NeckView, maxFret: number): NeckView {
   const clamped = clampNeckView(view, maxFret);
   return clampNeckView(

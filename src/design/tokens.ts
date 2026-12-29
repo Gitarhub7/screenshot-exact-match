@@ -146,9 +146,9 @@ export const motion = {
   fast: "120ms",
   base: "220ms",
   pulse: "1.6s",
-  tilt: "4deg",
-  tiltMobile: "2deg",
-  tiltReduced: "0deg",
+  tilt: "15deg",
+  tiltMobile: "7deg",
+  tiltReduced: "3deg",
 } as const;
 
 export const tokens = {
