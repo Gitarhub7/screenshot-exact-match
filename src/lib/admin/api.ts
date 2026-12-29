@@ -14,6 +14,7 @@ import {
   rulesContent,
   toInt,
 } from "@/lib/admin/model";
+import { bundledTemplates, mergeBundledProgressions } from "@/lib/bundled-templates";
 import { errorMessage } from "@/lib/data";
 import {
   type ContentStatus,
@@ -63,9 +64,10 @@ export const adminProgressionsQuery = queryOptions({
       .order("difficulty")
       .order("id");
     if (error) throw error;
-    const rows = data as ManagedTemplate[];
-    let writable = rows[0] ? hasPublishingColumns(rows[0]) : false;
-    if (rows.length === 0) {
+    const stored = data as ManagedTemplate[];
+    const rows = mergeBundledProgressions(stored);
+    let writable = stored[0] ? hasPublishingColumns(stored[0]) : false;
+    if (stored.length === 0) {
       const probe = await templates().select("status, sort_order").limit(1);
       writable = !probe.error;
     }
@@ -73,7 +75,31 @@ export const adminProgressionsQuery = queryOptions({
   },
 });
 
+/** Stores missing bundled progressions first, so one write cannot hide the rest of the catalog. */
+async function storeBundledProgressions() {
+  const { data, error } = await templates().select("id").eq("type", "progression");
+  if (error) throw error;
+  const known = new Set((data ?? []).map((row: { id: string }) => row.id));
+  const missing = bundledTemplates()
+    .filter((template) => template.type === "progression" && !known.has(template.id))
+    .map((template) => ({
+      id: template.id,
+      type: "progression" as const,
+      title: template.title,
+      description: template.description,
+      difficulty: template.difficulty,
+      content: template.content,
+      is_public: true,
+      status: "published",
+      sort_order: template.sort_order,
+    }));
+  if (missing.length === 0) return;
+  const stored = await templates().upsert(missing, { onConflict: "id", ignoreDuplicates: true });
+  if (stored.error) throw stored.error;
+}
+
 export async function saveProgression(form: ProgressionForm, status: ContentStatus) {
+  await storeBundledProgressions();
   const content = progressionContent(form);
   if (!content) throw new Error("Die Formel ist ungültig.");
   const values = {
@@ -92,6 +118,7 @@ export async function saveProgression(form: ProgressionForm, status: ContentStat
 }
 
 export async function setProgressionStatus(id: string, status: ContentStatus) {
+  await storeBundledProgressions();
   expectOne<unknown>(
     await templates()
       .update({ status, is_public: status === "published" })
@@ -102,6 +129,7 @@ export async function setProgressionStatus(id: string, status: ContentStatus) {
 }
 
 export async function deleteProgression(id: string) {
+  await storeBundledProgressions();
   expectOne<unknown>(
     await templates().delete().eq("id", id).eq("type", "progression").select("id"),
   );

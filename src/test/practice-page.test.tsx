@@ -153,6 +153,9 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Alle Akkordfolgen" }));
     const dialog = within(screen.getByRole("dialog", { name: "Alle Akkordfolgen" }));
+    expect(dialog.getByRole("heading", { name: "Dur" })).toBeInTheDocument();
+    expect(dialog.getByRole("heading", { name: "Moll" })).toBeInTheDocument();
+    expect(dialog.getAllByRole("button", { name: /Öffnen/ })).toHaveLength(30);
     fireEvent.change(dialog.getByLabelText("Akkorde"), { target: { value: "D A Bm G" } });
     fireEvent.click(dialog.getByRole("button", { name: "Varianten zeigen" }));
     expect(screen.queryByRole("dialog")).toBeNull();

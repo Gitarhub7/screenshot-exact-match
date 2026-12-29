@@ -26,7 +26,8 @@ const DEGREES: Record<Mode, Degree[]> = {
     { root: "1", triads: ["m"] },
     { root: "2", triads: ["dim"] },
     { root: "b3", triads: ["maj", "aug"] },
-    { root: "4", triads: ["m"] },
+    // Major IV is a common borrowed color in minor rock progressions.
+    { root: "4", triads: ["m", "maj"] },
     // The major dominant and the leading-tone chord come from harmonic minor.
     { root: "5", triads: ["m", "maj"] },
     { root: "b6", triads: ["maj"] },

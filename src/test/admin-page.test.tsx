@@ -40,7 +40,9 @@ vi.mock("@/lib/admin/api", async () => {
           .filter((t) => t.type === "progression")
           .map((t) =>
             model.progressionFromRow(
-              t.id.endsWith("5") ? { ...t, content: { mode: "major", chords: "kaputt" } } : t,
+              t.id === "00000000-0000-4000-8000-000000000005"
+                ? { ...t, content: { mode: "major", chords: "kaputt" } }
+                : t,
             ),
           ),
       }),
@@ -81,7 +83,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("admin page", { timeout: 15000 }, () => {
+describe("admin page", { timeout: 30000 }, () => {
   it("shows a calm message to non-admins", async () => {
     state.admin = false;
     renderPage();

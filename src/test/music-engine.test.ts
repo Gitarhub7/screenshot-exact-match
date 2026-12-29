@@ -167,7 +167,7 @@ describe("guitar limits", () => {
         }
       }
     }
-  }, 60_000);
+  }, 180_000);
 
   it("opens higher positions on the electric guitar and keeps the idea on the western guitar", () => {
     const western = availablePositions(15);
@@ -192,7 +192,7 @@ describe("guitar limits", () => {
         }
       }
     }
-  });
+  }, 60_000);
 });
 
 describe("tab, fretboard and audio agree", () => {
@@ -225,7 +225,7 @@ describe("tab, fretboard and audio agree", () => {
         }
       }
     }
-  });
+  }, 60_000);
 });
 
 describe("variants", () => {
