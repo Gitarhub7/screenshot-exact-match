@@ -14,11 +14,7 @@ import {
   skillStatsQuery,
   templatesQuery,
 } from "@/lib/data";
-import {
-  nextOpenExercise,
-  rankExercises,
-  readCompletedExercises,
-} from "@/lib/exercises";
+import { nextOpenExercise, rankExercises, loadCompletedExercises } from "@/lib/exercises";
 import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
 import { LEARNING_GOALS } from "@/lib/templates";
 import { formatKey, keyId, parseKeyId } from "@/music/core/theory";
@@ -54,7 +50,7 @@ function Dashboard() {
   const [completed, setCompleted] = useState<string[]>([]);
 
   useEffect(() => {
-    setCompleted(readCompletedExercises(user?.id ?? null));
+    void loadCompletedExercises(user?.id ?? null).then(setCompleted);
   }, [user?.id]);
 
   const favorite = profile.favorite_keys[0];
@@ -62,10 +58,7 @@ function Dashboard() {
   const goals = LEARNING_GOALS.filter((goal) => profile.learning_goals.includes(goal.value));
   const practicedKeys = stats.filter((stat) => stat.dimension === "key").slice(0, 6);
   const greeting = profile.display_name ? `Hallo ${profile.display_name}` : "Heute üben";
-  const ranked = useMemo(
-    () => rankExercises(exercises),
-    [exercises],
-  );
+  const ranked = useMemo(() => rankExercises(exercises), [exercises]);
   const nextExercise = nextOpenExercise(ranked, new Set(completed), true);
   const practice = resolveDashboardPractice({
     templates,
@@ -79,7 +72,10 @@ function Dashboard() {
 
   return (
     <>
-      <PageHeader title={greeting} lead="Übersicht für heute: weitermachen, Setup prüfen, Fortschritt sehen." />
+      <PageHeader
+        title={greeting}
+        lead="Übersicht für heute: weitermachen, Setup prüfen, Fortschritt sehen."
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Weiter üben">

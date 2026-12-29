@@ -25,6 +25,7 @@ vi.mock("@/lib/data", () => ({
   templatesQuery: { queryKey: ["templates"], queryFn: async () => [] },
   exercisesQuery: { queryKey: ["exercises"], queryFn: async () => [] },
   bumpSkillStat: async () => {},
+  profileLoopSettings: () => ({}),
   errorMessage: (error: unknown) => String(error),
 }));
 vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));

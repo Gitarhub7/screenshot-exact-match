@@ -1,4 +1,5 @@
 import { levelColors } from "@/design/tokens";
+import { loadCompletions, persistCompletions } from "@/lib/exercise-completions";
 import {
   rankProgressionExercises,
   type ExerciseRecord,
@@ -9,9 +10,7 @@ export const MAX_EXERCISE_LEVEL = 10;
 
 export type { RankedExercise };
 
-export function rankExercises(
-  rows: readonly ExerciseRecord[],
-): RankedExercise[] {
+export function rankExercises(rows: readonly ExerciseRecord[]): RankedExercise[] {
   return rankProgressionExercises(rows);
 }
 
@@ -86,6 +85,16 @@ export function readCompletedExercises(userId: string | null): string[] {
 export function writeCompletedExercises(userId: string | null, ids: string[]): void {
   if (typeof localStorage === "undefined") return;
   localStorage.setItem(progressStorageKey(userId), JSON.stringify([...new Set(ids)]));
+}
+
+export function loadCompletedExercises(userId: string | null): Promise<string[]> {
+  return loadCompletions(userId, "practice", () => readCompletedExercises(userId));
+}
+
+export function persistCompletedExercises(userId: string | null, ids: string[]): Promise<void> {
+  return persistCompletions(userId, "practice", ids, (next) =>
+    writeCompletedExercises(userId, next),
+  );
 }
 
 export function levelRingColor(level: number): string {

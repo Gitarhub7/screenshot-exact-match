@@ -8,6 +8,15 @@ import {
   type ExerciseRecord,
   type ExerciseRow,
 } from "@/lib/exercise-catalog";
+import {
+  DEFAULT_LOOP_SETTINGS,
+  hasStoredLoopSettings,
+  loopSettingsFromProfile,
+  loopSettingsPatch,
+  readLoopSettings,
+  sameLoopSettings,
+  type LoopSettings,
+} from "@/lib/loop-settings";
 import { publicTemplates } from "@/lib/template-status";
 
 export type Profile = Tables<"profiles">;
@@ -22,17 +31,37 @@ async function currentUserId(): Promise<string> {
   return data.user.id;
 }
 
+async function importLocalLoopSettings(profile: Profile): Promise<Profile> {
+  if (!hasStoredLoopSettings(profile.id)) return profile;
+  const remote = loopSettingsFromProfile(profile);
+  if (!sameLoopSettings(remote, DEFAULT_LOOP_SETTINGS)) return profile;
+  const local = readLoopSettings(profile.id);
+  if (sameLoopSettings(local, DEFAULT_LOOP_SETTINGS)) return profile;
+  const updated = await supabase
+    .from("profiles")
+    .update(loopSettingsPatch(local))
+    .eq("id", profile.id)
+    .select("*")
+    .single();
+  if (updated.error || !updated.data) return profile;
+  return updated.data;
+}
+
 async function loadProfile(id: string): Promise<Profile> {
   const existing = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
   if (existing.error) throw existing.error;
-  if (existing.data) return existing.data;
+  if (existing.data) return importLocalLoopSettings(existing.data);
   const created = await supabase
     .from("profiles")
     .insert({ id, note_naming: "international" })
     .select("*")
     .single();
   if (created.error) throw created.error;
-  return created.data;
+  return importLocalLoopSettings(created.data);
+}
+
+export function profileLoopSettings(profile: Profile | null | undefined): LoopSettings {
+  return profile ? loopSettingsFromProfile(profile) : readLoopSettings("guest");
 }
 
 export const profileQuery = queryOptions({

@@ -16,8 +16,8 @@ import {
   StateMessage,
 } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
-import { errorMessage, profileQuery, updateProfile } from "@/lib/data";
-import { readLoopSettings, writeLoopSettings, type LoopSettings } from "@/lib/loop-settings";
+import { errorMessage, profileLoopSettings, profileQuery, updateProfile } from "@/lib/data";
+import { loopSettingsPatch, type LoopSettings } from "@/lib/loop-settings";
 import { LEARNING_GOALS, SKILL_LEVELS } from "@/lib/templates";
 import { resolveNaming } from "@/music/core/theory";
 import {
@@ -55,8 +55,8 @@ function ProfilePage() {
   const [skill, setSkill] = useState(profile.skill_level ?? "");
   const [goals, setGoals] = useState<string[]>(profile.learning_goals);
   const [keys, setKeys] = useState<string[]>(profile.favorite_keys);
-  const [loop, setLoop] = useState<LoopSettings>(() => readLoopSettings(profile.id));
-  const [savedLoop, setSavedLoop] = useState<LoopSettings>(() => readLoopSettings(profile.id));
+  const [loop, setLoop] = useState<LoopSettings>(() => profileLoopSettings(profile));
+  const [savedLoop, setSavedLoop] = useState<LoopSettings>(() => profileLoopSettings(profile));
   const toggle = (list: string[], value: string) =>
     list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
   const dirty =
@@ -79,9 +79,9 @@ function ProfilePage() {
         skill_level: skill || null,
         learning_goals: goals,
         favorite_keys: keys,
+        ...loopSettingsPatch(loop),
       }),
     onSuccess: async (updated) => {
-      writeLoopSettings(profile.id, loop);
       setSavedLoop(loop);
       queryClient.setQueryData(profileQuery.queryKey, updated);
       toast.success("Profil gespeichert.");

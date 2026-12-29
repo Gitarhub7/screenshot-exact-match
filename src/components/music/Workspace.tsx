@@ -37,6 +37,8 @@ import {
   bumpSkillStat,
   errorMessage,
   exercisesQuery,
+  optionalProfileQuery,
+  profileLoopSettings,
   templatesQuery,
 } from "@/lib/data";
 import {
@@ -45,8 +47,8 @@ import {
   practiceExercisePair,
   practiceExercisePool,
   rankExercises,
-  readCompletedExercises,
-  writeCompletedExercises,
+  loadCompletedExercises,
+  persistCompletedExercises,
   type RankedExercise,
 } from "@/lib/exercises";
 import {
@@ -63,13 +65,12 @@ import {
 import {
   contentWithQualities,
   findSavedProgression,
-  progressionOwnerId,
-  readSavedProgressions,
-  saveProgression,
+  loadSavedProgressions,
+  persistProgression,
   type SavedProgression,
 } from "@/lib/saved-progressions";
 import { LAGE_SPAN, lageOptionLabel, lageWindow } from "@/lib/neck-view";
-import { loopOwnerId, readLoopSettings } from "@/lib/loop-settings";
+import { readLoopSettings } from "@/lib/loop-settings";
 import { progressionTemplates } from "@/lib/templates";
 import {
   compact,
@@ -141,6 +142,7 @@ export function Workspace({
   const { data: templates } = useSuspenseQuery(templatesQuery);
   const { data: exercises } = useSuspenseQuery(exercisesQuery);
   const { data: user } = useQuery(authUserQuery);
+  const { data: profile } = useQuery(optionalProfileQuery);
   const signedIn = Boolean(user);
   const { guitarType, maxFret, naming } = useGuitar(undefined, search.f);
 
@@ -186,15 +188,16 @@ export function Workspace({
   }, [signedIn]);
 
   useEffect(() => {
-    setCompleted(readCompletedExercises(user?.id ?? null));
+    void loadCompletedExercises(user?.id ?? null).then(setCompleted);
   }, [user?.id]);
 
   useEffect(() => {
-    setSavedProgressions(readSavedProgressions(progressionOwnerId(user?.id)));
+    void loadSavedProgressions(user?.id).then(setSavedProgressions);
   }, [user?.id]);
 
   useEffect(() => {
-    const loop = readLoopSettings(loopOwnerId(user?.id));
+    if (signedIn && !profile) return;
+    const loop = signedIn ? profileLoopSettings(profile) : readLoopSettings("guest");
     setPlayer((state) => ({
       ...state,
       barsPerChord: search.len === 2 ? 2 : loop.barsPerChord,
@@ -202,7 +205,7 @@ export function Workspace({
       beat: loop.beat,
       chords: loop.chords,
     }));
-  }, [user?.id, search.len]);
+  }, [signedIn, profile, search.len]);
 
   const mode = content?.mode ?? "minor";
   const parsedKey = parseKeyId(search.k ?? (search.t || search.c ? undefined : DEFAULT_KEY_ID));
@@ -298,8 +301,7 @@ export function Workspace({
     piece.segments.find((segment) => segment.chordIndex !== piece.segments[focusIndex]?.chordIndex);
   const positions = availablePositions(maxFret);
   const [boardLow, boardHigh] = lageWindow(wholeBoard ? null : position, maxFret);
-  const ownerId = progressionOwnerId(user?.id);
-  const savedMatch = findSavedProgression(ownerId, search.c);
+  const savedMatch = findSavedProgression(savedProgressions, search.c);
   const chordChanged = Object.keys(overrides).length > 0;
   const selectValue = savedMatch ? `saved:${savedMatch.id}` : (template?.template.id ?? "");
   const editing = editChord === null ? undefined : content.chords[editChord];
@@ -310,7 +312,7 @@ export function Workspace({
 
   const markDone = async (exercise: RankedExercise) => {
     const next = [...completed, exercise.id];
-    writeCompletedExercises(user?.id ?? null, next);
+    void persistCompletedExercises(user?.id ?? null, next);
     setCompleted(next);
     if (!signedIn) return;
     if (exercise.kind === "target_note") {
@@ -719,19 +721,24 @@ export function Workspace({
                     return segment?.chord.quality;
                   });
                   const nextContent = contentWithQualities(content, qualities);
-                  const saved = saveProgression(ownerId, {
+                  void persistProgression(user?.id, {
                     title: progressionChordLine(nextContent, key, naming),
                     content: nextContent,
                     keyId: keyId(key),
-                  });
-                  setSavedProgressions(readSavedProgressions(ownerId));
-                  onSearch({
-                    t: undefined,
-                    c: encodeProgression(saved.content),
-                    ov: undefined,
-                    k: keyId(key),
-                  });
-                  toast.success("Akkordfolge gespeichert.");
+                  })
+                    .then(async (saved) => {
+                      setSavedProgressions(await loadSavedProgressions(user?.id));
+                      onSearch({
+                        t: undefined,
+                        c: encodeProgression(saved.content),
+                        ov: undefined,
+                        k: keyId(key),
+                      });
+                      toast.success("Akkordfolge gespeichert.");
+                    })
+                    .catch((error: unknown) => {
+                      toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`);
+                    });
                 }}
               >
                 Neue Akkordfolge speichern
