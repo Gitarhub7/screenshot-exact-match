@@ -1,0 +1,125 @@
+import { Suspense, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { PracticePage } from "@/components/music/PracticePage";
+import { bundledExercises } from "@/lib/bundled-exercises";
+import { bundledTemplates } from "@/lib/bundled-templates";
+import type { WorkspaceSearch } from "@/lib/workspace-search";
+
+vi.mock("@/lib/data", () => ({
+  authUserQuery: { queryKey: ["auth-user"], queryFn: async () => null },
+  optionalProfileQuery: { queryKey: ["profile", "optional"], queryFn: async () => null },
+  templatesQuery: { queryKey: ["templates"], queryFn: async () => [] },
+  exercisesQuery: { queryKey: ["exercises"], queryFn: async () => [] },
+  bumpSkillStat: async () => {},
+  profileLoopSettings: () => ({}),
+  errorMessage: (error: unknown) => String(error),
+}));
+vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<typeof import("@tanstack/react-router")>()),
+  useNavigate: () => async () => {},
+}));
+
+afterEach(cleanup);
+
+function renderPage(user: { id: string } | null = { id: "test-user" }) {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(["templates"], bundledTemplates());
+  client.setQueryData(["exercises"], bundledExercises());
+  client.setQueryData(["auth-user"], user);
+  client.setQueryData(["profile", "optional"], null);
+  function Host() {
+    const [search, setSearch] = useState<WorkspaceSearch>({});
+    return (
+      <PracticePage
+        search={search}
+        onSearch={(patch) => setSearch((prev) => ({ ...prev, ...patch }))}
+      />
+    );
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <Suspense fallback={null}>
+        <Host />
+      </Suspense>
+    </QueryClientProvider>,
+  );
+  const sections = within(screen.getByRole("group", { name: "Übungsbereich" }));
+  return (name: string) => sections.getByRole("button", { name });
+}
+
+const params = () => within(screen.getByTestId("constraints"));
+
+function expectNoteNames() {
+  expect(screen.queryByRole("combobox", { name: "Anzeige" })).toBeNull();
+  const markers = screen.getAllByTestId("fret-marker");
+  expect(markers.length).toBeGreaterThan(0);
+  for (const marker of markers) expect(marker.textContent).toMatch(/^[A-H]/);
+}
+
+describe("Übungen page", { timeout: 20000 }, () => {
+  it("starts with the chord progression and switches between the three sections", () => {
+    const section = renderPage();
+    expect(section("Akkordfolge")).toHaveAttribute("aria-pressed", "true");
+    expect(params().getByRole("combobox", { name: "Wähle eine Akkordfolge" })).toBeInTheDocument();
+    expectNoteNames();
+
+    fireEvent.click(section("Skala"));
+    expect(section("Skala")).toHaveAttribute("aria-pressed", "true");
+    for (const name of ["Grundton", "Tonleiter", "Lage", "Intervall"]) {
+      expect(params().getByRole("combobox", { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByText("weiterer Akkordton")).toBeNull();
+    expect(screen.getByText("Ton der Tonleiter")).toBeInTheDocument();
+    expectNoteNames();
+
+    fireEvent.click(section("Akkorde"));
+    expect(params().getByRole("combobox", { name: "Akkordtyp" })).toBeInTheDocument();
+    expect(params().queryByRole("combobox", { name: "Tonleiter" })).toBeNull();
+    expect(screen.getAllByTestId("chord-diagram").length).toBeGreaterThan(0);
+
+    fireEvent.click(section("Akkordfolge"));
+    expect(screen.getByText("weiterer Akkordton")).toBeInTheDocument();
+  });
+
+  it("shows note names for interval targets and during scale exercises", () => {
+    const section = renderPage();
+    fireEvent.click(section("Skala"));
+    const intervals = params().getByRole("combobox", { name: "Intervall" });
+    fireEvent.change(intervals, { target: { value: "#4" } });
+    fireEvent.click(screen.getAllByTestId("fret-marker")[0]!);
+    expect(document.querySelector('[data-target="true"]')).not.toBeNull();
+    expectNoteNames();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Übung starten" })[0]!);
+    expect(screen.getByRole("button", { name: "Übung beenden" })).toBeInTheDocument();
+    expectNoteNames();
+
+    fireEvent.click(section("Akkorde"));
+    fireEvent.click(section("Skala"));
+    expect(screen.queryByRole("button", { name: "Übung beenden" })).toBeNull();
+  });
+
+  it("offers guests a login for scale exercises", () => {
+    const section = renderPage(null);
+    fireEvent.click(section("Skala"));
+    expect(screen.getByRole("button", { name: "Für Übungen anmelden" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Übung starten" })).toBeNull();
+  });
+
+  it("opens all chord progressions in a dialog and applies the choice", () => {
+    renderPage(null);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Alle Akkordfolgen" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Alle Akkordfolgen" }));
+    fireEvent.change(dialog.getByLabelText("Akkorde"), { target: { value: "D A Bm G" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Varianten zeigen" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Wähle eine Akkordfolge" })).toHaveTextContent(
+      "Eigene Folge",
+    );
+  });
+});

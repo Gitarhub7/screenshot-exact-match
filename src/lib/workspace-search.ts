@@ -2,7 +2,13 @@ import { compact, isVariant, num, str } from "@/lib/workspace-params";
 import { type Meter, METER_IDS, type Variant } from "@/music/core/progression";
 import { clampMaxFret } from "@/music/guitar/fretboard";
 
+/** Sections of the practice page. The chord progression is the default and stays out of the URL. */
+export type PracticeSection = "akkordfolge" | "skala" | "akkorde";
+
 export interface WorkspaceSearch {
+  bereich?: Exclude<PracticeSection, "akkordfolge"> | undefined;
+  /** Opens the overview of all chord progressions. */
+  alle?: 1 | undefined;
   t?: string | undefined;
   c?: string | undefined;
   k?: string | undefined;
@@ -19,7 +25,10 @@ export function parseWorkspaceSearch(search: Record<string, unknown>): Workspace
   const v = search["v"];
   const m = search["m"];
   const maxFret = num(search["f"]);
-  return compact({
+  const section = search["bereich"];
+  const parsed: WorkspaceSearch = {
+    bereich: section === "skala" || section === "akkorde" ? section : undefined,
+    alle: num(search["alle"]) === 1 ? 1 : undefined,
     t: str(search["t"]),
     c: str(search["c"]),
     k: str(search["k"]),
@@ -30,5 +39,6 @@ export function parseWorkspaceSearch(search: Record<string, unknown>): Workspace
     bpm: num(search["bpm"]),
     m: METER_IDS.includes(m as Meter) ? (m as Meter) : undefined,
     len: num(search["len"]),
-  });
+  };
+  return compact({ ...parsed });
 }

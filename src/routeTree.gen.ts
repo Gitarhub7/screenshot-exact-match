@@ -12,10 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as GriffbrettRouteImport } from './routes/griffbrett'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedGriffbrettRouteImport } from './routes/_authenticated/griffbrett'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedProfilRouteImport } from './routes/_authenticated/profil'
 import { Route as AkkordfolgenIndexRouteImport } from './routes/akkordfolgen.index'
@@ -35,6 +35,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GriffbrettRoute = GriffbrettRouteImport.update({
+  id: '/griffbrett',
+  path: '/griffbrett',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -48,11 +53,6 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedGriffbrettRoute = AuthenticatedGriffbrettRouteImport.update({
-  id: '/griffbrett',
-  path: '/griffbrett',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
@@ -79,10 +79,10 @@ const AkkordfolgenSpielenRoute = AkkordfolgenSpielenRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/griffbrett': typeof GriffbrettRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/griffbrett': typeof AuthenticatedGriffbrettRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profil': typeof AuthenticatedProfilRoute
   '/akkordfolgen/spielen': typeof AkkordfolgenSpielenRoute
@@ -91,10 +91,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/griffbrett': typeof GriffbrettRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/griffbrett': typeof AuthenticatedGriffbrettRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profil': typeof AuthenticatedProfilRoute
   '/akkordfolgen/spielen': typeof AkkordfolgenSpielenRoute
@@ -105,10 +105,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/griffbrett': typeof GriffbrettRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
-  '/_authenticated/griffbrett': typeof AuthenticatedGriffbrettRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/profil': typeof AuthenticatedProfilRoute
   '/akkordfolgen/spielen': typeof AkkordfolgenSpielenRoute
@@ -119,10 +119,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/griffbrett'
     | '/reset-password'
     | '/admin'
     | '/dashboard'
-    | '/griffbrett'
     | '/onboarding'
     | '/profil'
     | '/akkordfolgen/spielen'
@@ -131,10 +131,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/griffbrett'
     | '/reset-password'
     | '/admin'
     | '/dashboard'
-    | '/griffbrett'
     | '/onboarding'
     | '/profil'
     | '/akkordfolgen/spielen'
@@ -144,10 +144,10 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/griffbrett'
     | '/reset-password'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
-    | '/_authenticated/griffbrett'
     | '/_authenticated/onboarding'
     | '/_authenticated/profil'
     | '/akkordfolgen/spielen'
@@ -158,6 +158,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  GriffbrettRoute: typeof GriffbrettRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   AkkordfolgenSpielenRoute: typeof AkkordfolgenSpielenRoute
   AkkordfolgenIndexRoute: typeof AkkordfolgenIndexRoute
@@ -186,6 +187,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/griffbrett': {
+      id: '/griffbrett'
+      path: '/griffbrett'
+      fullPath: '/griffbrett'
+      preLoaderRoute: typeof GriffbrettRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -205,13 +213,6 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/griffbrett': {
-      id: '/_authenticated/griffbrett'
-      path: '/griffbrett'
-      fullPath: '/griffbrett'
-      preLoaderRoute: typeof AuthenticatedGriffbrettRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/onboarding': {
@@ -248,7 +249,6 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedGriffbrettRoute: typeof AuthenticatedGriffbrettRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedProfilRoute: typeof AuthenticatedProfilRoute
 }
@@ -256,7 +256,6 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedGriffbrettRoute: AuthenticatedGriffbrettRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedProfilRoute: AuthenticatedProfilRoute,
 }
@@ -268,6 +267,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  GriffbrettRoute: GriffbrettRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   AkkordfolgenSpielenRoute: AkkordfolgenSpielenRoute,
   AkkordfolgenIndexRoute: AkkordfolgenIndexRoute,

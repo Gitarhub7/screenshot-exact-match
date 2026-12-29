@@ -805,7 +805,10 @@ export function FretboardLegend({
   withPlayed = true,
   withScale = true,
   withChord = true,
+  scaleOnly = false,
 }: {
+  /** Scale practice without chords: root and scale tones only. */
+  scaleOnly?: boolean;
   withTarget?: boolean;
   withPlayed?: boolean;
   withScale?: boolean;
@@ -813,13 +816,13 @@ export function FretboardLegend({
 }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      {withChord && (
+      {(withChord || scaleOnly) && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full bg-primary" />
-          Grundton des Akkords
+          {scaleOnly ? "Grundton" : "Grundton des Akkords"}
         </li>
       )}
-      {withChord && (
+      {withChord && !scaleOnly && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full bg-tone" />
           weiterer Akkordton
@@ -831,7 +834,7 @@ export function FretboardLegend({
           Ton der Tonleiter
         </li>
       )}
-      {withPlayed && (
+      {withPlayed && !scaleOnly && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full border-2 border-played bg-tone" />
           gespielter Griff

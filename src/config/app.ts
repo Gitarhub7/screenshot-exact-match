@@ -11,9 +11,8 @@ export const APP_TAGLINE = brand.slogan;
 export const APP_DESCRIPTION = brand.lead;
 
 export const NAV_ITEMS = [
+  { to: "/", label: "Übungen" },
   { to: "/dashboard", label: "Heute" },
-  { to: "/akkordfolgen", label: "Akkordfolgen" },
-  { to: "/griffbrett", label: "Griffbrett" },
   { to: "/profil", label: "Profil" },
 ] as const;
 

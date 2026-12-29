@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate as useRouterNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
-import { AppHeader } from "@/components/AppHeader";
+import { AllProgressions } from "@/components/music/AllProgressions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -24,7 +23,13 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
-import { CompactSelect, Panel, StateMessage } from "@/components/music/controls";
+import {
+  CompactSelect,
+  Panel,
+  SETTINGS_BAR,
+  SETTINGS_LABEL,
+  StateMessage,
+} from "@/components/music/controls";
 import { Fretboard } from "@/components/music/Fretboard";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { TabLegend, TabView } from "@/components/music/TabView";
@@ -73,7 +78,6 @@ import { LAGE_SPAN, lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { readLoopSettings } from "@/lib/loop-settings";
 import { progressionTemplates } from "@/lib/templates";
 import {
-  compact,
   decodeOverrides,
   decodeProgression,
   encodeOverrides,
@@ -95,14 +99,9 @@ import {
   notePc,
   parseKeyId,
 } from "@/music/core/theory";
-import {
-  MAX_MAX_FRET,
-  MIN_MAX_FRET,
-  availablePositions,
-  clampPosition,
-} from "@/music/guitar/fretboard";
+import { availablePositions, clampPosition } from "@/music/guitar/fretboard";
 import { DEFAULT_POSITION, realizeProgression } from "@/music/guitar/realize";
-import { type LabelMode, chordFocus } from "@/music/guitar/tab";
+import { chordFocus } from "@/music/guitar/tab";
 
 const ROLE_LABEL: Record<ChordToneRole, string> = {
   root: "Grundton",
@@ -138,7 +137,6 @@ export function Workspace({
   search: WorkspaceSearch;
   onSearch: (patch: Partial<WorkspaceSearch>) => void;
 }) {
-  const routerNavigate = useRouterNavigate();
   const { data: templates } = useSuspenseQuery(templatesQuery);
   const { data: exercises } = useSuspenseQuery(exercisesQuery);
   const { data: user } = useQuery(authUserQuery);
@@ -158,7 +156,6 @@ export function Workspace({
 
   const [selectedSegment, setSelectedSegment] = useState(0);
   const [beat, setBeat] = useState<number | null>(null);
-  const [labels, setLabels] = useState<LabelMode>("notes");
   const [layers, setLayers] = useState<FretboardLayers>(DEFAULT_FRETBOARD_LAYERS);
   const [activeExercise, setActiveExercise] = useState<RankedExercise | null>(null);
   const boardSectionRef = useRef<HTMLElement>(null);
@@ -252,29 +249,45 @@ export function Workspace({
     ],
   );
 
-  const leaveTo = async (target: { type: "list" } | { type: "template"; id: string }) => {
-    if (target.type === "list") {
-      await routerNavigate({ to: "/akkordfolgen" });
-      return;
-    }
-    onSearch({
-      t: target.id,
-      c: undefined,
-      ov: undefined,
-      k: search.k,
-    });
-  };
+  const overview = (
+    <AllProgressions
+      open={search.alle === 1}
+      onOpenChange={(open) => onSearch({ alle: open ? 1 : undefined })}
+      saved={savedProgressions}
+      naming={naming}
+      onPick={(choice) => {
+        setSelectedSegment(0);
+        setBoardReset((value) => value + 1);
+        onSearch({
+          t: undefined,
+          c: undefined,
+          k: undefined,
+          v: undefined,
+          p: undefined,
+          ov: undefined,
+          alle: undefined,
+          ...choice,
+        });
+      }}
+    />
+  );
+  const overviewButton = (
+    <Button variant="secondary" className="h-11" onClick={() => onSearch({ alle: 1 })}>
+      Alle Akkordfolgen
+    </Button>
+  );
 
   if (!content || !piece) {
     return (
-      <StateMessage
-        title="Diese Akkordfolge gibt es nicht"
-        text="Wähle eine Vorlage aus der Übersicht."
-      >
-        <Button asChild>
-          <Link to="/akkordfolgen">Zu den Akkordfolgen</Link>
-        </Button>
-      </StateMessage>
+      <>
+        <StateMessage
+          title="Diese Akkordfolge gibt es nicht"
+          text="Wähle eine Vorlage aus der Übersicht."
+        >
+          {overviewButton}
+        </StateMessage>
+        {overview}
+      </>
     );
   }
 
@@ -288,7 +301,12 @@ export function Workspace({
   const focusSegment = piece.segments[focusIndex];
   const activeTarget = activeExercise?.kind === "target_note" ? activeExercise : undefined;
   const targetRole: ChordToneRole = activeTarget?.content.tone ?? "third";
-  const focus = chordFocus(piece, focusIndex, { labels, naming, targetRole, fullNeck: true });
+  const focus = chordFocus(piece, focusIndex, {
+    labels: "notes",
+    naming,
+    targetRole,
+    fullNeck: true,
+  });
   const fretMarkers = filterFretMarkers(focus.markers, {
     ...layers,
     target: layers.target && Boolean(activeTarget),
@@ -305,10 +323,6 @@ export function Workspace({
   const chordChanged = Object.keys(overrides).length > 0;
   const selectValue = savedMatch ? `saved:${savedMatch.id}` : (template?.template.id ?? "");
   const editing = editChord === null ? undefined : content.chords[editChord];
-  const maxFretOptions = Array.from(
-    { length: MAX_MAX_FRET - MIN_MAX_FRET + 1 },
-    (_, index) => MIN_MAX_FRET + index,
-  );
 
   const markDone = async (exercise: RankedExercise) => {
     const next = [...completed, exercise.id];
@@ -355,126 +369,104 @@ export function Workspace({
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden pb-24 md:pb-8">
-      <AppHeader />
-      <main className="mx-auto w-full max-w-[90rem] min-w-0 space-y-2 px-4 py-2 sm:px-8">
-        {!hintOpen && <p className="sr-only">{APP_LEAD}</p>}
-        {hintOpen && (
-          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card/80 px-3 py-1.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm text-foreground">{APP_LEAD}</p>
-              <ol className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                <li>1. Akkordfolge wählen</li>
-                <li>2. Passende Töne sehen</li>
-                <li>3. Übung starten</li>
-              </ol>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 self-start sm:self-auto"
-              onClick={dismissHint}
-            >
-              Überspringen
-            </Button>
+    <div className="min-w-0 space-y-2">
+      {!hintOpen && <p className="sr-only">{APP_LEAD}</p>}
+      {hintOpen && (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card/80 px-3 py-1.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm text-foreground">{APP_LEAD}</p>
+            <ol className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+              <li>1. Akkordfolge wählen</li>
+              <li>2. Passende Töne sehen</li>
+              <li>3. Übung starten</li>
+            </ol>
           </div>
-        )}
-
-        <div data-testid="constraints" className="space-y-2">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
-            <Select
-              value={selectValue}
-              onValueChange={(id) => {
-                if (id.startsWith("saved:")) {
-                  const saved = savedProgressions.find((entry) => entry.id === id.slice(6));
-                  if (!saved) return;
-                  onSearch({
-                    t: undefined,
-                    c: encodeProgression(saved.content),
-                    ov: undefined,
-                    k: saved.keyId,
-                  });
-                  return;
-                }
-                if (id && id !== template?.template.id) void leaveTo({ type: "template", id });
-              }}
-            >
-              <SelectTrigger
-                className="h-11 min-w-0 flex-1 text-base font-semibold lg:max-w-2xl"
-                aria-label="Wähle eine Akkordfolge"
-              >
-                <span className="truncate">{progressionLabel}</span>
-              </SelectTrigger>
-              <SelectContent className="max-w-[calc(100vw-1.5rem)]">
-                {savedProgressions.length > 0 && (
-                  <SelectGroup>
-                    <SelectLabel>Gespeichert</SelectLabel>
-                    {savedProgressions.map((entry) => (
-                      <SelectItem key={entry.id} value={`saved:${entry.id}`}>
-                        <span className="font-medium">{entry.title}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                )}
-                {(["major", "minor"] as const).map((group) => (
-                  <SelectGroup key={group}>
-                    <SelectLabel>{group === "major" ? "Dur" : "Moll"}</SelectLabel>
-                    {progressions
-                      .filter((entry) => entry.content.mode === group)
-                      .map((entry) => (
-                        <SelectItem key={entry.template.id} value={entry.template.id}>
-                          <span className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
-                            <span className="text-muted-foreground">
-                              {progressionOptionLabel(entry.content)}
-                            </span>
-                            <span className="font-medium">
-                              {progressionChordLine(entry.content, key, naming)}
-                            </span>
-                          </span>
-                        </SelectItem>
-                      ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {axisHint && <p className="text-xs text-muted-foreground">{axisHint}</p>}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 self-start sm:self-auto"
+            onClick={dismissHint}
+          >
+            Überspringen
+          </Button>
         </div>
+      )}
 
-        <section
-          ref={boardSectionRef}
-          className="rounded-xl border border-border bg-card/40 px-3 py-3 sm:px-5 sm:py-4"
-        >
-          <div className="mb-3 flex flex-col gap-3 xl:flex-row xl:items-end xl:gap-8">
-            <div className="flex flex-wrap items-end gap-2">
-              {focusSegment && (
-                <div
-                  key={focusIndex}
-                  className={`rounded-lg border border-primary bg-accent px-3 py-1.5 ${reducedMotion ? "" : "chord-flash"}`}
+      <div data-testid="constraints" className={SETTINGS_BAR}>
+        <PracticePlayer
+          label="Einstellungen"
+          piece={piece}
+          settings={player}
+          onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
+          onBeat={setBeat}
+          leading={
+            <>
+              <div className="-order-2 col-span-2 flex min-w-0 flex-col gap-1 sm:order-none sm:basis-full lg:flex-1 lg:basis-64 xl:basis-0">
+                <span aria-hidden className={SETTINGS_LABEL}>
+                  Akkordfolge
+                </span>
+                <Select
+                  value={selectValue}
+                  onValueChange={(id) => {
+                    if (id.startsWith("saved:")) {
+                      const saved = savedProgressions.find((entry) => entry.id === id.slice(6));
+                      if (!saved) return;
+                      onSearch({
+                        t: undefined,
+                        c: encodeProgression(saved.content),
+                        ov: undefined,
+                        k: saved.keyId,
+                      });
+                      return;
+                    }
+                    if (id && id !== template?.template.id) {
+                      onSearch({ t: id, c: undefined, ov: undefined, k: search.k });
+                    }
+                  }}
                 >
-                  <p className="text-xs text-muted-foreground">Aktuell</p>
-                  <p className="font-display text-2xl font-semibold leading-none sm:text-3xl">
-                    {currentChordName}
-                  </p>
-                </div>
-              )}
-              {nextSegment && (
-                <div className="rounded-lg border border-border px-3 py-1.5">
-                  <p className="text-xs text-muted-foreground">Als Nächstes</p>
-                  <p className="font-display text-xl font-semibold leading-none text-muted-foreground sm:text-2xl">
-                    {nextChordName}
-                  </p>
-                </div>
-              )}
-            </div>
-            <div
-              role="group"
-              aria-label="Griffbrett einstellen"
-              className="grid min-w-0 flex-1 grid-cols-2 items-end gap-x-3 gap-y-2 sm:flex sm:flex-wrap"
-            >
+                  <SelectTrigger
+                    title={progressionLabel}
+                    className="h-10 min-w-0 gap-1 bg-background px-2.5 text-sm font-semibold"
+                    aria-label="Wähle eine Akkordfolge"
+                  >
+                    <span className="truncate">{progressionLabel}</span>
+                  </SelectTrigger>
+                  <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+                    {savedProgressions.length > 0 && (
+                      <SelectGroup>
+                        <SelectLabel>Gespeichert</SelectLabel>
+                        {savedProgressions.map((entry) => (
+                          <SelectItem key={entry.id} value={`saved:${entry.id}`}>
+                            <span className="font-medium">{entry.title}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )}
+                    {(["major", "minor"] as const).map((group) => (
+                      <SelectGroup key={group}>
+                        <SelectLabel>{group === "major" ? "Dur" : "Moll"}</SelectLabel>
+                        {progressions
+                          .filter((entry) => entry.content.mode === group)
+                          .map((entry) => (
+                            <SelectItem key={entry.template.id} value={entry.template.id}>
+                              <span className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+                                <span className="text-muted-foreground">
+                                  {progressionOptionLabel(entry.content)}
+                                </span>
+                                <span className="font-medium">
+                                  {progressionChordLine(entry.content, key, naming)}
+                                </span>
+                              </span>
+                            </SelectItem>
+                          ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <CompactSelect
-                prominent
-                className="sm:w-36"
+                toolbar
+                className="-order-1 sm:order-none sm:w-28 xl:w-[6.5rem] xl:shrink-0"
                 label="Tonart"
                 value={keyId(key)}
                 onChange={(next) => onSearch({ k: next })}
@@ -484,8 +476,8 @@ export function Workspace({
                 }))}
               />
               <CompactSelect
-                prominent
-                className="order-first col-span-2 sm:order-none sm:w-64"
+                toolbar
+                className="col-span-2 sm:w-56 xl:w-[13rem] xl:shrink-0"
                 label="Lage"
                 groupLabel="Handpositionen (sichtbarer Ausschnitt)"
                 describedBy="lage-hint"
@@ -503,277 +495,256 @@ export function Workspace({
                 ]}
               />
               <CompactSelect
-                prominent
-                className="sm:w-32"
-                label="Höchster Bund"
-                value={maxFret}
-                onChange={(next) =>
-                  onSearch({ f: next, p: wholeBoard ? -1 : clampPosition(position, next) })
-                }
-                options={maxFretOptions.map((value) => ({ value, label: String(value) }))}
+                toolbar
+                className="-order-1 sm:order-none sm:w-32 xl:w-[7.5rem] xl:shrink-0"
+                label="Variante"
+                value={variant}
+                onChange={(next) => {
+                  onSearch({ v: next, p: undefined });
+                  setBoardReset((value) => value + 1);
+                }}
+                options={VARIANTS.map((entry) => ({ value: entry.id, label: entry.label }))}
               />
-              <CompactSelect
-                prominent
-                className="col-span-2 sm:w-32"
-                label="Anzeige"
-                value={labels}
-                onChange={setLabels}
-                options={[
-                  { value: "notes", label: "Noten" },
-                  { value: "intervals", label: "Intervalle" },
-                ]}
-              />
-            </div>
+            </>
+          }
+        />
+      </div>
+      {axisHint && <p className="text-xs text-muted-foreground">{axisHint}</p>}
+
+      <section
+        ref={boardSectionRef}
+        className="scroll-mt-24 rounded-xl border border-border bg-card/40 px-3 py-3 sm:px-5 sm:py-4"
+      >
+        <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+          <div className="flex flex-wrap items-end gap-2">
+            {focusSegment && (
+              <div
+                key={focusIndex}
+                className={`rounded-lg border border-primary bg-accent px-3 py-1.5 ${reducedMotion ? "" : "chord-flash"}`}
+              >
+                <p className="text-xs text-muted-foreground">Aktuell</p>
+                <p className="font-display text-2xl font-semibold leading-none sm:text-3xl">
+                  {currentChordName}
+                </p>
+              </div>
+            )}
+            {nextSegment && (
+              <div className="rounded-lg border border-border px-3 py-1.5">
+                <p className="text-xs text-muted-foreground">Als Nächstes</p>
+                <p className="font-display text-xl font-semibold leading-none text-muted-foreground sm:text-2xl">
+                  {nextChordName}
+                </p>
+              </div>
+            )}
           </div>
-          <p id="lage-hint" className="mb-2 text-[13px] leading-snug text-muted-foreground">
+          <p
+            id="lage-hint"
+            className="text-[13px] leading-snug text-muted-foreground lg:max-w-md lg:text-right"
+          >
             Jede Lage zeigt {LAGE_SPAN} Bünde. Die typischen Handpositionen liegen 2–3 Bünde
             auseinander und überlappen sich.
           </p>
-          <div
-            className={
-              activeExercise ? "flex flex-col gap-4 xl:flex-row xl:items-stretch" : undefined
-            }
-          >
-            <div className="min-w-0 flex-1">
-              <Fretboard
-                markers={fretMarkers}
-                lowFret={boardLow}
-                highFret={boardHigh}
-                maxFret={maxFret}
-                naming={naming}
-                interactive
-                resetKey={`${boardReset}:${maxFret}`}
-                allowWholeLage
-                onLageChange={(next) => {
-                  const mapped = next === null ? -1 : next;
-                  if (mapped !== (wholeBoard ? -1 : position)) onSearch({ p: mapped });
-                }}
-                label="Griffbrett mit Akkordtönen und Zielton"
-              />
-              <div
-                role="group"
-                aria-label="Ebenen auf dem Griffbrett"
-                className="mt-2 flex flex-wrap gap-2"
-              >
-                {(
-                  [
-                    ["root", "Grundton des Akkords", "bg-primary"],
-                    ["tone", "weiterer Akkordton", "bg-tone"],
-                    ["scale", "Ton der Tonleiter", "bg-fret-scale"],
-                    ["played", "gespielter Griff", "border-2 border-played bg-tone"],
-                    ...(activeTarget
-                      ? ([["target", "Zielton", "border-2 border-target"]] as const)
-                      : []),
-                  ] as const
-                ).map(([id, label, swatch]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={layers[id]}
-                    onClick={() => setLayers((state) => ({ ...state, [id]: !state[id] }))}
+        </div>
+        <div
+          className={
+            activeExercise ? "flex flex-col gap-4 xl:flex-row xl:items-stretch" : undefined
+          }
+        >
+          <div className="min-w-0 flex-1">
+            <Fretboard
+              markers={fretMarkers}
+              lowFret={boardLow}
+              highFret={boardHigh}
+              maxFret={maxFret}
+              naming={naming}
+              interactive
+              resetKey={`${boardReset}:${maxFret}`}
+              allowWholeLage
+              onLageChange={(next) => {
+                const mapped = next === null ? -1 : next;
+                if (mapped !== (wholeBoard ? -1 : position)) onSearch({ p: mapped });
+              }}
+              label="Griffbrett mit Akkordtönen und Zielton"
+            />
+            <div
+              role="group"
+              aria-label="Ebenen auf dem Griffbrett"
+              className="mt-2 flex flex-wrap gap-2"
+            >
+              {(
+                [
+                  ["root", "Grundton des Akkords", "bg-primary"],
+                  ["tone", "weiterer Akkordton", "bg-tone"],
+                  ["scale", "Ton der Tonleiter", "bg-fret-scale"],
+                  ["played", "gespielter Griff", "border-2 border-played bg-tone"],
+                  ...(activeTarget
+                    ? ([["target", "Zielton", "border-2 border-target"]] as const)
+                    : []),
+                ] as const
+              ).map(([id, label, swatch]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={layers[id]}
+                  onClick={() => setLayers((state) => ({ ...state, [id]: !state[id] }))}
+                  className={
+                    layers[id]
+                      ? "inline-flex min-h-10 items-center gap-2 rounded-full border border-primary bg-primary/15 py-1 pr-2 pl-3 text-sm font-semibold text-foreground"
+                      : "inline-flex min-h-10 items-center gap-2 rounded-full border border-dashed border-muted-foreground/60 bg-transparent py-1 pr-1.5 pl-3 text-sm text-muted-foreground hover:text-foreground"
+                  }
+                >
+                  <span
+                    aria-hidden
+                    className={`size-3.5 shrink-0 rounded-full ${swatch} ${layers[id] ? "" : "opacity-50"}`}
+                  />
+                  {label}
+                  <span
+                    aria-hidden
                     className={
                       layers[id]
-                        ? "inline-flex min-h-10 items-center gap-2 rounded-full border border-primary bg-primary/15 py-1 pr-2 pl-3 text-sm font-semibold text-foreground"
-                        : "inline-flex min-h-10 items-center gap-2 rounded-full border border-dashed border-muted-foreground/60 bg-transparent py-1 pr-1.5 pl-3 text-sm text-muted-foreground hover:text-foreground"
+                        ? "inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+                        : "inline-flex min-w-12 items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground"
                     }
                   >
-                    <span
-                      aria-hidden
-                      className={`size-3.5 shrink-0 rounded-full ${swatch} ${layers[id] ? "" : "opacity-50"}`}
-                    />
-                    {label}
-                    <span
-                      aria-hidden
-                      className={
-                        layers[id]
-                          ? "inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                          : "inline-flex min-w-12 items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground"
-                      }
-                    >
-                      {layers[id] ? <Check className="size-3.5" strokeWidth={3} /> : "Aus"}
-                    </span>
-                  </button>
-                ))}
-              </div>
+                    {layers[id] ? <Check className="size-3.5" strokeWidth={3} /> : "Aus"}
+                  </span>
+                </button>
+              ))}
             </div>
-            {activeExercise && (
-              <aside className="min-w-0 rounded-lg border border-primary/40 bg-accent/40 p-4 xl:w-80">
-                <p className="text-xs font-semibold text-primary">Aktive Übung</p>
-                <div className="mt-2 flex items-start gap-3">
-                  <LevelRing level={activeExercise.level} />
-                  <h3 className="text-lg font-semibold">{activeExercise.title}</h3>
-                </div>
-                <p className="mt-2 text-sm">{activeExercise.instruction}</p>
-                {activeTarget && (
-                  <p className="mt-2 text-sm font-medium">
-                    Auf dem Griffbrett pulsiert jeweils die{" "}
-                    {targetToneCaption(targetRole, focus.targetLabel)} des nächsten Akkords.
-                  </p>
-                )}
-                <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
-                  {activeExercise.steps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-                <Button
-                  variant="secondary"
-                  className="mt-4 h-11"
-                  onClick={() => setActiveExercise(null)}
-                >
-                  Übung beenden
-                </Button>
-              </aside>
-            )}
           </div>
-        </section>
-
-        <div className="rounded-lg border border-border bg-card/70 px-3 py-2">
-          <PracticePlayer
-            piece={piece}
-            settings={player}
-            onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
-            onBeat={setBeat}
-            leading={
-              <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
-                <span aria-hidden className="text-xs text-muted-foreground">
-                  Variante
-                </span>
-                <div
-                  className="flex flex-wrap items-center gap-1.5"
-                  role="group"
-                  aria-label="Variante"
-                >
-                  {VARIANTS.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      aria-pressed={variant === entry.id}
-                      onClick={() => {
-                        onSearch({ v: entry.id, p: undefined });
-                        setBoardReset((value) => value + 1);
-                      }}
-                      className={
-                        variant === entry.id
-                          ? "h-9 rounded-full border border-primary bg-primary px-3 text-xs font-semibold tracking-wide text-primary-foreground shadow-sm"
-                          : "h-9 rounded-full border border-border/80 bg-background/70 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
-                      }
-                    >
-                      {entry.label}
-                    </button>
-                  ))}
-                </div>
+          {activeExercise && (
+            <aside className="min-w-0 rounded-lg border border-primary/40 bg-accent/40 p-4 xl:w-80">
+              <p className="text-xs font-semibold text-primary">Aktive Übung</p>
+              <div className="mt-2 flex items-start gap-3">
+                <LevelRing level={activeExercise.level} />
+                <h3 className="text-lg font-semibold">{activeExercise.title}</h3>
               </div>
-            }
-          />
+              <p className="mt-2 text-sm">{activeExercise.instruction}</p>
+              {activeTarget && (
+                <p className="mt-2 text-sm font-medium">
+                  Auf dem Griffbrett pulsiert jeweils die{" "}
+                  {targetToneCaption(targetRole, focus.targetLabel)} des nächsten Akkords.
+                </p>
+              )}
+              <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
+                {activeExercise.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <Button
+                variant="secondary"
+                className="mt-4 h-11"
+                onClick={() => setActiveExercise(null)}
+              >
+                Übung beenden
+              </Button>
+            </aside>
+          )}
         </div>
+      </section>
 
-        <Panel title="Nächste Übung">
-          <ol className="grid gap-3 lg:grid-cols-2">
-            {visibleExercises.map((exercise) => (
-              <ExerciseCard
-                key={exercise.id}
-                exercise={exercise}
-                done={completedSet.has(exercise.id)}
-                highlighted={nextExercise?.id === exercise.id}
-                active={activeExercise?.id === exercise.id}
-                onStart={() => startExercise(exercise)}
-                onDone={() => markDone(exercise)}
+      <Panel title="Nächste Übung">
+        <ol className="grid gap-3 lg:grid-cols-2">
+          {visibleExercises.map((exercise) => (
+            <ExerciseCard
+              key={exercise.id}
+              exercise={exercise}
+              done={completedSet.has(exercise.id)}
+              highlighted={nextExercise?.id === exercise.id}
+              active={activeExercise?.id === exercise.id}
+              onStart={() => startExercise(exercise)}
+              onDone={() => markDone(exercise)}
+            />
+          ))}
+        </ol>
+      </Panel>
+
+      <Panel title="Griffbilder" className="min-w-0 p-3 sm:p-4">
+        <div className="flex max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-2">
+          {piece.segments.map((segment) => {
+            const current = segment.index === focusIndex;
+            const next = nextSegment?.index === segment.index && !current;
+            return (
+              <ChordDiagram
+                key={segment.index}
+                voicing={segment.voicing}
+                root={segment.resolved.root}
+                quality={segment.resolved.quality}
+                name={chordSymbol(segment.resolved.root, segment.resolved.quality, naming)}
+                caption={romanNumeral(segment.chord, mode)}
+                active={current}
+                next={next}
+                labels="notes"
+                naming={naming}
+                onClick={() => setSelectedSegment(segment.index)}
               />
-            ))}
-          </ol>
-        </Panel>
-
-        <Panel title="Griffbilder" className="min-w-0 p-3 sm:p-4">
-          <div className="flex max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-2">
-            {piece.segments.map((segment) => {
-              const current = segment.index === focusIndex;
-              const next = nextSegment?.index === segment.index && !current;
-              return (
-                <ChordDiagram
-                  key={segment.index}
-                  voicing={segment.voicing}
-                  root={segment.resolved.root}
-                  quality={segment.resolved.quality}
-                  name={chordSymbol(segment.resolved.root, segment.resolved.quality, naming)}
-                  caption={romanNumeral(segment.chord, mode)}
-                  active={current}
-                  next={next}
-                  labels={labels}
-                  naming={naming}
-                  onClick={() => setSelectedSegment(segment.index)}
-                />
-              );
-            })}
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            {focusSegment && (
-              <Button
-                variant="link"
-                className="h-auto p-0"
-                onClick={() => setEditChord(focusSegment.chordIndex)}
-              >
-                Akkordtyp von{" "}
-                {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}{" "}
-                ändern
-              </Button>
-            )}
-            {chordChanged && (
-              <Button
-                className="h-9"
-                onClick={() => {
-                  const qualities = content.chords.map((_, index) => {
-                    const segment = piece.segments.find((entry) => entry.chordIndex === index);
-                    return segment?.chord.quality;
-                  });
-                  const nextContent = contentWithQualities(content, qualities);
-                  void persistProgression(user?.id, {
-                    title: progressionChordLine(nextContent, key, naming),
-                    content: nextContent,
-                    keyId: keyId(key),
-                  })
-                    .then(async (saved) => {
-                      setSavedProgressions(await loadSavedProgressions(user?.id));
-                      onSearch({
-                        t: undefined,
-                        c: encodeProgression(saved.content),
-                        ov: undefined,
-                        k: keyId(key),
-                      });
-                      toast.success("Akkordfolge gespeichert.");
-                    })
-                    .catch((error: unknown) => {
-                      toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`);
-                    });
-                }}
-              >
-                Neue Akkordfolge speichern
-              </Button>
-            )}
-          </div>
-        </Panel>
-
-        <Panel title="Tabulatur Begleitloop" className="min-w-0">
-          <div className="max-w-full overflow-x-auto overscroll-x-contain pb-1">
-            <TabView piece={piece} naming={naming} beat={beat} />
-          </div>
-          <div className="mt-3">
-            <TabLegend />
-          </div>
-        </Panel>
-
-        <div className="flex flex-wrap justify-center gap-2 pb-6">
-          <Button
-            variant="secondary"
-            className="h-11"
-            onClick={() => void leaveTo({ type: "list" })}
-          >
-            Alle Akkordfolgen
-          </Button>
-          <Button variant="secondary" className="h-11" onClick={() => setAllExercisesOpen(true)}>
-            Alle Übungen
-          </Button>
+            );
+          })}
         </div>
-      </main>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          {focusSegment && (
+            <Button
+              variant="link"
+              className="h-auto p-0"
+              onClick={() => setEditChord(focusSegment.chordIndex)}
+            >
+              Akkordtyp von{" "}
+              {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}{" "}
+              ändern
+            </Button>
+          )}
+          {chordChanged && (
+            <Button
+              className="h-9"
+              onClick={() => {
+                const qualities = content.chords.map((_, index) => {
+                  const segment = piece.segments.find((entry) => entry.chordIndex === index);
+                  return segment?.chord.quality;
+                });
+                const nextContent = contentWithQualities(content, qualities);
+                void persistProgression(user?.id, {
+                  title: progressionChordLine(nextContent, key, naming),
+                  content: nextContent,
+                  keyId: keyId(key),
+                })
+                  .then(async (saved) => {
+                    setSavedProgressions(await loadSavedProgressions(user?.id));
+                    onSearch({
+                      t: undefined,
+                      c: encodeProgression(saved.content),
+                      ov: undefined,
+                      k: keyId(key),
+                    });
+                    toast.success("Akkordfolge gespeichert.");
+                  })
+                  .catch((error: unknown) => {
+                    toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`);
+                  });
+              }}
+            >
+              Neue Akkordfolge speichern
+            </Button>
+          )}
+        </div>
+      </Panel>
+
+      <Panel title="Tabulatur Begleitloop" className="min-w-0">
+        <div className="max-w-full overflow-x-auto overscroll-x-contain pb-1">
+          <TabView piece={piece} naming={naming} beat={beat} />
+        </div>
+        <div className="mt-3">
+          <TabLegend />
+        </div>
+      </Panel>
+
+      <div className="flex flex-wrap justify-center gap-2 pb-6">
+        {overviewButton}
+        <Button variant="secondary" className="h-11" onClick={() => setAllExercisesOpen(true)}>
+          Alle Übungen
+        </Button>
+      </div>
+
+      {overview}
 
       <Dialog open={allExercisesOpen} onOpenChange={setAllExercisesOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">

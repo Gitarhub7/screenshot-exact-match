@@ -313,7 +313,7 @@ describe("practice page Lage dropdown", () => {
         </Suspense>
       </QueryClientProvider>,
     );
-    const controls = within(screen.getByRole("group", { name: "Griffbrett einstellen" }));
+    const controls = within(screen.getByRole("group", { name: "Einstellungen" }));
     const choose = (name: string, value: number) => {
       fireEvent.change(controls.getByRole("combobox", { name }), { target: { value } });
       act(() => queue.splice(0).forEach((apply) => apply()));
@@ -326,10 +326,8 @@ describe("practice page Lage dropdown", () => {
       expect(shown()).toEqual(lageWindow(lage, 15));
       expect(numbers()).toEqual(range(...lageWindow(lage, 15)));
     }
-    choose("Höchster Bund", 12);
-    expect(shown()).toEqual(lageWindow(9, 12));
     choose("Lage", -1);
-    expect(shown()).toEqual([0, 12]);
+    expect(shown()).toEqual([0, 15]);
     expect(stage()).toBe(node);
 
     const played = screen.getByRole("button", { name: "gespielter Griff" });
@@ -359,12 +357,19 @@ describe("practice page Lage dropdown", () => {
           </Suspense>
         </QueryClientProvider>,
       );
-      const row = screen.getByRole("group", { name: "Begleitloop" });
-      expect(row).toHaveClass("items-center");
+      const row = screen.getByRole("group", { name: "Einstellungen" });
+      expect(row).toHaveClass("xl:flex-nowrap");
       const bar = within(row);
       expect(bar.queryByText("Takt")).toBeNull();
+      for (const name of ["Wähle eine Akkordfolge", "Tonart", "Lage", "Variante", "Taktart"]) {
+        expect(bar.getByRole("combobox", { name })).toBeInTheDocument();
+      }
+      expect(screen.queryByRole("combobox", { name: "Anzeige" })).toBeNull();
+      expect(row.compareDocumentPosition(stage()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-      fireEvent.click(bar.getByRole("button", { name: "Aufgepeppt" }));
+      fireEvent.change(bar.getByRole("combobox", { name: "Variante" }), {
+        target: { value: "aufgepeppt" },
+      });
       expect(onSearch).toHaveBeenCalledWith({ v: "aufgepeppt", p: undefined });
       expect(bar.getByRole("button", { name: "Loop starten" })).toBeEnabled();
       fireEvent.click(bar.getByRole("button", { name: "Tempo erhöhen" }));

@@ -215,6 +215,10 @@ export function KeyPicker({
   );
 }
 
+/** Shared frame for the settings row at the top of every practice section. */
+export const SETTINGS_BAR = "rounded-lg border border-border bg-card/80 px-3 py-2";
+export const SETTINGS_LABEL = "text-xs font-medium text-foreground/80";
+
 export function CompactSelect<T extends string | number>({
   label,
   value,
@@ -224,6 +228,7 @@ export function CompactSelect<T extends string | number>({
   disabled = false,
   prominent = false,
   inline = false,
+  toolbar = false,
   groupLabel,
   describedBy,
 }: {
@@ -237,6 +242,8 @@ export function CompactSelect<T extends string | number>({
   prominent?: boolean;
   /** Label beside the field, for single-row toolbars. */
   inline?: boolean;
+  /** Compact field for the settings bar. */
+  toolbar?: boolean;
   /** Heading shown above the options inside the open list. */
   groupLabel?: string;
   describedBy?: string;
@@ -252,6 +259,7 @@ export function CompactSelect<T extends string | number>({
         "flex flex-col gap-0.5 text-[11px] text-muted-foreground",
         prominent && "min-w-0 gap-1 text-sm font-medium text-foreground/85",
         inline && "flex-row items-center gap-2 text-xs",
+        toolbar && cn("min-w-0 gap-1", SETTINGS_LABEL),
         className,
       )}
     >
@@ -264,6 +272,7 @@ export function CompactSelect<T extends string | number>({
           "h-10 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
           prominent && "h-11 w-full min-w-0 px-2.5 text-[15px]",
           inline && "h-9",
+          toolbar && "w-full min-w-0 truncate px-1.5",
         )}
         value={String(value)}
         onChange={(event) => {

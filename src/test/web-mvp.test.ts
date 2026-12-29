@@ -62,12 +62,8 @@ import { pitchAt } from "@/music/guitar/fretboard";
 describe("shared design and naming", () => {
   it("keeps the product name and navigation labels in one place", () => {
     expect(APP_NAME).toBe("Gitarhub");
-    expect(NAV_ITEMS.map((item) => item.to)).toEqual([
-      "/dashboard",
-      "/akkordfolgen",
-      "/griffbrett",
-      "/profil",
-    ]);
+    expect(NAV_ITEMS.map((item) => item.to)).toEqual(["/", "/dashboard", "/profil"]);
+    expect(NAV_ITEMS[0].label).toBe("Übungen");
   });
 
   it("exposes semantic music colors and maps them to CSS variables", () => {
@@ -509,7 +505,11 @@ describe("login return path and consistent dashboard keys", () => {
     expect(sanitizeNextPath("/griffbrett")).toBe("/griffbrett");
     expect(sanitizeNextPath("//evil.example")).toBeUndefined();
     expect(sanitizeNextPath("/auth")).toBeUndefined();
-    expect(loginLeadForPath("/griffbrett")).toBe("Melde dich an, um das Griffbrett zu öffnen.");
+    expect(loginLeadForPath("/griffbrett")).toBe(
+      "Melde dich an, um die Griffbrettübungen zu öffnen.",
+    );
+    expect(loginLeadForPath("/?bereich=skala")).toBe(loginLeadForPath("/griffbrett"));
+    expect(loginLeadForPath("/?p=5")).toBe("Melde dich an, um weiter zu üben.");
     expect(loginLeadForPath("/profil")).toBe("Melde dich an, um dein Profil zu öffnen.");
     expect(loginLeadForPath("/dashboard")).toBe("Melde dich an, um Heute zu öffnen.");
   });

@@ -120,10 +120,10 @@ function Dashboard() {
           ) : (
             <StateMessage
               title="Noch keine Vorlagen"
-              text="Öffne die Akkordfolgen und gib eine eigene Folge ein."
+              text="Auf der Übungsseite kannst du eine eigene Folge eingeben."
             >
               <Button asChild>
-                <Link to="/akkordfolgen">Zu den Akkordfolgen</Link>
+                <Link to="/">Zu den Übungen</Link>
               </Button>
             </StateMessage>
           )}

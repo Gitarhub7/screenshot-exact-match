@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,16 +10,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
-import {
-  CompactSelect,
-  PageHeader,
-  Panel,
-  Segmented,
-  StateMessage,
-} from "@/components/music/controls";
+import { CompactSelect, Panel, SETTINGS_BAR, StateMessage } from "@/components/music/controls";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { FretboardExerciseCard } from "@/components/music/FretboardExerciseCard";
-import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import {
   exerciseIntervalLabel,
@@ -30,12 +23,15 @@ import {
   nextStringIndex,
   orderedFretboardExercises,
   practiceRoots,
+  readCompletedFretboardExercises,
+  writeCompletedFretboardExercises,
   loadCompletedFretboardExercises,
   stringWalkFrets,
   persistCompletedFretboardExercises,
   type FretboardExercise,
 } from "@/lib/fretboard-exercises";
 import { bundledExercises } from "@/lib/bundled-exercises";
+import { currentPathWithSearch, rememberReturnTo } from "@/lib/session";
 import { authUserQuery, exercisesQuery } from "@/lib/data";
 import { fretboardExercisesFromCatalog } from "@/lib/exercise-catalog";
 import {
@@ -54,7 +50,6 @@ import {
   chordSymbol,
   formatNote,
   interval,
-  intervalFromSemitones,
   keyFromPc,
   mod,
 } from "@/music/core/theory";
@@ -70,13 +65,7 @@ import { voicingFor, voicingsAcrossNeck } from "@/music/guitar/voicings";
 import { lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { intervalTargets, scaleMarkers, type FretMarker } from "@/music/guitar/tab";
 
-export const Route = createFileRoute("/_authenticated/griffbrett")({
-  head: () => ({ meta: [{ title: `Griffbrett – ${APP_NAME}` }] }),
-  component: FretboardPage,
-});
-
-type LabelChoice = "off" | "notes" | "degrees";
-type BoardView = "scales" | "chords";
+export type BoardView = "scales" | "chords";
 type IntervalChoice = "off" | IntervalName;
 
 interface RunState {
@@ -110,9 +99,19 @@ const INTERVAL_CHOICES = [...INTERVAL_NAMES].sort(
     interval(left).number - interval(right).number,
 );
 
-function FretboardPage() {
+const GUEST_PROGRESS = "guest";
+
+/** Scale and chord sections of the practice page. */
+export function FretboardPractice({
+  view,
+  onView,
+}: {
+  view: BoardView;
+  onView: (view: BoardView) => void;
+}) {
   const { naming, maxFret } = useGuitar();
-  const { data: user } = useQuery(authUserQuery);
+  const navigate = useNavigate();
+  const { data: user, isPending: authPending } = useQuery(authUserQuery);
   const { data: exerciseRows } = useQuery({
     ...exercisesQuery,
     placeholderData: bundledExercises(),
@@ -131,13 +130,10 @@ function FretboardPage() {
       ),
     [exerciseRows],
   );
-  const [view, setView] = useState<BoardView>("scales");
   const [mode, setMode] = useState<Mode>("minor");
   const [keyPc, setKeyPc] = useState(4);
   const [scale, setScale] = useState<ScaleId>("naturalMinor");
   const [quality, setQuality] = useState<ChordQuality>("maj");
-  const [labels, setLabels] = useState<LabelChoice>("notes");
-  const [revealed, setRevealed] = useState<{ string: number; fret: number }[]>([]);
   const [position, setPosition] = useState<number | null>(0);
   const [selected, setSelected] = useState<{ string: number; fret: number } | null>(null);
   const [intervalName, setIntervalName] = useState<IntervalChoice>("off");
@@ -147,26 +143,40 @@ function FretboardPage() {
   const [allOpen, setAllOpen] = useState(false);
   const [boardReset, setBoardReset] = useState(0);
 
+  const [shownView, setShownView] = useState(view);
+  if (shownView !== view) {
+    setShownView(view);
+    setSelected(null);
+    if (active && viewOf(active) !== view) setActive(null);
+  }
+
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return;
-    void loadCompletedFretboardExercises(user.id).then(setCompleted);
-  }, [user]);
+    if (authPending) return;
+    if (!userId) {
+      setCompleted(readCompletedFretboardExercises(GUEST_PROGRESS));
+      return;
+    }
+    void loadCompletedFretboardExercises(userId).then(setCompleted);
+  }, [userId, authPending]);
 
   const scaleKey = keyFromPc(keyPc, mode);
   const chordKey = keyFromPc(keyPc, "major");
   const positions = availablePositions(maxFret);
   const completedSet = useMemo(() => new Set(completed), [completed]);
-  const activeCatalog = view === "chords" ? chordCatalog : catalog;
+  const fullCatalog = view === "chords" ? chordCatalog : catalog;
+  // Like chord-progression exercises, guests only get exercises marked free.
+  const activeCatalog = user ? fullCatalog : fullCatalog.filter((exercise) => exercise.is_free);
+  const lockedCount = authPending ? 0 : fullCatalog.length - activeCatalog.length;
   const visible = fretboardExercisePair(activeCatalog, completedSet);
   const nextExercise = nextFretboardExercise(activeCatalog, completedSet);
-  const labelMode = labels === "degrees" ? "intervals" : "notes";
   const baseMarkers = useMemo(
-    () => scaleMarkers(scaleKey, scale, { labels: labelMode, naming, maxFret, position }),
-    [scaleKey, scale, labelMode, naming, maxFret, position],
+    () => scaleMarkers(scaleKey, scale, { labels: "notes", naming, maxFret, position }),
+    [scaleKey, scale, naming, maxFret, position],
   );
   const neckMarkers = useMemo(
-    () => scaleMarkers(scaleKey, scale, { labels: labelMode, naming, maxFret, position: null }),
-    [scaleKey, scale, labelMode, naming, maxFret],
+    () => scaleMarkers(scaleKey, scale, { labels: "notes", naming, maxFret, position: null }),
+    [scaleKey, scale, naming, maxFret],
   );
   const scalePath = useMemo(
     () => [...baseMarkers].sort((a, b) => a.midi - b.midi || a.string - b.string),
@@ -197,7 +207,7 @@ function FretboardPage() {
 
   const startExercise = (exercise: FretboardExercise) => {
     setActive(exercise);
-    setView(exercise.kind === "chord_builder" ? "chords" : "scales");
+    if (viewOf(exercise) !== view) onView(viewOf(exercise));
     setSelected(null);
     if (exercise.scale) {
       setScale(exercise.scale);
@@ -213,8 +223,6 @@ function FretboardPage() {
       setBoardReset((value) => value + 1);
     }
     if (exercise.defaultRootPc !== undefined) setKeyPc(exercise.defaultRootPc);
-    setLabels(exercise.hideLabels === false ? "notes" : "off");
-    setRevealed([]);
     setRun({
       ...EMPTY_RUN,
       randomPc: nextRandomPc(null),
@@ -224,17 +232,16 @@ function FretboardPage() {
   };
 
   const markDone = (exercise: FretboardExercise) => {
-    if (!user) return;
     const next = [...new Set([...completed, exercise.id])];
     setCompleted(next);
-    void persistCompletedFretboardExercises(user.id, next);
+    if (user) void persistCompletedFretboardExercises(user.id, next);
+    else writeCompletedFretboardExercises(GUEST_PROGRESS, next);
     if (active?.id === exercise.id) setActive(null);
   };
 
   const changeRoot = (next: number) => {
     setKeyPc(next);
     setSelected(null);
-    setRevealed([]);
     if (active && active.kind !== "strings") {
       setRun((state) => ({
         ...EMPTY_RUN,
@@ -245,11 +252,6 @@ function FretboardPage() {
   };
 
   const onBoardClick = (marker: { string: number; fret: number; midi: number }) => {
-    setRevealed((places) =>
-      places.some((place) => place.string === marker.string && place.fret === marker.fret)
-        ? places
-        : [...places, { string: marker.string, fret: marker.fret }],
-    );
     if (!active) {
       setSelected({ string: marker.string, fret: marker.fret });
       return;
@@ -352,7 +354,6 @@ function FretboardPage() {
     run,
     walk,
     maxFret,
-    labels,
     naming,
     keyPc,
     mode,
@@ -366,7 +367,6 @@ function FretboardPage() {
   const applyLage = (next: number | null, fromBoard = false) => {
     setPosition(next);
     setSelected(null);
-    setRevealed([]);
     if (!fromBoard) setBoardReset((value) => value + 1);
     if (active?.kind === "scale" || active?.kind === "strings") {
       setRun((state) => ({
@@ -392,34 +392,11 @@ function FretboardPage() {
 
   return (
     <>
-      <PageHeader
-        title="Griffbrett"
-        lead="Skalen, Intervalle und Akkorde auf dem Hals. Die Übung startet direkt am Griffbrett."
-        titleAction={
-          <Segmented
-            variant="switch"
-            label="Ansicht"
-            value={view}
-            disabled={Boolean(active)}
-            onChange={(next) => {
-              setView(next);
-              setSelected(null);
-              setRevealed([]);
-            }}
-            options={[
-              { value: "scales", label: "Skalen" },
-              { value: "chords", label: "Akkorde" },
-            ]}
-          />
-        }
-      />
-      <div
-        data-testid="constraints"
-        className="rounded-lg border border-border bg-card/80 px-3 py-2.5"
-      >
+      <div data-testid="constraints" className={SETTINGS_BAR}>
         <div className="flex min-w-0 flex-wrap items-end gap-2">
           <CompactSelect
-            className="w-[7.25rem]"
+            toolbar
+            className="min-w-0 flex-1 sm:w-28 sm:flex-none"
             label="Grundton"
             value={keyPc}
             onChange={changeRoot}
@@ -430,7 +407,8 @@ function FretboardPage() {
           />
           {view === "chords" ? (
             <CompactSelect
-              className="w-[11.5rem]"
+              toolbar
+              className="min-w-0 flex-[2] sm:w-48 sm:flex-none"
               label="Akkordtyp"
               value={quality}
               onChange={setQuality}
@@ -442,7 +420,8 @@ function FretboardPage() {
           ) : (
             <>
               <CompactSelect
-                className="w-[10.5rem]"
+                toolbar
+                className="min-w-0 flex-[2] sm:w-44 sm:flex-none"
                 label="Tonleiter"
                 value={scale}
                 disabled={Boolean(active)}
@@ -453,7 +432,8 @@ function FretboardPage() {
                 options={SCALE_IDS.map((id) => ({ value: id, label: SCALES[id].label }))}
               />
               <CompactSelect
-                className="w-60 max-w-full"
+                toolbar
+                className="w-full min-w-0 sm:w-60"
                 label="Lage"
                 groupLabel="Handpositionen (sichtbarer Ausschnitt)"
                 value={position ?? -1}
@@ -467,7 +447,8 @@ function FretboardPage() {
                 ]}
               />
               <CompactSelect
-                className="w-[10.5rem]"
+                toolbar
+                className="w-full min-w-0 sm:w-44"
                 label="Intervall"
                 value={intervalName}
                 disabled={Boolean(active)}
@@ -490,7 +471,7 @@ function FretboardPage() {
 
       {view === "chords" ? (
         <Panel
-          className="mt-4"
+          className="mt-2 min-w-0 p-3 sm:p-4"
           title={chordSymbol(chordKey.tonic, quality, naming)}
           hint={`Töne: ${chordNotes(chordKey.tonic, quality)
             .map((note) => formatNote(note, naming))
@@ -534,7 +515,7 @@ function FretboardPage() {
         </Panel>
       ) : (
         <Panel
-          className="mt-4"
+          className="mt-2 min-w-0 p-3 sm:p-4"
           title={
             active ? active.title : `${formatNote(scaleKey.tonic, naming)} ${SCALES[scale].label}`
           }
@@ -556,8 +537,6 @@ function FretboardPage() {
             maxFret={maxFret}
             naming={naming}
             selected={selected}
-            showLabels={labels !== "off"}
-            revealed={revealed}
             pickAny={Boolean(active) || showIntervals}
             interactive
             resetKey={boardReset}
@@ -568,19 +547,8 @@ function FretboardPage() {
             onSelect={onBoardClick}
             label="Griffbrett zum Üben"
           />
-          <div className="mt-3 flex flex-wrap items-end gap-4">
-            <FretboardLegend withPlayed={false} withTarget={Boolean(active) || showIntervals} />
-            <CompactSelect
-              className="w-[8.5rem]"
-              label="Anzeige"
-              value={labels}
-              onChange={setLabels}
-              options={[
-                { value: "off", label: "Aus" },
-                { value: "notes", label: "Notenname" },
-                { value: "degrees", label: "Stufe zum Grundton" },
-              ]}
-            />
+          <div className="mt-3">
+            <FretboardLegend scaleOnly withTarget={Boolean(active) || showIntervals} />
           </div>
           {active && (
             <Button variant="secondary" className="mt-4 h-11" onClick={() => setActive(null)}>
@@ -590,8 +558,8 @@ function FretboardPage() {
         </Panel>
       )}
 
-      <Panel className="mt-4" title="Übungen">
-        {activeCatalog.length === 0 ? (
+      <Panel className="mt-2" title="Übungen">
+        {lockedCount > 0 && activeCatalog.length === 0 ? null : activeCatalog.length === 0 ? (
           <StateMessage
             title={view === "chords" ? "Noch keine Akkordübungen" : "Noch keine Griffbrettübungen"}
             text={
@@ -614,6 +582,28 @@ function FretboardPage() {
               />
             ))}
           </ol>
+        )}
+        {lockedCount > 0 && (
+          <div
+            className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${activeCatalog.length > 0 ? "mt-4" : ""}`}
+          >
+            <p className="text-sm text-muted-foreground">
+              {activeCatalog.length > 0
+                ? `Melde dich an, um ${lockedCount === 1 ? "eine weitere Übung" : `${lockedCount} weitere Übungen`} freizuschalten.`
+                : "Melde dich an, um die Übungen zu starten und deinen Fortschritt zu speichern."}
+            </p>
+            <Button
+              variant="secondary"
+              className="h-11 shrink-0"
+              onClick={() => {
+                const next = currentPathWithSearch();
+                rememberReturnTo(next);
+                void navigate({ to: "/auth", search: { next } });
+              }}
+            >
+              Für Übungen anmelden
+            </Button>
+          </div>
         )}
       </Panel>
 
@@ -667,13 +657,16 @@ function FretboardPage() {
   );
 }
 
+function viewOf(exercise: FretboardExercise): BoardView {
+  return exercise.kind === "chord_builder" ? "chords" : "scales";
+}
+
 function exerciseMarkers({
   active,
   baseMarkers,
   run,
   walk,
   maxFret,
-  labels,
   naming,
   keyPc,
   mode,
@@ -688,7 +681,6 @@ function exerciseMarkers({
   run: RunState;
   walk: number[];
   maxFret: number;
-  labels: LabelChoice;
   naming: Naming;
   keyPc: number;
   mode: Mode;
@@ -698,10 +690,7 @@ function exerciseMarkers({
   lowFret: number;
   highFret: number;
 }): FretMarker[] {
-  const labelFor = (pc: number) =>
-    labels === "degrees"
-      ? intervalFromSemitones(pc - keyPc)
-      : formatNote(keyFromPc(pc, mode).tonic, naming);
+  const labelFor = (pc: number) => formatNote(keyFromPc(pc, mode).tonic, naming);
   const allPositions = (): FretMarker[] => {
     const markers: FretMarker[] = [];
     for (let string = 0; string < STRING_COUNT; string++) {
@@ -771,7 +760,7 @@ function exerciseMarkers({
       string: target.string,
       fret: target.fret,
       midi: target.midi,
-      label: intervalName,
+      label: labelFor(mod(target.midi, 12)),
       kind: "scale" as const,
       played: false,
       target: true,
