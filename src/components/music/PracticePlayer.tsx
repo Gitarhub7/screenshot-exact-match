@@ -14,6 +14,8 @@ export interface PlayerSettings {
   meter: Meter;
   barsPerChord: number;
   countInBars: number;
+  beat: boolean;
+  chords: boolean;
 }
 
 interface Props {
@@ -44,9 +46,9 @@ export function PracticePlayer({
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [band, setBand] = useState(false);
-  const [guitar, setGuitar] = useState(true);
   const [metronome, setMetronome] = useState(false);
+  const band = settings.beat;
+  const guitar = settings.chords;
   const [count, setCount] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [beat, setBeat] = useState<number | null>(null);
@@ -212,37 +214,6 @@ export function PracticePlayer({
           <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
           <Label htmlFor="layer-metronome">Metronom</Label>
         </div>
-        {!fixedForm && (
-          <CompactSelect
-            className="w-[7.25rem] max-w-full"
-            label="Takte"
-            value={settings.barsPerChord}
-            onChange={(barsPerChord) => onSettings({ barsPerChord })}
-            options={[
-              { value: 1, label: "1 / Akkord" },
-              { value: 2, label: "2 / Akkord" },
-            ]}
-          />
-        )}
-        <div className="flex min-h-9 items-center gap-2">
-          <Switch id="layer-band" checked={band} onCheckedChange={setBand} />
-          <Label htmlFor="layer-band">Beat</Label>
-        </div>
-        <div className="flex min-h-9 items-center gap-2">
-          <Switch id="layer-guitar" checked={guitar} onCheckedChange={setGuitar} />
-          <Label htmlFor="layer-guitar">Akkorde</Label>
-        </div>
-        <CompactSelect
-          className="w-[6.5rem] max-w-full"
-          label="Einzähler"
-          value={settings.countInBars}
-          onChange={(countInBars) => onSettings({ countInBars })}
-          options={[
-            { value: 0, label: "Aus" },
-            { value: 1, label: "1 Takt" },
-            { value: 2, label: "2 Takte" },
-          ]}
-        />
         <div className="flex min-w-0 flex-1 basis-24 items-center gap-2 sm:max-w-40">
           <span className="text-[11px] text-muted-foreground">Takt</span>
           <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>

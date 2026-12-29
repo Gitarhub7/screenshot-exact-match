@@ -17,6 +17,7 @@ import {
 } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { errorMessage, profileQuery, updateProfile } from "@/lib/data";
+import { readLoopSettings, writeLoopSettings, type LoopSettings } from "@/lib/loop-settings";
 import { LEARNING_GOALS, SKILL_LEVELS } from "@/lib/templates";
 import { resolveNaming } from "@/music/core/theory";
 import {
@@ -48,10 +49,14 @@ function ProfilePage() {
     isGuitarType(profile.guitar_type) ? profile.guitar_type : "western",
   );
   const [maxFret, setMaxFret] = useState(clampMaxFret(profile.max_fret));
-  const [naming, setNaming] = useState<"german" | "international">(resolveNaming(profile.note_naming));
+  const [naming, setNaming] = useState<"german" | "international">(
+    resolveNaming(profile.note_naming),
+  );
   const [skill, setSkill] = useState(profile.skill_level ?? "");
   const [goals, setGoals] = useState<string[]>(profile.learning_goals);
   const [keys, setKeys] = useState<string[]>(profile.favorite_keys);
+  const [loop, setLoop] = useState<LoopSettings>(() => readLoopSettings(profile.id));
+  const [savedLoop, setSavedLoop] = useState<LoopSettings>(() => readLoopSettings(profile.id));
   const toggle = (list: string[], value: string) =>
     list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
   const dirty =
@@ -61,7 +66,8 @@ function ProfilePage() {
     naming !== resolveNaming(profile.note_naming) ||
     skill !== (profile.skill_level ?? "") ||
     goals.join("|") !== profile.learning_goals.join("|") ||
-    keys.join("|") !== profile.favorite_keys.join("|");
+    keys.join("|") !== profile.favorite_keys.join("|") ||
+    JSON.stringify(loop) !== JSON.stringify(savedLoop);
 
   const save = useMutation({
     mutationFn: () =>
@@ -75,6 +81,8 @@ function ProfilePage() {
         favorite_keys: keys,
       }),
     onSuccess: async (updated) => {
+      writeLoopSettings(profile.id, loop);
+      setSavedLoop(loop);
       queryClient.setQueryData(profileQuery.queryKey, updated);
       toast.success("Profil gespeichert.");
     },
@@ -170,15 +178,85 @@ function ProfilePage() {
           </div>
         </Panel>
 
-        <Panel title="Lieblingstonarten" hint="Dur und Moll getrennt, in der gewählten Schreibweise.">
+        <Panel
+          title="Lieblingstonarten"
+          hint="Dur und Moll getrennt, in der gewählten Schreibweise."
+        >
           <FavoriteKeyPicker value={keys} onChange={setKeys} naming={naming} />
+        </Panel>
+
+        <Panel
+          title="Begleitloop Einstellungen"
+          hint="Diese Werte gelten für den Begleitloop auf der Übungsseite."
+        >
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
+              Takte
+              <select
+                aria-label="Takte"
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground"
+                value={loop.barsPerChord}
+                onChange={(event) =>
+                  setLoop((state) => ({
+                    ...state,
+                    barsPerChord: Number(event.target.value) === 2 ? 2 : 1,
+                  }))
+                }
+              >
+                <option value={1}>1 / Akkord</option>
+                <option value={2}>2 / Akkord</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
+              Einzähler
+              <select
+                aria-label="Einzähler"
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground"
+                value={loop.countInBars}
+                onChange={(event) =>
+                  setLoop((state) => ({ ...state, countInBars: Number(event.target.value) }))
+                }
+              >
+                <option value={0}>Aus</option>
+                <option value={1}>1 Takt</option>
+                <option value={2}>2 Takte</option>
+              </select>
+            </label>
+            <label className="flex min-h-9 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={loop.beat}
+                onChange={(event) => setLoop((state) => ({ ...state, beat: event.target.checked }))}
+              />
+              Beat
+            </label>
+            <label className="flex min-h-9 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={loop.chords}
+                onChange={(event) =>
+                  setLoop((state) => ({ ...state, chords: event.target.checked }))
+                }
+              />
+              Akkorde
+            </label>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Standard: 1 Takt pro Akkord, Beat aus, Akkorde ein, Einzähler 1 Takt.
+          </p>
         </Panel>
 
         <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-border bg-background/95 px-4 py-3 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
           {dirty && (
-            <p className="mb-2 text-sm text-warning">Ungespeicherte Änderungen. Speichere, bevor du die Seite verlässt.</p>
+            <p className="mb-2 text-sm text-warning">
+              Ungespeicherte Änderungen. Speichere, bevor du die Seite verlässt.
+            </p>
           )}
-          <Button className="h-12 w-full px-8 sm:w-auto" disabled={save.isPending} onClick={() => save.mutate()}>
+          <Button
+            className="h-12 w-full px-8 sm:w-auto"
+            disabled={save.isPending}
+            onClick={() => save.mutate()}
+          >
             {save.isPending ? "Wird gespeichert …" : "Profil speichern"}
           </Button>
         </div>

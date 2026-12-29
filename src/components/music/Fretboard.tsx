@@ -5,6 +5,7 @@ import { STRING_COUNT, pitchAt } from "@/music/guitar/fretboard";
 import type { Naming } from "@/music/core/theory";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import {
+  clampNeckView,
   lageFromView,
   panNeckView,
   viewFromWindow,
@@ -74,7 +75,15 @@ export function Fretboard({
   windowRef.current = { lowFret, highFret, neckMax };
   useEffect(() => {
     const current = windowRef.current;
-    setView(viewFromWindow(current.lowFret, current.highFret, current.neckMax));
+    const base = viewFromWindow(current.lowFret, current.highFret, current.neckMax);
+    const wider =
+      base.span >= current.neckMax - 0.2
+        ? base
+        : clampNeckView(
+            { start: Math.max(0, base.start - 1), span: base.span + 2 },
+            current.neckMax,
+          );
+    setView(wider);
   }, [resetKey, neckMax]);
 
   const publishLage = (next: NeckView) => {
@@ -87,22 +96,48 @@ export function Fretboard({
     if (settle) publishLage(next);
   };
 
+  const lageTimer = useRef<number | null>(null);
+  const lageChangeRef = useRef(onLageChange);
+  lageChangeRef.current = onLageChange;
+  const scheduleLage = (next: NeckView) => {
+    if (lageTimer.current !== null) window.clearTimeout(lageTimer.current);
+    lageTimer.current = window.setTimeout(() => {
+      lageTimer.current = null;
+      lageChangeRef.current?.(lageFromView(next, neckMax, allowWholeLage));
+    }, 180);
+  };
+  const scheduleLageRef = useRef(scheduleLage);
+  scheduleLageRef.current = scheduleLage;
+
   useEffect(() => {
     if (!interactive) return;
     const stage = stageRef.current;
     if (!stage) return;
     const onWheel = (event: WheelEvent) => {
+      const pinchZoom = event.ctrlKey || event.metaKey;
+      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY) + 1;
+      if (!pinchZoom && !horizontal) return;
       event.preventDefault();
-      const rect = stage.getBoundingClientRect();
-      const anchor = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0.5;
-      const factor = event.deltaY > 0 ? 1.08 : 0.92;
-      const next = zoomNeckView(viewRef.current, neckMax, factor, anchor);
+      let next = viewRef.current;
+      if (horizontal) {
+        if (Math.abs(event.deltaX) < 4) return;
+        next = panNeckView(next, neckMax, event.deltaX / 140);
+      } else {
+        const rect = stage.getBoundingClientRect();
+        const anchor = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0.5;
+        const step = Math.max(-0.018, Math.min(0.018, event.deltaY * 0.00045));
+        if (Math.abs(step) < 0.002) return;
+        next = zoomNeckView(next, neckMax, 1 + step, anchor);
+      }
       viewRef.current = next;
       setView(next);
-      onLageChange?.(lageFromView(next, neckMax, allowWholeLage));
+      scheduleLageRef.current(next);
     };
     stage.addEventListener("wheel", onWheel, { passive: false });
-    return () => stage.removeEventListener("wheel", onWheel);
+    return () => {
+      stage.removeEventListener("wheel", onWheel);
+      if (lageTimer.current !== null) window.clearTimeout(lageTimer.current);
+    };
   }, [interactive, neckMax, allowWholeLage, onLageChange]);
 
   const drawLow = interactive ? 0 : lowFret;
@@ -141,6 +176,7 @@ export function Fretboard({
       onPointerDown={
         interactive
           ? (event) => {
+              if (event.pointerType === "mouse" && event.button !== 0) return;
               if (event.pointerType === "touch" && event.isPrimary === false) return;
               drag.current = { x: event.clientX, start: viewRef.current.start, moved: false };
               suppressClick.current = false;
@@ -154,14 +190,15 @@ export function Fretboard({
               if (pinch.current) return;
               const current = drag.current;
               if (!current) return;
+              if (event.pointerType === "mouse" && (event.buttons & 1) === 0) return;
               const dx = event.clientX - current.x;
-              if (Math.abs(dx) > 6) {
+              if (Math.abs(dx) > 12) {
                 current.moved = true;
                 suppressClick.current = true;
               }
               if (!current.moved) return;
               const widthPx = stageRef.current?.clientWidth ?? 1;
-              const delta = (-dx / widthPx) * viewRef.current.span;
+              const delta = (-dx / widthPx) * viewRef.current.span * 0.55;
               updateView(panNeckView({ ...viewRef.current, start: current.start }, neckMax, delta));
             }
           : undefined
@@ -204,13 +241,13 @@ export function Fretboard({
               const [a, b] = [event.touches[0], event.touches[1]];
               if (!a || !b || pinch.current.distance <= 0) return;
               const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-              const nextSpan =
-                pinch.current.span * (pinch.current.distance / Math.max(1, distance));
+              const raw = pinch.current.distance / Math.max(1, distance);
+              const eased = 1 + (raw - 1) * 0.35;
               updateView(
                 zoomNeckView(
                   { start: viewRef.current.start, span: pinch.current.span },
                   neckMax,
-                  nextSpan / pinch.current.span,
+                  eased,
                 ),
               );
             }

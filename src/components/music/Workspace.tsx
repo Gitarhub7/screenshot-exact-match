@@ -68,6 +68,7 @@ import {
   saveProgression,
   type SavedProgression,
 } from "@/lib/saved-progressions";
+import { loopOwnerId, readLoopSettings } from "@/lib/loop-settings";
 import { progressionTemplates } from "@/lib/templates";
 import {
   compact,
@@ -166,8 +167,10 @@ export function Workspace({
   const [player, setPlayer] = useState<PlayerSettings>({
     bpm: clampBpm(search.bpm ?? 90),
     meter: search.m ?? "4/4",
-    barsPerChord: search.len === 2 ? 2 : 1,
+    barsPerChord: 1,
     countInBars: 1,
+    beat: false,
+    chords: true,
   });
   const [hintOpen, setHintOpen] = useState(false);
   const reducedMotion = useReducedMotion();
@@ -189,13 +192,30 @@ export function Workspace({
     setSavedProgressions(readSavedProgressions(progressionOwnerId(user?.id)));
   }, [user?.id]);
 
+  useEffect(() => {
+    const loop = readLoopSettings(loopOwnerId(user?.id));
+    setPlayer((state) => ({
+      ...state,
+      barsPerChord: search.len === 2 ? 2 : loop.barsPerChord,
+      countInBars: loop.countInBars,
+      beat: loop.beat,
+      chords: loop.chords,
+    }));
+  }, [user?.id, search.len]);
+
   const mode = content?.mode ?? "minor";
   const parsedKey = parseKeyId(search.k ?? (search.t || search.c ? undefined : DEFAULT_KEY_ID));
   const key = parsedKey
     ? keyFromPc(notePc(parsedKey.tonic), mode)
     : keyFromPc(mode === "major" ? 0 : 9, mode);
   const variant: Variant = search.v ?? "basis";
-  const position = clampPosition(search.p ?? DEFAULT_POSITION[variant][guitarType], maxFret);
+  const wholeBoard = search.p === -1;
+  const position = clampPosition(
+    wholeBoard
+      ? DEFAULT_POSITION[variant][guitarType]
+      : (search.p ?? DEFAULT_POSITION[variant][guitarType]),
+    maxFret,
+  );
   const overrides = useMemo(() => decodeOverrides(search.ov), [search.ov]);
   const completedSet = useMemo(() => new Set(completed), [completed]);
   const exercisePool = practiceExercisePool(ranked, signedIn);
@@ -462,14 +482,16 @@ export function Workspace({
             <div className="min-w-0 flex-1">
               <Fretboard
                 markers={fretMarkers}
-                lowFret={position}
-                highFret={Math.min(maxFret, position + 4)}
+                lowFret={wholeBoard ? 0 : position}
+                highFret={wholeBoard ? maxFret : Math.min(maxFret, position + 4)}
                 maxFret={maxFret}
                 naming={naming}
                 interactive
                 resetKey={`${boardReset}:${maxFret}`}
+                allowWholeLage
                 onLageChange={(next) => {
-                  if (next !== null && next !== position) onSearch({ p: next });
+                  const mapped = next === null ? -1 : next;
+                  if (mapped !== (wholeBoard ? -1 : position)) onSearch({ p: mapped });
                 }}
                 label="Griffbrett mit Akkordtönen und Zielton"
               />
@@ -547,21 +569,26 @@ export function Workspace({
           <CompactSelect
             className="w-[6.5rem] max-w-full"
             label="Lage"
-            value={position}
+            value={wholeBoard ? -1 : position}
             onChange={(next) => {
               onSearch({ p: next });
               setBoardReset((value) => value + 1);
             }}
-            options={positions.map((value) => ({
-              value,
-              label: value === 0 ? "Offen" : `${value}. Bund`,
-            }))}
+            options={[
+              ...positions.map((value) => ({
+                value,
+                label: value === 0 ? "Offen" : `${value}. Bund`,
+              })),
+              { value: -1, label: "Ganzes Brett" },
+            ]}
           />
           <CompactSelect
             className="w-[7.25rem] max-w-full"
             label="Höchster Bund"
             value={maxFret}
-            onChange={(next) => onSearch({ f: next, p: clampPosition(position, next) })}
+            onChange={(next) =>
+              onSearch({ f: next, p: wholeBoard ? -1 : clampPosition(position, next) })
+            }
             options={maxFretOptions.map((value) => ({ value, label: String(value) }))}
           />
           <div className="flex min-w-0 flex-col gap-1">

@@ -17,6 +17,7 @@ import {
 } from "@/lib/exercises";
 import { DEFAULT_FRETBOARD_LAYERS, filterFretMarkers } from "@/lib/fretboard-layers";
 import { lageFromView, panNeckView, viewForLage, zoomNeckView } from "@/lib/neck-view";
+import { DEFAULT_LOOP_SETTINGS, readLoopSettings, writeLoopSettings } from "@/lib/loop-settings";
 import {
   contentWithQualities,
   saveProgression,
@@ -592,5 +593,18 @@ describe("login return path and consistent dashboard keys", () => {
     });
     expect(readSavedProgressions(owner)[0]?.id).toBe(saved.id);
     expect(readSavedProgressions(owner)[0]?.content.chords[0]?.quality).toBe("m7");
+  });
+
+  it("keeps backing-loop defaults until the profile stores other values", () => {
+    const owner = "loop-owner";
+    localStorage.removeItem(`gitarhub.loopSettings.${owner}`);
+    expect(readLoopSettings(owner)).toEqual(DEFAULT_LOOP_SETTINGS);
+    writeLoopSettings(owner, { barsPerChord: 2, countInBars: 0, beat: true, chords: false });
+    expect(readLoopSettings(owner)).toEqual({
+      barsPerChord: 2,
+      countInBars: 0,
+      beat: true,
+      chords: false,
+    });
   });
 });
