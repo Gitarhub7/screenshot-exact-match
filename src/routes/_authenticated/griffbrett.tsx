@@ -365,13 +365,9 @@ function FretboardPage() {
       <PageHeader
         title="Griffbrett"
         lead="Skalen, Intervalle und Akkorde auf dem Hals. Die Übung startet direkt am Griffbrett."
-      />
-      <div
-        data-testid="constraints"
-        className="rounded-lg border border-border bg-card/80 px-3 py-2.5"
-      >
-        <div className="flex min-w-0 flex-wrap items-end gap-2">
+        titleAction={
           <Segmented
+            variant="switch"
             label="Ansicht"
             value={view}
             disabled={Boolean(active)}
@@ -385,6 +381,13 @@ function FretboardPage() {
               { value: "chords", label: "Akkorde" },
             ]}
           />
+        }
+      />
+      <div
+        data-testid="constraints"
+        className="rounded-lg border border-border bg-card/80 px-3 py-2.5"
+      >
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
           <CompactSelect
             className="w-[7.25rem]"
             label="Grundton"

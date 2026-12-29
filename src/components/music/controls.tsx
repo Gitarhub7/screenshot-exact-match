@@ -49,6 +49,7 @@ export function Segmented<T extends string | number>({
   label,
   className,
   disabled = false,
+  variant = "default",
 }: {
   options: { value: T; label: string; hint?: string }[];
   value: T;
@@ -56,7 +57,41 @@ export function Segmented<T extends string | number>({
   label: string;
   className?: string;
   disabled?: boolean;
+  /** "switch" joins the options in one track for a page-level mode choice. */
+  variant?: "default" | "switch";
 }) {
+  if (variant === "switch") {
+    return (
+      <div
+        role="group"
+        aria-label={label}
+        className={cn(
+          "inline-flex shrink-0 gap-0.5 rounded-full border border-border bg-secondary p-0.5",
+          disabled && "opacity-70",
+          className,
+        )}
+      >
+        {options.map((option) => (
+          <button
+            key={String(option.value)}
+            type="button"
+            aria-pressed={option.value === value}
+            title={option.hint}
+            disabled={disabled}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "min-h-10 min-w-11 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed sm:px-4",
+              option.value === value
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground enabled:hover:text-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <div role="group" aria-label={label} className={cn("flex flex-wrap gap-1.5", className)}>
       {options.map((option) => (
@@ -258,17 +293,32 @@ export function ConstraintBar({
 export function PageHeader({
   title,
   lead,
+  titleAction,
   children,
 }: {
   title: string;
   lead?: string;
+  /** Control placed right beside the heading; wraps below it, left-aligned, when space runs out. */
+  titleAction?: React.ReactNode;
   children?: React.ReactNode;
 }) {
+  const heading = <h1 className="font-display text-2xl font-semibold sm:text-4xl">{title}</h1>;
   return (
     <header className="mb-4 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="font-display text-2xl font-semibold sm:text-4xl">{title}</h1>
-        {lead && <p className="mt-1 max-w-2xl text-sm text-muted-foreground sm:mt-2 sm:text-base">{lead}</p>}
+        {titleAction ? (
+          <div className="mb-2 flex flex-wrap items-center justify-start gap-x-3 gap-y-2 sm:gap-x-5">
+            {heading}
+            {titleAction}
+          </div>
+        ) : (
+          heading
+        )}
+        {lead && (
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground sm:mt-2 sm:text-base">
+            {lead}
+          </p>
+        )}
       </div>
       {children && <div className="shrink-0">{children}</div>}
     </header>
