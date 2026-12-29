@@ -1,9 +1,4 @@
-import {
-  compact,
-  isVariant,
-  num,
-  str,
-} from "@/lib/workspace-params";
+import { compact, isVariant, num, str } from "@/lib/workspace-params";
 import { type Meter, METER_IDS, type Variant } from "@/music/core/progression";
 import { clampMaxFret } from "@/music/guitar/fretboard";
 
@@ -15,8 +10,6 @@ export interface WorkspaceSearch {
   p?: number | undefined;
   f?: number | undefined;
   ov?: string | undefined;
-  item?: string | undefined;
-  n?: string | undefined;
   bpm?: number | undefined;
   m?: Meter | undefined;
   len?: number | undefined;
@@ -34,8 +27,6 @@ export function parseWorkspaceSearch(search: Record<string, unknown>): Workspace
     p: num(search["p"]),
     f: maxFret === undefined ? undefined : clampMaxFret(maxFret),
     ov: str(search["ov"]),
-    item: str(search["item"]),
-    n: str(search["n"]),
     bpm: num(search["bpm"]),
     m: METER_IDS.includes(m as Meter) ? (m as Meter) : undefined,
     len: num(search["len"]),

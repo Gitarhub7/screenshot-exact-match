@@ -13,7 +13,6 @@ export const NAV_ITEMS = [
   { to: "/dashboard", label: "Heute" },
   { to: "/akkordfolgen", label: "Akkordfolgen" },
   { to: "/griffbrett", label: "Griffbrett" },
-  { to: "/repertoire", label: "Repertoire" },
   { to: "/profil", label: "Profil" },
 ] as const;
 

@@ -1,5 +1,5 @@
 /**
- * Structured JSON content of templates and repertoire items, with validation.
+ * Structured JSON content of templates, with validation.
  * Everything is stored as scale degrees and events, never as tabs in one key.
  */
 import { z } from "zod";

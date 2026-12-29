@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Guitar, Home, ListMusic, LogOut, Music2, User } from "lucide-react";
+import { Guitar, Home, LogOut, Music2, User } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { NAV_ITEMS } from "@/config/app";
@@ -12,7 +12,6 @@ const NAV_ICONS = {
   "/dashboard": Home,
   "/akkordfolgen": Music2,
   "/griffbrett": Guitar,
-  "/repertoire": ListMusic,
   "/profil": User,
 } as const;
 
@@ -71,7 +70,7 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
       {signedIn && !compact && (
         <nav
           aria-label="Hauptnavigation mobil"
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-background md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-background md:hidden"
         >
           {NAV.map((item) => (
             <Link

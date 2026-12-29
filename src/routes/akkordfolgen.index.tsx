@@ -49,7 +49,6 @@ function Progressions() {
       search: {
         c: encodeProgression(result.value.content),
         k: keyId(result.value.key),
-        n: "Eigene Folge",
       },
     });
   }

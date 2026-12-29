@@ -17,7 +17,6 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedGriffbrettRouteImport } from './routes/_authenticated/griffbrett'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedProfilRouteImport } from './routes/_authenticated/profil'
-import { Route as AuthenticatedRepertoireRouteImport } from './routes/_authenticated/repertoire'
 import { Route as AkkordfolgenIndexRouteImport } from './routes/akkordfolgen.index'
 import { Route as AkkordfolgenSpielenRouteImport } from './routes/akkordfolgen.spielen'
 
@@ -60,11 +59,6 @@ const AuthenticatedProfilRoute = AuthenticatedProfilRouteImport.update({
   path: '/profil',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedRepertoireRoute = AuthenticatedRepertoireRouteImport.update({
-  id: '/repertoire',
-  path: '/repertoire',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AkkordfolgenIndexRoute = AkkordfolgenIndexRouteImport.update({
   id: '/akkordfolgen/',
   path: '/akkordfolgen/',
@@ -84,7 +78,6 @@ export interface FileRoutesByFullPath {
   '/griffbrett': typeof AuthenticatedGriffbrettRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profil': typeof AuthenticatedProfilRoute
-  '/repertoire': typeof AuthenticatedRepertoireRoute
   '/akkordfolgen/spielen': typeof AkkordfolgenSpielenRoute
   '/akkordfolgen/': typeof AkkordfolgenIndexRoute
 }
@@ -96,7 +89,6 @@ export interface FileRoutesByTo {
   '/griffbrett': typeof AuthenticatedGriffbrettRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profil': typeof AuthenticatedProfilRoute
-  '/repertoire': typeof AuthenticatedRepertoireRoute
   '/akkordfolgen/spielen': typeof AkkordfolgenSpielenRoute
   '/akkordfolgen': typeof AkkordfolgenIndexRoute
 }
@@ -110,7 +102,6 @@ export interface FileRoutesById {
   '/_authenticated/griffbrett': typeof AuthenticatedGriffbrettRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/profil': typeof AuthenticatedProfilRoute
-  '/_authenticated/repertoire': typeof AuthenticatedRepertoireRoute
   '/akkordfolgen/spielen': typeof AkkordfolgenSpielenRoute
   '/akkordfolgen/': typeof AkkordfolgenIndexRoute
 }
@@ -124,7 +115,6 @@ export interface FileRouteTypes {
     | '/griffbrett'
     | '/onboarding'
     | '/profil'
-    | '/repertoire'
     | '/akkordfolgen/spielen'
     | '/akkordfolgen/'
   fileRoutesByTo: FileRoutesByTo
@@ -136,7 +126,6 @@ export interface FileRouteTypes {
     | '/griffbrett'
     | '/onboarding'
     | '/profil'
-    | '/repertoire'
     | '/akkordfolgen/spielen'
     | '/akkordfolgen'
   id:
@@ -149,7 +138,6 @@ export interface FileRouteTypes {
     | '/_authenticated/griffbrett'
     | '/_authenticated/onboarding'
     | '/_authenticated/profil'
-    | '/_authenticated/repertoire'
     | '/akkordfolgen/spielen'
     | '/akkordfolgen/'
   fileRoutesById: FileRoutesById
@@ -221,13 +209,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfilRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/repertoire': {
-      id: '/_authenticated/repertoire'
-      path: '/repertoire'
-      fullPath: '/repertoire'
-      preLoaderRoute: typeof AuthenticatedRepertoireRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/akkordfolgen/': {
       id: '/akkordfolgen/'
       path: '/akkordfolgen'
@@ -250,7 +231,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGriffbrettRoute: typeof AuthenticatedGriffbrettRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedProfilRoute: typeof AuthenticatedProfilRoute
-  AuthenticatedRepertoireRoute: typeof AuthenticatedRepertoireRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -258,7 +238,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGriffbrettRoute: AuthenticatedGriffbrettRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedProfilRoute: AuthenticatedProfilRoute,
-  AuthenticatedRepertoireRoute: AuthenticatedRepertoireRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

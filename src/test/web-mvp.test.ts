@@ -4,8 +4,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { colors, semantic, tokens } from "@/design/tokens";
 import { webTokenCss } from "@/design/web-css";
-import { parseRepertoireParameters, repertoirePlaySearch } from "@/lib/repertoire";
-import type { RepertoireItem } from "@/lib/data";
 import { bundledTemplates, DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
 import {
   guestExercisePool,
@@ -56,7 +54,6 @@ describe("shared design and naming", () => {
       "/dashboard",
       "/akkordfolgen",
       "/griffbrett",
-      "/repertoire",
       "/profil",
     ]);
   });
@@ -232,40 +229,6 @@ describe("tab, fretboard, audio and backing track", () => {
     expect(clampBpm(10)).toBe(MIN_BPM);
     expect(clampBpm(400)).toBe(MAX_BPM);
     expect(clampBpm(96)).toBe(96);
-  });
-});
-
-describe("repertoire reopen data", () => {
-  it("restores key, variant, position and tempo from a saved item", () => {
-    const item = {
-      id: "item-1",
-      user_id: "user-1",
-      type: "progression",
-      title: "Pop in G",
-      key: "G",
-      guitar_type: "western",
-      position: 5,
-      notes: null,
-      created_at: "",
-      updated_at: "",
-      content: SEED_PROGRESSIONS[0]!.content,
-      parameters: {
-        variant: "profi",
-        meter: "4/4",
-        barsPerChord: 1,
-        bpm: 84,
-        overrides: null,
-        templateId: SEED_PROGRESSIONS[0]!.id,
-      },
-    } as unknown as RepertoireItem;
-
-    const search = repertoirePlaySearch(item);
-    expect(search.item).toBe("item-1");
-    expect(search.k).toBe("G");
-    expect(search.v).toBe("profi");
-    expect(search.p).toBe(5);
-    expect(search.bpm).toBe(84);
-    expect(parseRepertoireParameters(item.parameters).bpm).toBe(84);
   });
 });
 

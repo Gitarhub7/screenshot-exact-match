@@ -1,12 +1,11 @@
 /** Browser-side data access. Row Level Security limits every query to the signed-in user. */
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json, Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { bundledTemplates } from "@/lib/bundled-templates";
 
 export type Profile = Tables<"profiles">;
 export type Template = Tables<"templates">;
-export type RepertoireItem = Tables<"repertoire_items">;
 export type PracticeSession = Tables<"practice_sessions">;
 export type SkillStat = Tables<"skill_stats">;
 
@@ -83,59 +82,6 @@ export const templatesQuery = queryOptions({
   staleTime: 10 * 60_000,
 });
 
-export const repertoireQuery = queryOptions({
-  queryKey: ["repertoire"],
-  queryFn: async (): Promise<RepertoireItem[]> => {
-    const { data, error } = await supabase
-      .from("repertoire_items")
-      .select("*")
-      .order("updated_at", { ascending: false });
-    if (error) throw error;
-    return data;
-  },
-});
-
-export const repertoireItemQuery = (id: string) =>
-  queryOptions({
-    queryKey: ["repertoire", id],
-    queryFn: async (): Promise<RepertoireItem | null> => {
-      const { data, error } = await supabase
-        .from("repertoire_items")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
-
-export async function saveRepertoireItem(
-  item: Omit<TablesInsert<"repertoire_items">, "user_id">,
-): Promise<RepertoireItem> {
-  const { data, error } = await supabase.from("repertoire_items").insert(item).select("*").single();
-  if (error) throw error;
-  return data;
-}
-
-export async function updateRepertoireItem(
-  id: string,
-  patch: TablesUpdate<"repertoire_items">,
-): Promise<RepertoireItem> {
-  const { data, error } = await supabase
-    .from("repertoire_items")
-    .update(patch)
-    .eq("id", id)
-    .select("*")
-    .single();
-  if (error) throw error;
-  return data;
-}
-
-export async function deleteRepertoireItem(id: string): Promise<void> {
-  const { error } = await supabase.from("repertoire_items").delete().eq("id", id);
-  if (error) throw error;
-}
-
 export const sessionsQuery = queryOptions({
   queryKey: ["sessions"],
   queryFn: async (): Promise<PracticeSession[]> => {
@@ -186,8 +132,6 @@ export const skillStatsQuery = queryOptions({
     return data;
   },
 });
-
-export const asJson = (value: unknown): NonNullable<Json> => value as NonNullable<Json>;
 
 export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;

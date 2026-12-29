@@ -1,21 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate as useRouterNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Check, Save } from "lucide-react";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -46,15 +35,11 @@ import { TabLegend, TabView } from "@/components/music/TabView";
 import { useGuitar } from "@/hooks/use-guitar";
 import { DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
 import {
-  asJson,
   authUserQuery,
   bumpSkillStat,
   errorMessage,
   logPracticeSession,
-  repertoireItemQuery,
-  saveRepertoireItem,
   templatesQuery,
-  updateRepertoireItem,
 } from "@/lib/data";
 import {
   levelRingColor,
@@ -72,8 +57,6 @@ import {
   type FretboardLayers,
 } from "@/lib/fretboard-layers";
 import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
-import { parseRepertoireContent, parseRepertoireParameters } from "@/lib/repertoire";
-import { currentPathWithSearch, rememberReturnTo } from "@/lib/session";
 import { phrasingExercises, progressionTemplates, targetExercises } from "@/lib/templates";
 import {
   compact,
@@ -146,13 +129,6 @@ export function Workspace({
   const { data: templates } = useSuspenseQuery(templatesQuery);
   const { data: user } = useQuery(authUserQuery);
   const signedIn = Boolean(user);
-  const itemQuery = useQuery({
-    ...repertoireItemQuery(search.item ?? ""),
-    enabled: signedIn && Boolean(search.item),
-  });
-  const saved = itemQuery.data ?? null;
-  const savedContent = saved ? parseRepertoireContent(saved) : null;
-  const savedParameters = saved ? parseRepertoireParameters(saved.parameters) : null;
   const { guitarType, maxFret, naming } = useGuitar(undefined, search.f);
 
   const progressions = progressionTemplates(templates);
@@ -160,15 +136,10 @@ export function Workspace({
     (entry) => entry.template.id === DEFAULT_PROGRESSION_ID,
   );
   const template = progressions.find(
-    (entry) =>
-      entry.template.id === (search.t ?? savedParameters?.templateId ?? DEFAULT_PROGRESSION_ID),
+    (entry) => entry.template.id === (search.t ?? DEFAULT_PROGRESSION_ID),
   );
   const content =
-    decodeProgression(search.c) ??
-    savedContent ??
-    template?.content ??
-    defaultTemplate?.content ??
-    null;
+    decodeProgression(search.c) ?? template?.content ?? defaultTemplate?.content ?? null;
   const ranked = rankExercises(targetExercises(templates), phrasingExercises(templates));
 
   const [selectedSegment, setSelectedSegment] = useState(0);
@@ -177,16 +148,10 @@ export function Workspace({
   const [layers, setLayers] = useState<FretboardLayers>(DEFAULT_FRETBOARD_LAYERS);
   const [activeExercise, setActiveExercise] = useState<RankedExercise | null>(null);
   const [completed, setCompleted] = useState<string[]>([]);
-  const [leaveTarget, setLeaveTarget] = useState<
-    { type: "list" } | { type: "template"; id: string } | null
-  >(null);
   const [elapsed, setElapsed] = useState(0);
   const [loggedAt, setLoggedAt] = useState(0);
-  const [saveOpen, setSaveOpen] = useState(false);
   const [allExercisesOpen, setAllExercisesOpen] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
   const [editChord, setEditChord] = useState<number | null>(null);
-  const [saveTitle, setSaveTitle] = useState("");
   const [player, setPlayer] = useState<PlayerSettings>({
     bpm: clampBpm(search.bpm ?? 90),
     meter: search.m ?? "4/4",
@@ -198,34 +163,14 @@ export function Workspace({
     setCompleted(readCompletedExercises(user?.id ?? null));
   }, [user?.id]);
 
-  useEffect(() => {
-    if (!savedParameters) return;
-    setPlayer((state) => ({
-      ...state,
-      bpm: search.bpm ?? savedParameters.bpm,
-      meter: search.m ?? savedParameters.meter,
-      barsPerChord: search.len === 2 ? 2 : search.len === 1 ? 1 : savedParameters.barsPerChord,
-    }));
-  }, [savedParameters, search.bpm, search.m, search.len]);
-
   const mode = content?.mode ?? "minor";
-  const parsedKey = parseKeyId(
-    search.k ?? saved?.key ?? (search.t || search.c ? undefined : DEFAULT_KEY_ID),
-  );
+  const parsedKey = parseKeyId(search.k ?? (search.t || search.c ? undefined : DEFAULT_KEY_ID));
   const key = parsedKey
     ? keyFromPc(notePc(parsedKey.tonic), mode)
     : keyFromPc(mode === "major" ? 0 : 9, mode);
-  const variant: Variant = search.v ?? savedParameters?.variant ?? "basis";
-  const position = clampPosition(
-    search.p ?? saved?.position ?? DEFAULT_POSITION[variant][guitarType],
-    maxFret,
-  );
-  const overrides = useMemo(
-    () => decodeOverrides(search.ov ?? savedParameters?.overrides ?? undefined),
-    [search.ov, savedParameters?.overrides],
-  );
-  const hasManualChordChanges =
-    Boolean(search.ov) && (search.ov ?? "") !== (savedParameters?.overrides ?? "");
+  const variant: Variant = search.v ?? "basis";
+  const position = clampPosition(search.p ?? DEFAULT_POSITION[variant][guitarType], maxFret);
+  const overrides = useMemo(() => decodeOverrides(search.ov), [search.ov]);
   const completedSet = useMemo(() => new Set(completed), [completed]);
   const exercisePool = practiceExercisePool(ranked, signedIn);
   const visibleExercises = practiceExercisePair(exercisePool, completedSet);
@@ -257,8 +202,8 @@ export function Workspace({
     ],
   );
 
-  const title = search.n ?? saved?.title ?? template?.template.title ?? "Akkordfolge";
-  const variantInfo = VARIANTS.find((entry) => entry.id === variant);
+  const title =
+    search.c && !search.t ? "Eigene Folge" : (template?.template.title ?? "Akkordfolge");
 
   const leaveTo = async (target: { type: "list" } | { type: "template"; id: string }) => {
     if (target.type === "list") {
@@ -269,59 +214,9 @@ export function Workspace({
       t: target.id,
       c: undefined,
       ov: undefined,
-      item: undefined,
-      n: undefined,
       k: search.k,
     });
   };
-
-  const requestLeave = (target: { type: "list" } | { type: "template"; id: string }) => {
-    if (hasManualChordChanges) setLeaveTarget(target);
-    else void leaveTo(target);
-  };
-
-  const askLogin = () => {
-    rememberReturnTo(currentPathWithSearch());
-    setLoginOpen(true);
-  };
-
-  const parameters = () => ({
-    variant,
-    meter: player.meter,
-    barsPerChord: player.barsPerChord,
-    bpm: player.bpm,
-    overrides: search.ov ?? null,
-    templateId: template?.template.id ?? null,
-  });
-
-  const save = useMutation({
-    mutationFn: async (name: string) => {
-      if (!content) throw new Error("Keine Akkordfolge");
-      const row = {
-        type: "progression",
-        title: name,
-        key: keyId(key),
-        guitar_type: guitarType,
-        position,
-        parameters: asJson(parameters()),
-        content: asJson(content),
-      };
-      return search.item ? updateRepertoireItem(search.item, row) : saveRepertoireItem(row);
-    },
-    onSuccess: async (item) => {
-      await queryClient.invalidateQueries({ queryKey: ["repertoire"] });
-      setSaveOpen(false);
-      toast.success(`„${item.title}“ ist in deinem Repertoire.`);
-      const pendingLeave = leaveTarget;
-      setLeaveTarget(null);
-      if (pendingLeave) {
-        await leaveTo(pendingLeave);
-        return;
-      }
-      onSearch({ item: item.id, n: item.title });
-    },
-    onError: (error) => toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`),
-  });
 
   const log = useMutation({
     mutationFn: () =>
@@ -331,7 +226,6 @@ export function Workspace({
         guitar_type: guitarType,
         tempo_bpm: player.bpm,
         duration_seconds: Math.round(elapsed - loggedAt),
-        repertoire_item_id: search.item ?? null,
         template_id: template?.template.id ?? null,
       }),
     onSuccess: async () => {
@@ -341,15 +235,6 @@ export function Workspace({
     },
     onError: (error) => toast.error(`Eintragen fehlgeschlagen: ${errorMessage(error)}`),
   });
-
-  if (search.item && signedIn && itemQuery.isLoading) {
-    return (
-      <StateMessage
-        title="Repertoire wird geladen"
-        text="Der gespeicherte Eintrag wird geöffnet."
-      />
-    );
-  }
 
   if (!content || !piece) {
     return (
@@ -425,7 +310,7 @@ export function Workspace({
             <Select
               value={template?.template.id ?? ""}
               onValueChange={(id) => {
-                if (id && id !== template?.template.id) requestLeave({ type: "template", id });
+                if (id && id !== template?.template.id) void leaveTo({ type: "template", id });
               }}
             >
               <SelectTrigger
@@ -503,26 +388,6 @@ export function Workspace({
               ]}
             />
           </div>
-          <Button
-            variant="ghost"
-            className="h-9 text-muted-foreground"
-            disabled={save.isPending}
-            aria-label={search.item ? "Änderungen speichern" : "Im Repertoire speichern"}
-            onClick={() => {
-              if (!signedIn) {
-                askLogin();
-                return;
-              }
-              if (search.item) save.mutate(title);
-              else {
-                setSaveTitle(`${title} in ${formatKey(key, naming)} (${variantInfo?.label ?? ""})`);
-                setSaveOpen(true);
-              }
-            }}
-          >
-            <Save />
-            {search.item ? "Änderungen speichern" : "Im Repertoire speichern"}
-          </Button>
         </div>
 
         <Panel>
@@ -692,7 +557,7 @@ export function Workspace({
           <Button
             variant="secondary"
             className="h-11"
-            onClick={() => requestLeave({ type: "list" })}
+            onClick={() => void leaveTo({ type: "list" })}
           >
             Alle Akkordfolgen
           </Button>
@@ -703,74 +568,6 @@ export function Workspace({
           )}
         </div>
       </main>
-
-      <AlertDialog
-        open={leaveTarget !== null && !saveOpen}
-        onOpenChange={(open) => {
-          if (!open && !saveOpen) setLeaveTarget(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Akkordänderungen speichern?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Du hast Akkordtypen geändert. Sollen sie im Repertoire gespeichert werden, bevor du
-              die Akkordfolge wechselst?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-            <Button
-              variant="secondary"
-              className="h-11"
-              onClick={() => {
-                const target = leaveTarget;
-                setLeaveTarget(null);
-                if (target) void leaveTo(target);
-              }}
-            >
-              Ohne Speichern wechseln
-            </Button>
-            <AlertDialogAction
-              onClick={() => {
-                if (!signedIn) {
-                  askLogin();
-                  return;
-                }
-                if (search.item) save.mutate(title);
-                else {
-                  setSaveTitle(
-                    `${title} in ${formatKey(key, naming)} (${variantInfo?.label ?? ""})`,
-                  );
-                  setSaveOpen(true);
-                }
-              }}
-            >
-              Speichern
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <Dialog open={loginOpen} onOpenChange={setLoginOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Zum Speichern anmelden</DialogTitle>
-            <DialogDescription>
-              Üben geht ohne Konto. Speichern, Fortschritt und persönliche Einstellungen brauchen
-              eine Anmeldung. Deine aktuelle Auswahl bleibt in der Adresse erhalten.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="secondary" onClick={() => setLoginOpen(false)}>
-              Weiter üben
-            </Button>
-            <Button asChild>
-              <Link to="/auth">Anmelden</Link>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={allExercisesOpen} onOpenChange={setAllExercisesOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
@@ -799,48 +596,12 @@ export function Workspace({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Im Repertoire speichern</DialogTitle>
-            <DialogDescription>
-              Gespeichert werden Tonart, Variante, Lage und Tempo.
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (saveTitle.trim()) save.mutate(saveTitle.trim());
-            }}
-            className="space-y-4"
-          >
-            <div className="space-y-1.5">
-              <Label htmlFor="save-title">Name</Label>
-              <Input
-                id="save-title"
-                className="h-11"
-                value={saveTitle}
-                onChange={(e) => setSaveTitle(e.target.value)}
-                maxLength={120}
-                required
-              />
-            </div>
-            <DialogFooter>
-              <Button type="submit" className="h-11" disabled={save.isPending}>
-                {save.isPending ? "Wird gespeichert …" : "Speichern"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={editChord !== null} onOpenChange={(open) => !open && setEditChord(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Akkordtyp ändern</DialogTitle>
             <DialogDescription>
-              Deine Änderung gilt für diesen Akkord in allen Tonarten und wird mit dem Repertoire
-              gespeichert.
+              Deine Änderung gilt für diesen Akkord in allen Tonarten.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap gap-1.5">
