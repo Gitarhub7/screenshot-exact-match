@@ -57,7 +57,7 @@ function Progressions() {
   return (
     <div className="min-h-screen pb-24 md:pb-8">
       <AppHeader />
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+      <main className="mx-auto w-full max-w-[90rem] px-5 py-6 sm:px-8 sm:py-8">
         <PageHeader
           title="Alle Akkordfolgen"
           lead="Wähle eine Folge – du bekommst sie in jeder Tonart als Basis, Aufgepeppt und Profi."
@@ -82,10 +82,13 @@ function Progressions() {
                     <p className="text-xs font-semibold uppercase tracking-widest text-primary">
                       {mode === "major" ? "Dur" : "Moll"}
                     </p>
-                    <h2 className="mt-2 text-2xl font-semibold">{progressionOptionLabel(content)}</h2>
+                    <h2 className="mt-2 text-2xl font-semibold">
+                      {progressionOptionLabel(content)}
+                    </h2>
                     <p className="mt-2 text-sm text-muted-foreground">{template.description}</p>
                     <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary">
-                      Öffnen <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                      Öffnen{" "}
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </Link>
                 )),
@@ -105,7 +108,9 @@ function Progressions() {
                 id="own"
                 className="h-11"
                 placeholder={
-                  naming === "german" ? "z. B. Em C G D oder Hm G D A" : "z. B. Em C G D or Bm G D A"
+                  naming === "german"
+                    ? "z. B. Em C G D oder Hm G D A"
+                    : "z. B. Em C G D or Bm G D A"
                 }
                 value={text}
                 onChange={(e) => {

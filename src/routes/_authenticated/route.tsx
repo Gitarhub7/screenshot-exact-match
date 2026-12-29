@@ -7,7 +7,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Guitar, Home, ListMusic, LogOut, Music2, User } from "lucide-react";
+import { Guitar, Home, ListMusic, LogOut, Music2, User } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { NAV_ITEMS } from "@/config/app";
@@ -30,7 +30,6 @@ export const Route = createFileRoute("/_authenticated")({
 const NAV_ICONS = {
   "/dashboard": Home,
   "/akkordfolgen": Music2,
-  "/bibliothek": BookOpen,
   "/griffbrett": Guitar,
   "/repertoire": ListMusic,
   "/profil": User,
@@ -56,7 +55,7 @@ function AppLayout() {
   return (
     <div className="min-h-screen pb-24 md:pb-0">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
+        <div className="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-6 px-5 sm:px-8">
           <Link to="/" aria-label="Zur Startseite">
             <Logo />
           </Link>
@@ -77,12 +76,12 @@ function AppLayout() {
           </Button>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+      <main className="mx-auto w-full max-w-[90rem] px-5 py-6 sm:px-8 sm:py-8">
         <Outlet />
       </main>
       <nav
         aria-label="Hauptnavigation mobil"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-background md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-background md:hidden"
       >
         {NAV.map((item) => (
           <Link

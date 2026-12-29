@@ -1,5 +1,15 @@
-import { type ChordQuality, type Note, functionOverChord } from "@/music/core/theory";
-import { pitchAt } from "@/music/guitar/fretboard";
+import {
+  type ChordQuality,
+  DEFAULT_NAMING,
+  type Naming,
+  type Note,
+  chordNotes,
+  formatNote,
+  functionOverChord,
+  notePc,
+} from "@/music/core/theory";
+import { pcAt } from "@/music/guitar/fretboard";
+import type { LabelMode } from "@/music/guitar/tab";
 import type { Voicing } from "@/music/guitar/voicings";
 
 interface Props {
@@ -9,11 +19,39 @@ interface Props {
   name: string;
   caption?: string;
   active?: boolean;
+  next?: boolean;
+  labels?: LabelMode;
+  naming?: Naming;
   onClick?: () => void;
 }
 
-/** Chord box, low E on the left. Dots carry the interval of each note. */
-export function ChordDiagram({ voicing, root, quality, name, caption, active, onClick }: Props) {
+function markerLabel(
+  string: number,
+  fret: number,
+  root: Note,
+  quality: ChordQuality,
+  labels: LabelMode,
+  naming: Naming,
+): string {
+  const pc = pcAt(string, fret);
+  if (labels === "intervals") return functionOverChord(root, quality, pc);
+  const note = chordNotes(root, quality).find((entry) => notePc(entry) === pc);
+  return note ? formatNote(note, naming) : functionOverChord(root, quality, pc);
+}
+
+/** Chord box, low E on the left. Dots carry note names or intervals. */
+export function ChordDiagram({
+  voicing,
+  root,
+  quality,
+  name,
+  caption,
+  active,
+  next,
+  labels = "notes",
+  naming = DEFAULT_NAMING,
+  onClick,
+}: Props) {
   const base = voicing.highFret <= 4 ? 1 : voicing.lowFret;
   const rows = 4;
   const gapX = 18;
@@ -35,45 +73,114 @@ export function ChordDiagram({ voicing, root, quality, name, caption, active, on
         active ? "border-primary bg-accent" : "border-border bg-card"
       } ${onClick ? "hover:border-primary/60" : ""}`}
     >
+      {(active || next) && (
+        <span
+          className={`mb-1 text-[11px] font-semibold ${active ? "text-primary" : "text-played"}`}
+        >
+          {active ? "Jetzt" : "Nächstes"}
+        </span>
+      )}
       <span className="font-display text-lg font-semibold leading-none">{name}</span>
       {caption && <span className="mt-1 text-[11px] text-muted-foreground">{caption}</span>}
-      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={`Griffbild ${name}`}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        width={width}
+        height={height}
+        role="img"
+        aria-label={`Griffbild ${name}`}
+      >
         {base === 1 ? (
           <rect x={left - 1} y={top - 3} width={5 * gapX + 2} height={4} className="fill-tone" />
         ) : (
-          <text x={left - 8} y={y(base) + 4} textAnchor="end" className="fill-muted-foreground font-mono text-[10px]">
+          <text
+            x={left - 8}
+            y={y(base) + 4}
+            textAnchor="end"
+            className="fill-muted-foreground font-mono text-[10px]"
+          >
             {base}
           </text>
         )}
         {Array.from({ length: rows + 1 }, (_, i) => (
-          <line key={i} x1={left} x2={left + 5 * gapX} y1={top + i * gapY} y2={top + i * gapY} className="stroke-fret-wire" strokeWidth={1} />
+          <line
+            key={i}
+            x1={left}
+            x2={left + 5 * gapX}
+            y1={top + i * gapY}
+            y2={top + i * gapY}
+            className="stroke-fret-wire"
+            strokeWidth={1}
+          />
         ))}
         {Array.from({ length: 6 }, (_, string) => (
-          <line key={string} x1={x(string)} x2={x(string)} y1={top} y2={top + rows * gapY} className="stroke-guitar-string" strokeWidth={1} />
+          <line
+            key={string}
+            x1={x(string)}
+            x2={x(string)}
+            y1={top}
+            y2={top + rows * gapY}
+            className="stroke-guitar-string"
+            strokeWidth={1}
+          />
         ))}
         {voicing.barre && (
-          <rect x={x(voicing.barre.from) - 8} y={y(voicing.barre.fret) - 8} width={x(voicing.barre.to) - x(voicing.barre.from) + 16} height={16} rx={8} className="fill-scale-note" />
+          <rect
+            x={x(voicing.barre.from) - 8}
+            y={y(voicing.barre.fret) - 8}
+            width={x(voicing.barre.to) - x(voicing.barre.from) + 16}
+            height={16}
+            rx={8}
+            className="fill-scale-note"
+          />
         )}
         {voicing.frets.map((fret, string) => {
           if (fret === null) {
             return (
-              <text key={string} x={x(string)} y={top - 9} textAnchor="middle" className="fill-muted-foreground text-[11px]">×</text>
+              <text
+                key={string}
+                x={x(string)}
+                y={top - 9}
+                textAnchor="middle"
+                className="fill-muted-foreground text-[11px]"
+              >
+                ×
+              </text>
             );
           }
-          const func = functionOverChord(root, quality, pitchAt(string, fret));
+          const func = functionOverChord(root, quality, pcAt(string, fret));
+          const label = markerLabel(string, fret, root, quality, labels, naming);
           const isRoot = func === "1";
+          const fontSize = label.length > 1 ? 8 : 10;
           if (fret === 0) {
             return (
-              <text key={string} x={x(string)} y={top - 9} textAnchor="middle" className={`text-[10px] font-semibold ${isRoot ? "fill-primary" : "fill-foreground"}`}>
-                {func}
+              <text
+                key={string}
+                x={x(string)}
+                y={top - 9}
+                textAnchor="middle"
+                className={`font-semibold ${isRoot ? "fill-primary" : "fill-foreground"}`}
+                fontSize={fontSize}
+              >
+                {label}
               </text>
             );
           }
           return (
             <g key={string}>
-              <circle cx={x(string)} cy={y(fret)} r={8.5} className={isRoot ? "fill-primary" : "fill-tone"} />
-              <text x={x(string)} y={y(fret) + 3.5} textAnchor="middle" className={`text-[9px] font-bold ${isRoot ? "fill-primary-foreground" : "fill-tone-foreground"}`}>
-                {func}
+              <circle
+                cx={x(string)}
+                cy={y(fret)}
+                r={8.5}
+                className={isRoot ? "fill-primary" : "fill-tone"}
+              />
+              <text
+                x={x(string)}
+                y={y(fret) + 3.5}
+                textAnchor="middle"
+                className={`font-bold ${isRoot ? "fill-primary-foreground" : "fill-tone-foreground"}`}
+                fontSize={label.length > 1 ? 7.5 : 9}
+              >
+                {label}
               </text>
             </g>
           );

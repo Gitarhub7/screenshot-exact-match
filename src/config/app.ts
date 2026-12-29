@@ -12,7 +12,6 @@ export const APP_DESCRIPTION =
 export const NAV_ITEMS = [
   { to: "/dashboard", label: "Heute" },
   { to: "/akkordfolgen", label: "Akkordfolgen" },
-  { to: "/bibliothek", label: "Bibliothek" },
   { to: "/griffbrett", label: "Griffbrett" },
   { to: "/repertoire", label: "Repertoire" },
   { to: "/profil", label: "Profil" },

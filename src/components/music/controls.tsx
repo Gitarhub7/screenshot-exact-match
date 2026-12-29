@@ -48,12 +48,14 @@ export function Segmented<T extends string | number>({
   onChange,
   label,
   className,
+  disabled = false,
 }: {
   options: { value: T; label: string; hint?: string }[];
   value: T;
   onChange: (value: T) => void;
   label: string;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <div role="group" aria-label={label} className={cn("flex flex-wrap gap-1.5", className)}>
@@ -63,9 +65,10 @@ export function Segmented<T extends string | number>({
           type="button"
           aria-pressed={option.value === value}
           title={option.hint}
+          disabled={disabled}
           onClick={() => onChange(option.value)}
           className={cn(
-            "min-h-11 min-w-11 rounded-lg border px-3 text-sm font-medium transition-colors",
+            "min-h-11 min-w-11 rounded-lg border px-3 text-sm font-medium transition-colors disabled:opacity-70",
             option.value === value
               ? "border-primary bg-primary text-primary-foreground"
               : "border-border bg-secondary text-secondary-foreground hover:border-primary/60",
@@ -118,7 +121,9 @@ export function FavoriteKeyPicker({
     <div className="space-y-3">
       {(["major", "minor"] as const).map((mode) => (
         <div key={mode}>
-          <p className="mb-1.5 text-xs text-muted-foreground">{mode === "major" ? "Dur" : "Moll"}</p>
+          <p className="mb-1.5 text-xs text-muted-foreground">
+            {mode === "major" ? "Dur" : "Moll"}
+          </p>
           <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
             {allKeys(mode).map((key) => {
               const id = keyId(key);
@@ -180,18 +185,23 @@ export function CompactSelect<T extends string | number>({
   value,
   onChange,
   options,
+  className,
+  disabled = false,
 }: {
   label: string;
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: string }[];
+  className?: string;
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex min-w-28 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+    <label className={cn("flex flex-col gap-0.5 text-[11px] text-muted-foreground", className)}>
       {label}
       <select
         aria-label={label}
-        className="h-11 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground"
+        disabled={disabled}
+        className="h-9 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground disabled:opacity-70"
         value={String(value)}
         onChange={(event) => {
           const raw = event.target.value;

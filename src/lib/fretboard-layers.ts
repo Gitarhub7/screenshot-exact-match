@@ -1,35 +1,37 @@
 import type { FretMarker } from "@/music/guitar/tab";
 
 export interface FretboardLayers {
+  root: boolean;
+  tone: boolean;
   scale: boolean;
-  chord: boolean;
   target: boolean;
   played: boolean;
 }
 
 export const DEFAULT_FRETBOARD_LAYERS: FretboardLayers = {
+  root: true,
+  tone: true,
   scale: true,
-  chord: true,
   target: true,
   played: false,
 };
 
-/** Keep each fretboard layer independently visible without inventing new notes. */
+/** Scale is the base; chord tone covers roots too; root color paints last. */
 export function filterFretMarkers(markers: FretMarker[], layers: FretboardLayers): FretMarker[] {
-  const visible: FretMarker[] = [];
-  for (const marker of markers) {
+  return markers.flatMap((marker) => {
+    const inScale = marker.inScale ?? marker.kind === "scale";
     const chordTone = marker.kind === "root" || marker.kind === "tone";
-    const showChord = layers.chord && chordTone;
-    const showScale = layers.scale && (marker.kind === "scale" || (!layers.chord && chordTone));
-    const showTarget = layers.target && marker.target;
-    const showPlayed = layers.played && marker.played;
-    if (!showChord && !showScale && !showTarget && !showPlayed) continue;
-    visible.push({
-      ...marker,
-      kind: showChord ? marker.kind : showScale ? "scale" : marker.kind,
-      played: showPlayed,
-      target: showTarget,
-    });
-  }
-  return visible;
+    const kind =
+      layers.root && marker.kind === "root"
+        ? "root"
+        : layers.tone && chordTone
+          ? "tone"
+          : layers.scale && inScale
+            ? "scale"
+            : null;
+    const target = layers.target && marker.target;
+    const played = layers.played && marker.played;
+    if (!kind && !target && !played) return [];
+    return [{ ...marker, kind: kind ?? marker.kind, target, played }];
+  });
 }

@@ -41,8 +41,14 @@ export interface TabBar {
 }
 
 const RHYTHM_LABELS: [number, string][] = [
-  [4, "1/1"], [3, "1/2."], [2, "1/2"], [1.5, "1/4."], [1, "1/4"],
-  [0.75, "1/8."], [0.5, "1/8"], [0.25, "1/16"],
+  [4, "1/1"],
+  [3, "1/2."],
+  [2, "1/2"],
+  [1.5, "1/4."],
+  [1, "1/4"],
+  [0.75, "1/8."],
+  [0.5, "1/8"],
+  [0.25, "1/16"],
 ];
 
 /** Note value of a duration in beats (quarter note = 1 beat). */
@@ -57,7 +63,9 @@ export function rhythmLabel(duration: number): string {
 
 export function buildTab(piece: RealizedPiece): TabBar[] {
   const onGrid = (value: number) => Math.abs(value * 2 - Math.round(value * 2)) < 1e-6;
-  const fine = [...piece.notes, ...piece.rests].some((e) => !onGrid(e.start) || !onGrid(e.duration));
+  const fine = [...piece.notes, ...piece.rests].some(
+    (e) => !onGrid(e.start) || !onGrid(e.duration),
+  );
   const resolution = fine ? 0.25 : 0.5;
   const barCount = Math.max(1, Math.round(piece.totalBeats / piece.beatsPerBar));
   const columns = Math.round(piece.beatsPerBar / resolution);
@@ -101,7 +109,11 @@ export function buildTab(piece: RealizedPiece): TabBar[] {
     bar?.chords.push({ column, segment: segment.index });
     // A chord that lasts several bars is named again at each bar line.
     const end = segment.start + segment.duration;
-    for (let beat = (Math.floor(segment.start / piece.beatsPerBar) + 1) * piece.beatsPerBar; beat < end - 1e-9; beat += piece.beatsPerBar) {
+    for (
+      let beat = (Math.floor(segment.start / piece.beatsPerBar) + 1) * piece.beatsPerBar;
+      beat < end - 1e-9;
+      beat += piece.beatsPerBar
+    ) {
       const next = locate(beat);
       next.bar?.chords.push({ column: next.column, segment: segment.index });
     }
@@ -120,6 +132,8 @@ export interface FretMarker {
   label: string;
   /** root / chord tone / plain scale note */
   kind: "root" | "tone" | "scale";
+  /** Pitch belongs to the current scale, even when shown as a chord tone. */
+  inScale?: boolean;
   /** Actually fretted in the current tab. */
   played: boolean;
   /** The note to land on at the next chord change. */
@@ -141,7 +155,12 @@ export interface ChordFocus {
 export function chordFocus(
   piece: RealizedPiece,
   segmentIndex: number,
-  options: { labels: LabelMode; naming: Naming; targetRole: ChordToneRole },
+  options: {
+    labels: LabelMode;
+    naming: Naming;
+    targetRole: ChordToneRole;
+    lookAheadFrets?: number;
+  },
 ): ChordFocus {
   const segment = piece.segments[segmentIndex] ?? piece.segments[0];
   if (!segment) return { markers: [], lowFret: 0, highFret: 4, targetLabel: "", targetNote: "" };
@@ -155,6 +174,9 @@ export function chordFocus(
   for (const note of played.values()) {
     lowFret = Math.min(lowFret, note.fret);
     highFret = Math.max(highFret, note.fret);
+  }
+  if (options.lookAheadFrets) {
+    highFret = Math.min(piece.maxFret, highFret + options.lookAheadFrets);
   }
 
   // Target: a chord tone of the next different chord.
@@ -184,7 +206,11 @@ export function chordFocus(
       const isChordTone = chordPcs.includes(pc);
       const isTarget = pc === targetPc;
       if (!isPlayed && !isChordTone && !isTarget && !scalePcs.includes(pc)) continue;
-      const func: IntervalName = functionOverChord(segment.resolved.root, segment.resolved.quality, pc);
+      const func: IntervalName = functionOverChord(
+        segment.resolved.root,
+        segment.resolved.quality,
+        pc,
+      );
       markers.push({
         string,
         fret,
@@ -194,6 +220,7 @@ export function chordFocus(
             ? func
             : formatNote(spellPc(pc, piece.key, segment.resolved), options.naming),
         kind: pc === rootPc ? "root" : isChordTone ? "tone" : "scale",
+        inScale: scalePcs.includes(pc),
         played: isPlayed,
         target: isTarget,
       });
@@ -217,7 +244,9 @@ export function scaleMarkers(
   const tonicPc = notePc(key.tonic);
   const formula = SCALES[scale].formula as readonly IntervalName[];
   const [low, high] =
-    options.position === null ? [0, options.maxFret] : positionWindow(options.position, options.maxFret);
+    options.position === null
+      ? [0, options.maxFret]
+      : positionWindow(options.position, options.maxFret);
   const markers: FretMarker[] = [];
   for (let string = 0; string < STRING_COUNT; string++) {
     for (let fret = low; fret <= high; fret++) {
@@ -232,7 +261,10 @@ export function scaleMarkers(
           options.labels === "intervals"
             ? name
             : formatNote(
-                { letter: mod(key.tonic.letter + interval(name).number - 1, 7), acc: accidentalFor(key, name) },
+                {
+                  letter: mod(key.tonic.letter + interval(name).number - 1, 7),
+                  acc: accidentalFor(key, name),
+                },
                 options.naming,
               ),
         kind: name === "1" ? "root" : "scale",
@@ -261,7 +293,11 @@ export function intervalTargets(
   const pc = mod(pcAt(anchor.string, anchor.fret) + semitones, 12);
   const result: { string: number; fret: number; midi: number }[] = [];
   for (let string = 0; string < STRING_COUNT; string++) {
-    for (let fret = Math.max(0, anchor.fret - reach); fret <= Math.min(maxFret, anchor.fret + reach); fret++) {
+    for (
+      let fret = Math.max(0, anchor.fret - reach);
+      fret <= Math.min(maxFret, anchor.fret + reach);
+      fret++
+    ) {
       if (pcAt(string, fret) === pc && !(string === anchor.string && fret === anchor.fret)) {
         result.push({ string, fret, midi: pitchAt(string, fret) });
       }

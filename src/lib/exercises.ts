@@ -128,6 +128,33 @@ export function nextOpenExercise(
   });
 }
 
+/** Guests only ever see the four free exercises, one per level 1–4. */
+export function guestExercisePool(ordered: RankedExercise[]): RankedExercise[] {
+  return ordered.filter((exercise) => isFreeExercise(exercise, ordered));
+}
+
+export function practiceExercisePool(
+  ordered: RankedExercise[],
+  signedIn: boolean,
+): RankedExercise[] {
+  return signedIn ? ordered : guestExercisePool(ordered);
+}
+
+/**
+ * The practice page shows at most two exercises. Completing one replaces it
+ * with the next open exercise from the same pool.
+ */
+export function practiceExercisePair(
+  pool: RankedExercise[],
+  completed: ReadonlySet<string>,
+): RankedExercise[] {
+  const open = pool.filter((exercise) => !completed.has(exercise.template.id));
+  const done = pool.filter((exercise) => completed.has(exercise.template.id));
+  if (open.length >= 2) return open.slice(0, 2);
+  if (open.length === 1) return [...open, ...done.slice(-1)].slice(0, 2);
+  return done.slice(-2);
+}
+
 const PROGRESS_KEY = "gitarhub.completedExercises";
 
 function progressStorageKey(userId: string | null): string {

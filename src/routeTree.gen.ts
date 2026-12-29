@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as AuthenticatedBibliothekRouteImport } from './routes/_authenticated/bibliothek'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedGriffbrettRouteImport } from './routes/_authenticated/griffbrett'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
@@ -40,11 +39,6 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedBibliothekRoute = AuthenticatedBibliothekRouteImport.update({
-  id: '/bibliothek',
-  path: '/bibliothek',
-  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
@@ -86,7 +80,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/bibliothek': typeof AuthenticatedBibliothekRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/griffbrett': typeof AuthenticatedGriffbrettRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -99,7 +92,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/bibliothek': typeof AuthenticatedBibliothekRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/griffbrett': typeof AuthenticatedGriffbrettRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -114,7 +106,6 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/_authenticated/bibliothek': typeof AuthenticatedBibliothekRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/griffbrett': typeof AuthenticatedGriffbrettRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
@@ -129,7 +120,6 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
-    | '/bibliothek'
     | '/dashboard'
     | '/griffbrett'
     | '/onboarding'
@@ -142,7 +132,6 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
-    | '/bibliothek'
     | '/dashboard'
     | '/griffbrett'
     | '/onboarding'
@@ -156,7 +145,6 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/reset-password'
-    | '/_authenticated/bibliothek'
     | '/_authenticated/dashboard'
     | '/_authenticated/griffbrett'
     | '/_authenticated/onboarding'
@@ -204,13 +192,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/bibliothek': {
-      id: '/_authenticated/bibliothek'
-      path: '/bibliothek'
-      fullPath: '/bibliothek'
-      preLoaderRoute: typeof AuthenticatedBibliothekRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
@@ -265,7 +246,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedBibliothekRoute: typeof AuthenticatedBibliothekRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedGriffbrettRoute: typeof AuthenticatedGriffbrettRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
@@ -274,7 +254,6 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedBibliothekRoute: AuthenticatedBibliothekRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedGriffbrettRoute: AuthenticatedGriffbrettRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,

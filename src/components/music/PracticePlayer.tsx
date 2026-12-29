@@ -34,11 +34,18 @@ export function formatDuration(seconds: number): string {
 }
 
 /** Metronome and generated backing loop. Audio starts only on a tap. */
-export function PracticePlayer({ piece, settings, onSettings, fixedForm, onBeat, onElapsed }: Props) {
+export function PracticePlayer({
+  piece,
+  settings,
+  onSettings,
+  fixedForm,
+  onBeat,
+  onElapsed,
+}: Props) {
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [band, setBand] = useState(true);
+  const [band, setBand] = useState(false);
   const [guitar, setGuitar] = useState(true);
   const [metronome, setMetronome] = useState(false);
   const [count, setCount] = useState<number | null>(null);
@@ -69,7 +76,10 @@ export function PracticePlayer({ piece, settings, onSettings, fixedForm, onBeat,
     setStarting(true);
     try {
       playback.current?.stop();
-      const events = [...(guitar ? guitarAudioEvents(piece) : []), ...(band ? backingAudioEvents(piece) : [])];
+      const events = [
+        ...(guitar ? guitarAudioEvents(piece) : []),
+        ...(band ? backingAudioEvents(piece) : []),
+      ];
       playback.current = await startPlayback({
         events,
         totalBeats: piece.totalBeats,
@@ -145,40 +155,63 @@ export function PracticePlayer({ piece, settings, onSettings, fixedForm, onBeat,
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <Button
-          type="button"
-          size="lg"
-          onClick={toggle}
-          disabled={starting}
-          className="h-12 w-12 shrink-0 rounded-full p-0 [&_svg]:size-5"
-          aria-label={playing ? "Stopp" : "Loop starten"}
-        >
-          {playing ? <Square /> : <Play />}
-        </Button>
-        <div className="flex items-center gap-1.5">
-          <Button type="button" variant="secondary" size="icon-lg" className="h-11 w-11" aria-label="Tempo verringern" onClick={() => onSettings({ bpm: clampBpm(settings.bpm - 5) })}>
-            <Minus />
-          </Button>
-          <div className="min-w-16 text-center">
-            <span data-testid="bpm" className="font-display text-2xl font-semibold tabular-nums">{settings.bpm}</span>
-            <span className="ml-1 text-xs text-muted-foreground">BPM</span>
-          </div>
-          <Button type="button" variant="secondary" size="icon-lg" className="h-11 w-11" aria-label="Tempo erhöhen" onClick={() => onSettings({ bpm: clampBpm(settings.bpm + 5) })}>
-            <Plus />
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-[11px] text-muted-foreground">Wiedergabe</p>
+          <Button
+            type="button"
+            size="lg"
+            onClick={toggle}
+            disabled={starting}
+            className="h-11 w-11 shrink-0 rounded-full p-0 [&_svg]:size-5"
+            aria-label={playing ? "Stopp" : "Loop starten"}
+          >
+            {playing ? <Square /> : <Play />}
           </Button>
         </div>
-        <Slider
-          className="min-w-32 flex-1"
-          aria-label="Tempo"
-          min={MIN_BPM}
-          max={MAX_BPM}
-          step={1}
-          value={[settings.bpm]}
-          onValueChange={(value) => onSettings({ bpm: clampBpm(value[0] ?? settings.bpm) })}
-        />
+        <div className="flex min-w-44 flex-1 flex-col gap-1">
+          <p className="text-[11px] text-muted-foreground">Tempo</p>
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              className="h-9 w-9"
+              aria-label="Tempo verringern"
+              onClick={() => onSettings({ bpm: clampBpm(settings.bpm - 5) })}
+            >
+              <Minus />
+            </Button>
+            <div className="min-w-14 text-center">
+              <span data-testid="bpm" className="font-display text-xl font-semibold tabular-nums">
+                {settings.bpm}
+              </span>
+              <span className="ml-1 text-xs text-muted-foreground">BPM</span>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              className="h-9 w-9"
+              aria-label="Tempo erhöhen"
+              onClick={() => onSettings({ bpm: clampBpm(settings.bpm + 5) })}
+            >
+              <Plus />
+            </Button>
+            <Slider
+              className="min-w-24 flex-1"
+              aria-label="Tempo"
+              min={MIN_BPM}
+              max={MAX_BPM}
+              step={1}
+              value={[settings.bpm]}
+              onValueChange={(value) => onSettings({ bpm: clampBpm(value[0] ?? settings.bpm) })}
+            />
+          </div>
+        </div>
         {!fixedForm && (
           <CompactSelect
+            className="w-20"
             label="Taktart"
             value={settings.meter}
             onChange={(meter) => onSettings({ meter })}
@@ -187,6 +220,7 @@ export function PracticePlayer({ piece, settings, onSettings, fixedForm, onBeat,
         )}
         {!fixedForm && (
           <CompactSelect
+            className="w-28"
             label="Takte"
             value={settings.barsPerChord}
             onChange={(barsPerChord) => onSettings({ barsPerChord })}
@@ -197,6 +231,7 @@ export function PracticePlayer({ piece, settings, onSettings, fixedForm, onBeat,
           />
         )}
         <CompactSelect
+          className="w-24"
           label="Einzähler"
           value={settings.countInBars}
           onChange={(countInBars) => onSettings({ countInBars })}
@@ -206,17 +241,22 @@ export function PracticePlayer({ piece, settings, onSettings, fixedForm, onBeat,
             { value: 2, label: "2 Takte" },
           ]}
         />
-        <div className="flex min-h-11 items-center gap-2">
-          <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
-          <Label htmlFor="layer-metronome">Metronom</Label>
-        </div>
-        <div className="flex min-h-11 items-center gap-2">
-          <Switch id="layer-band" checked={band} onCheckedChange={setBand} />
-          <Label htmlFor="layer-band">Band</Label>
-        </div>
-        <div className="flex min-h-11 items-center gap-2">
-          <Switch id="layer-guitar" checked={guitar} onCheckedChange={setGuitar} />
-          <Label htmlFor="layer-guitar">Gitarre</Label>
+        <div className="flex flex-col gap-1">
+          <p className="text-[11px] text-muted-foreground">Klang</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex min-h-9 items-center gap-2">
+              <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
+              <Label htmlFor="layer-metronome">Metronom</Label>
+            </div>
+            <div className="flex min-h-9 items-center gap-2">
+              <Switch id="layer-band" checked={band} onCheckedChange={setBand} />
+              <Label htmlFor="layer-band">Beat</Label>
+            </div>
+            <div className="flex min-h-9 items-center gap-2">
+              <Switch id="layer-guitar" checked={guitar} onCheckedChange={setGuitar} />
+              <Label htmlFor="layer-guitar">Akkorde</Label>
+            </div>
+          </div>
         </div>
       </div>
 
