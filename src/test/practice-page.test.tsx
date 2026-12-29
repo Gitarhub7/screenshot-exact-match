@@ -90,7 +90,9 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(params().getByRole("combobox", { name: "Akkordtyp" })).toBeInTheDocument();
     const qualities = params().getByRole("combobox", { name: "Akkordtyp" });
     expect(within(qualities).queryByRole("option", { name: "Moll mit großer Septime" })).toBeNull();
-    expect(within(qualities).queryByRole("option", { name: "Dur mit großer Septime und #11" })).toBeNull();
+    expect(
+      within(qualities).queryByRole("option", { name: "Dur mit großer Septime und #11" }),
+    ).toBeNull();
     expect(params().queryByRole("combobox", { name: "Tonleiter" })).toBeNull();
     expect(screen.getAllByTestId("chord-diagram").length).toBeGreaterThan(0);
 
@@ -123,7 +125,10 @@ describe("Übungen page", { timeout: 20000 }, () => {
     fireEvent.click(screen.getByRole("button", { name: "Alle Übungen" }));
     const overview = within(screen.getByRole("dialog", { name: "Alle Übungen" }));
     fireEvent.click(
-      overview.getByText("3 · Moll-Pentatonik in einer Lage").closest("li")!.querySelector("button")!,
+      overview
+        .getByText("5 · Moll-Pentatonik in einer Lage")
+        .closest("li")!
+        .querySelector("button")!,
     );
     expect(screen.getByRole("button", { name: "Übung beenden" })).toBeInTheDocument();
     expectNoteNames();

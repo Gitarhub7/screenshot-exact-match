@@ -58,7 +58,7 @@ import {
   isBundledSlug,
   kindLabel,
   scaleOptions,
-  slugify,
+  uniqueSlug,
   validateExercise,
   withCategory,
   withKind,
@@ -254,7 +254,6 @@ function ExerciseEditor({
   onClose: () => void;
 }) {
   const [form, setForm] = useState(initial);
-  const [autoSlug, setAutoSlug] = useState(initial.slug === "");
   const [checkedAs, setCheckedAs] = useState<ContentStatus | null>(null);
   const set = (patch: Partial<ExerciseForm>) => setForm((state) => ({ ...state, ...patch }));
   const setRules = (patch: Partial<RulesForm>) =>
@@ -266,9 +265,11 @@ function ExerciseEditor({
   const kinds = isExerciseCategory(form.category) ? KINDS_BY_CATEGORY[form.category] : [];
 
   const save = async (status: ContentStatus) => {
+    const next =
+      form.originalSlug === null ? { ...form, slug: uniqueSlug(form.title, items) } : form;
     setCheckedAs(status);
-    if (hasErrors(validateExercise(form, items, status))) return;
-    if (await action.run(() => saveExercise(form, status, items), SAVED_MESSAGES[status])) {
+    if (hasErrors(validateExercise(next, items, status))) return;
+    if (await action.run(() => saveExercise(next, status, items), SAVED_MESSAGES[status])) {
       onClose();
     }
   };
@@ -312,18 +313,21 @@ function ExerciseEditor({
             <TextField
               label="Titel"
               value={form.title}
-              onChange={(title) => set(autoSlug ? { title, slug: slugify(title) } : { title })}
+              onChange={(title) =>
+                set(
+                  form.originalSlug === null
+                    ? { title, slug: uniqueSlug(title, items) }
+                    : { title },
+                )
+              }
               errors={errors["title"]}
             />
             <TextField
               label="Slug"
-              value={form.slug}
-              disabled={form.originalSlug !== null}
-              onChange={(slug) => {
-                setAutoSlug(false);
-                set({ slug });
-              }}
-              hint="Der Slug verknüpft den Fortschritt der Nutzer und bleibt nach dem Anlegen fest."
+              value={form.originalSlug === null ? uniqueSlug(form.title, items) : form.slug}
+              disabled
+              onChange={() => undefined}
+              hint="Der Slug entsteht automatisch aus dem Titel, verknüpft den Fortschritt der Nutzer und bleibt nach dem Anlegen fest."
               errors={errors["slug"]}
             />
             <TextField

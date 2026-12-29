@@ -266,9 +266,6 @@ export const KINDS_BY_CATEGORY: Record<ExerciseCategory, readonly ExerciseKind[]
 
 /** Why a combination cannot be published yet, or null when the app can play it. */
 export function draftOnlyReason(category: string, kind: string): string | null {
-  if (kind === "chord_builder") {
-    return "Die Mechanik „Akkord bauen“ ist nur vorbereitet und in der App noch nicht umgesetzt. Diese Übung kann vorerst nur als Entwurf gespeichert werden.";
-  }
   if (!isExerciseCategory(category) || !isExerciseKind(kind)) return null;
   if (!KINDS_BY_CATEGORY[category].includes(kind)) {
     return `„${KIND_LABELS[kind]}“ passt nicht zur Kategorie „${CATEGORY_LABELS[category]}“.`;
@@ -449,6 +446,19 @@ export function slugify(title: string): string {
     .replace(/-+$/, "");
 }
 
+/** Builds a unique slug from the title. Existing slugs stay unchanged. */
+export function uniqueSlug(
+  title: string,
+  items: readonly { slug: string }[],
+  originalSlug: string | null = null,
+): string {
+  if (originalSlug) return originalSlug;
+  const base = slugify(title) || "uebung";
+  let slug = base;
+  for (let n = 2; items.some((item) => item.slug === slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
+
 export function emptyExerciseForm(items: readonly ExerciseItem[]): ExerciseForm {
   return {
     originalSlug: null,
@@ -517,14 +527,12 @@ export function duplicateExercise(
   item: ExerciseItem,
   items: readonly ExerciseItem[],
 ): ExerciseForm {
-  const base = `${slugify(item.title) || "uebung"}-kopie`;
-  let slug = base;
-  for (let n = 2; items.some((entry) => entry.slug === slug); n++) slug = `${base}-${n}`;
+  const title = `${item.title} (Kopie)`;
   return {
     ...exerciseForm(item),
     originalSlug: null,
-    slug,
-    title: `${item.title} (Kopie)`,
+    slug: uniqueSlug(title, items),
+    title,
     isFree: false,
     status: "draft",
   };

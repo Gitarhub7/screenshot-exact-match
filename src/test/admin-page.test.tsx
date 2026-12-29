@@ -123,10 +123,10 @@ describe("admin page", { timeout: 30000 }, () => {
     );
   });
 
-  it("edits an existing exercise with a locked slug and blocks publishing chord_builder", async () => {
+  it("edits an existing exercise with a locked slug and creates slugs from the title", async () => {
     renderPage();
     fireEvent.mouseDown(await screen.findByRole("tab", { name: "Übungen" }));
-    expect(await screen.findByText("91 von 91 Übungen")).toBeInTheDocument();
+    expect(await screen.findByText("94 von 94 Übungen")).toBeInTheDocument();
     click("Bearbeiten: Oktave finden");
     expect(screen.getByLabelText("Slug")).toBeDisabled();
     expect(screen.getByLabelText("Halbtöne")).toHaveValue("12");
@@ -135,10 +135,10 @@ describe("admin page", { timeout: 30000 }, () => {
     await waitFor(() => expect(state.saveExercise).toHaveBeenCalled());
 
     fireEvent.click(await screen.findByRole("button", { name: "Neue Übung" }));
+    expect(screen.getByLabelText("Slug")).toBeDisabled();
     type("Titel", "Mein Akkord");
     expect(screen.getByLabelText("Slug")).toHaveValue("mein-akkord");
     type("Kategorie", "fretboard_chord");
-    expect(screen.getByText(/nur vorbereitet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Veröffentlichen" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeInTheDocument();
   });
 });

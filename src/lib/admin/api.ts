@@ -13,6 +13,7 @@ import {
   progressionFromRow,
   rulesContent,
   toInt,
+  uniqueSlug,
 } from "@/lib/admin/model";
 import { bundledTemplates, mergeBundledProgressions } from "@/lib/bundled-templates";
 import { errorMessage } from "@/lib/data";
@@ -199,7 +200,7 @@ export async function saveExercise(
     ? table
         .update({ ...values, updated_at: new Date().toISOString() })
         .eq("slug", form.originalSlug)
-    : table.insert({ ...values, slug: form.slug.trim() });
+    : table.insert({ ...values, slug: uniqueSlug(form.title, items) });
   expectOne(await request.select("slug"));
 }
 

@@ -92,7 +92,7 @@ export const FRETBOARD_EXERCISES: FretboardExercise[] = [
   },
   {
     id: "fretboard-minor-pentatonic",
-    level: 3,
+    level: 5,
     title: "Moll-Pentatonik in einer Lage",
     instruction:
       "Spiele die Moll-Pentatonik in der angezeigten Lage. Finde zuerst den Grundton, dann die Lage hinauf und hinunter.",
@@ -109,7 +109,7 @@ export const FRETBOARD_EXERCISES: FretboardExercise[] = [
   },
   {
     id: "fretboard-random-notes",
-    level: 4,
+    level: 6,
     title: "Zufallstöne finden",
     instruction:
       "Die App nennt einen Ton. Spiele ihn auf der Gitarre und klicke dieselbe Stelle auf dem Griffbrett an.",
@@ -123,7 +123,7 @@ export const FRETBOARD_EXERCISES: FretboardExercise[] = [
   },
   {
     id: "fretboard-minor-third",
-    level: 5,
+    level: 3,
     title: "Kleine Terz zu Grundtönen",
     instruction:
       "Spiele jeden Grundton auf der Gitarre und klicke die kleine Terz, auch auf einer zweiten Stelle.",
@@ -140,7 +140,7 @@ export const FRETBOARD_EXERCISES: FretboardExercise[] = [
   },
   {
     id: "fretboard-fifth",
-    level: 6,
+    level: 3,
     title: "Quinte finden",
     instruction:
       "Spiele jeden Grundton auf der Gitarre und klicke die Quinte, danach dieselbe Quinte an einer zweiten Stelle.",
@@ -154,7 +154,7 @@ export const FRETBOARD_EXERCISES: FretboardExercise[] = [
   },
   {
     id: "fretboard-octave",
-    level: 7,
+    level: 2,
     title: "Oktave finden",
     instruction:
       "Spiele jeden Grundton auf der Gitarre und klicke die Oktave, danach dieselbe Oktave an einer zweiten Stelle.",
@@ -169,7 +169,7 @@ export const FRETBOARD_EXERCISES: FretboardExercise[] = [
   },
   {
     id: "fretboard-major-third",
-    level: 8,
+    level: 3,
     title: "Große Terz finden",
     instruction:
       "Spiele jeden Grundton auf der Gitarre und klicke die große Terz, danach dieselbe große Terz an einer zweiten Stelle.",
@@ -185,25 +185,8 @@ export const FRETBOARD_EXERCISES: FretboardExercise[] = [
     hint: "Große Terz: vier Bünde weiter auf derselben Saite. Eine Saite höher liegt sie oft einen Bund zurück, außer beim Übergang zur B-Saite.",
   },
   {
-    id: "fretboard-major-scale",
-    level: 9,
-    title: "Dur-Tonleiter in einer Lage",
-    instruction:
-      "Spiele die Dur-Tonleiter in der offenen Lage vom gewählten Grundton. Hinauf und hinunter.",
-    steps: [
-      "Grundton finden",
-      "Tonleiter in der Lage hinauf spielen",
-      "Tonleiter hinunter spielen",
-    ],
-    kind: "scale",
-    mode: "major",
-    scale: "major",
-    position: 0,
-    defaultRootPc: 0,
-  },
-  {
     id: "fretboard-minor-seventh",
-    level: 10,
+    level: 7,
     title: "Kleine Septime finden",
     instruction:
       "Spiele jeden Grundton auf der Gitarre und klicke die kleine Septime, danach dieselbe kleine Septime an einer zweiten Stelle.",

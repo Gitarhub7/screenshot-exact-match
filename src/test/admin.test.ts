@@ -15,6 +15,7 @@ import {
   progressionFromRow,
   rulesContent,
   slugify,
+  uniqueSlug,
   validateExercise,
   validateProgression,
   withCategory,
@@ -163,7 +164,7 @@ describe("progression formulas", () => {
 
 describe("exercise editing", () => {
   it("keeps all bundled exercises valid and unchanged on a round trip", () => {
-    expect(exercises).toHaveLength(91);
+    expect(exercises).toHaveLength(94);
     for (const item of exercises) {
       expect(exerciseIssues(item, exercises)).toEqual([]);
       const original = bundledExercises().find((e) => e.slug === item.slug)!;
@@ -199,11 +200,11 @@ describe("exercise editing", () => {
     expect(validateExercise(clash, exercises, "published")["isFree"]).toBeDefined();
   });
 
-  it("allows chord_builder only as a draft", () => {
+  it("allows published chord_builder exercises", () => {
     const form = withCategory(newExercise(), "fretboard_chord");
     expect(form.kind).toBe("chord_builder");
     expect(validateExercise(form, exercises, "draft")).toEqual({});
-    expect(validateExercise(form, exercises, "published")["status"]).toBeDefined();
+    expect(validateExercise(form, exercises, "published")).toEqual({});
   });
 
   it("checks interval rules", () => {
@@ -224,6 +225,8 @@ describe("exercise editing", () => {
     expect(copy.status).toBe("draft");
     expect(validateExercise(copy, exercises)).toEqual({});
     expect(slugify("Drei Töne, viel Luft")).toBe("drei-toene-viel-luft");
+    expect(uniqueSlug("Neue Idee", exercises)).toBe("neue-idee");
+    expect(uniqueSlug("neu", [{ slug: "neu" }, { slug: "neu-2" }])).toBe("neu-3");
   });
 
   it("filters and sorts", () => {

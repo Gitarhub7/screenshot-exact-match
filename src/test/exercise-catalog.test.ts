@@ -15,7 +15,9 @@ import { isFreeExercise, rankExercises } from "@/lib/exercises";
 import { orderedFretboardExercises } from "@/lib/fretboard-exercises";
 import { SPECIAL_CHORD_QUALITY_IDS, SPECIAL_SCALE_IDS } from "@/music/core/theory";
 
-function exercise(partial: Partial<ExerciseRecord> & Pick<ExerciseRecord, "slug" | "category">): ExerciseRecord {
+function exercise(
+  partial: Partial<ExerciseRecord> & Pick<ExerciseRecord, "slug" | "category">,
+): ExerciseRecord {
   return {
     id: partial.slug,
     slug: partial.slug,
@@ -34,23 +36,81 @@ function exercise(partial: Partial<ExerciseRecord> & Pick<ExerciseRecord, "slug"
 }
 
 describe("exercise catalog", () => {
-  it("keeps three categories with 25 to 31 published exercises from level 1 to 10", () => {
+  it("keeps three categories with 25 to 32 published exercises from level 1 to 10", () => {
     const catalog = bundledExercises();
     expect(EXERCISE_CATEGORIES).toEqual(["progression", "fretboard_scale", "fretboard_chord"]);
     for (const category of EXERCISE_CATEGORIES) {
       const entries = exercisesForCategory(catalog, category);
       expect(entries.length).toBeGreaterThanOrEqual(25);
-      expect(entries.length).toBeLessThanOrEqual(31);
+      expect(entries.length).toBeLessThanOrEqual(32);
       expect(new Set(entries.map((entry) => entry.level))).toEqual(
         new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
       );
-      expect(entries.every((entry, index) => index === 0 || entry.level >= entries[index - 1]!.level)).toBe(
-        true,
-      );
+      expect(
+        entries.every((entry, index) => index === 0 || entry.level >= entries[index - 1]!.level),
+      ).toBe(true);
+      for (let level = 1; level <= 10; level++) {
+        const count = entries.filter((entry) => entry.level === level).length;
+        expect(count).toBeGreaterThanOrEqual(2);
+        expect(count).toBeLessThanOrEqual(4);
+      }
     }
     expect(exercisesForCategory(catalog, "progression")).toHaveLength(30);
     expect(exercisesForCategory(catalog, "fretboard_scale")).toHaveLength(31);
-    expect(exercisesForCategory(catalog, "fretboard_chord")).toHaveLength(30);
+    expect(exercisesForCategory(catalog, "fretboard_chord")).toHaveLength(32);
+  });
+
+  it("puts concepts before patterns and keeps free improvisation on level 10", () => {
+    const catalog = bundledExercises();
+    const progression = exercisesForCategory(catalog, "progression");
+    const scale = exercisesForCategory(catalog, "fretboard_scale");
+    const chords = exercisesForCategory(catalog, "fretboard_chord");
+    const levelOf = (entries: typeof progression, slug: string) =>
+      entries.find((entry) => entry.slug === slug)?.level ?? 0;
+
+    expect(
+      progression.filter((entry) => entry.kind === "lick").every((entry) => entry.level >= 4),
+    ).toBe(true);
+    expect(levelOf(progression, "progression-arpeggio-triads")).toBeLessThan(
+      levelOf(progression, "progression-arpeggio-eighths"),
+    );
+    expect(levelOf(progression, "00000000-0000-4000-8000-000000000204")).toBeLessThanOrEqual(4);
+
+    expect(levelOf(scale, "fretboard-octave")).toBeLessThan(
+      levelOf(scale, "fretboard-build-scales-from-intervals"),
+    );
+    expect(levelOf(scale, "fretboard-minor-third")).toBeLessThan(
+      levelOf(scale, "fretboard-build-scales-from-intervals"),
+    );
+    expect(levelOf(scale, "fretboard-fifth")).toBeLessThan(
+      levelOf(scale, "fretboard-build-scales-from-intervals"),
+    );
+    expect(levelOf(scale, "fretboard-build-scales-from-intervals")).toBeLessThan(
+      levelOf(scale, "fretboard-minor-pentatonic"),
+    );
+    expect(levelOf(scale, "fretboard-major-box")).toBeLessThanOrEqual(5);
+    expect(levelOf(scale, "fretboard-lick-pentatonic")).toBeGreaterThan(
+      levelOf(scale, "fretboard-minor-pentatonic"),
+    );
+    expect(scale.some((entry) => entry.slug === "fretboard-three-notes-per-string")).toBe(true);
+    expect(scale.some((entry) => entry.slug === "fretboard-major-scale")).toBe(false);
+    expect(catalog.find((entry) => entry.slug === "fretboard-major-scale")?.status).toBe(
+      "archived",
+    );
+
+    expect(levelOf(chords, "chord-build-triad-intervals")).toBeLessThan(
+      levelOf(chords, "chord-f-major-barre"),
+    );
+    expect(levelOf(chords, "chord-build-seventh-intervals")).toBeLessThanOrEqual(
+      levelOf(chords, "chord-g7-rhythm"),
+    );
+
+    for (const category of EXERCISE_CATEGORIES) {
+      const freeImprov = exercisesForCategory(catalog, category).filter(
+        (entry) => entry.kind === "free_improvisation",
+      );
+      expect(freeImprov.every((entry) => entry.level === 10)).toBe(true);
+    }
   });
 
   it("includes the new practice kinds and no church-mode or melodic-minor exercises", () => {
@@ -98,7 +158,11 @@ describe("exercise catalog", () => {
       exercise({ slug: "d", category: "progression", level: 1, sort_order: 1 }),
     ]);
     expect(sorted.map((entry) => entry.slug)).toEqual(["a", "d", "c", "b"]);
-    expect(rankProgressionExercises(bundledExercises()).map((entry) => entry.title).slice(0, 4)).toEqual([
+    expect(
+      rankProgressionExercises(bundledExercises())
+        .map((entry) => entry.title)
+        .slice(0, 4),
+    ).toEqual([
       "Grundton als Anker",
       "Ein Ton pro Takt",
       "Grundton und Quinte",
@@ -134,7 +198,7 @@ describe("exercise catalog", () => {
   });
 
   it("loads scale and chord exercises from the bundled catalog", () => {
-    expect(fretboardExercisesFromCatalog(bundledExercises(), "fretboard_chord")).toHaveLength(30);
+    expect(fretboardExercisesFromCatalog(bundledExercises(), "fretboard_chord")).toHaveLength(32);
     expect(
       fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale").some(
         (entry) => entry.id === "fretboard-build-scales-from-intervals",
@@ -143,8 +207,14 @@ describe("exercise catalog", () => {
     expect(
       orderedFretboardExercises(
         fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale"),
-      ).map((entry) => entry.id).slice(0, 3),
-    ).toEqual(["fretboard-strings-up", "fretboard-open-string-names", "fretboard-low-string-roots"]);
+      )
+        .map((entry) => entry.id)
+        .slice(0, 3),
+    ).toEqual([
+      "fretboard-strings-up",
+      "fretboard-open-string-names",
+      "fretboard-low-string-roots",
+    ]);
   });
 
   it("falls back to the bundled catalog when loading fails or returns nothing", () => {
