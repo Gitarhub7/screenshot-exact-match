@@ -330,12 +330,12 @@ describe("practice page Lage dropdown", () => {
     expect(shown()).toEqual([0, 15]);
     expect(stage()).toBe(node);
 
-    const played = screen.getByRole("button", { name: "gespielter Griff" });
+    const played = screen.getByRole("button", { name: "Grifftöne" });
     expect(played).toHaveTextContent("Aus");
     expect(played.querySelector("svg")).toBeNull();
     fireEvent.click(played);
     expect(played).toHaveAttribute("aria-pressed", "true");
-    expect(played.textContent).toBe("gespielter Griff");
+    expect(played.textContent).toBe("Grifftöne");
     expect(played.querySelector("svg")).not.toBeNull();
     fireEvent.click(played);
     expect(played).toHaveAttribute("aria-pressed", "false");

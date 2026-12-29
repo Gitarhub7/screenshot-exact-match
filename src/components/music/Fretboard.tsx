@@ -819,25 +819,25 @@ export function FretboardLegend({
       {(withChord || scaleOnly) && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full bg-primary" />
-          {scaleOnly ? "Grundton" : "Grundton des Akkords"}
+          Grundton
         </li>
       )}
       {withChord && !scaleOnly && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full bg-tone" />
-          weiterer Akkordton
+          Akkordtöne
         </li>
       )}
       {withScale && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full bg-fret-scale" />
-          Ton der Tonleiter
+          Tonleiterton
         </li>
       )}
       {withPlayed && !scaleOnly && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full border-2 border-played bg-tone" />
-          gespielter Griff
+          Grifftöne
         </li>
       )}
       {withTarget && (

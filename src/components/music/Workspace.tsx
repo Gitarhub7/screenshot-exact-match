@@ -359,7 +359,7 @@ export function Workspace({
     : search.c && !search.t
       ? `Eigene Folge · ${practiceChords}`
       : content
-        ? progressionClosedLabel(content, key, naming)
+        ? progressionClosedLabel(content, key, naming, template?.template.title)
         : "Akkordfolge wählen";
   const currentChordName = focusSegment
     ? chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)
@@ -469,7 +469,7 @@ export function Workspace({
                             <SelectItem key={entry.template.id} value={entry.template.id}>
                               <span className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
                                 <span className="text-muted-foreground">
-                                  {progressionOptionLabel(entry.content)}
+                                  {progressionOptionLabel(entry.content, entry.template.title)}
                                 </span>
                                 <span className="font-medium">
                                   {progressionChordLine(entry.content, key, naming)}
@@ -587,14 +587,14 @@ export function Workspace({
             <div
               role="group"
               aria-label="Ebenen auf dem Griffbrett"
-              className="mt-2 flex flex-wrap gap-2"
+              className="mt-2 flex flex-wrap gap-1.5 sm:gap-2"
             >
               {(
                 [
-                  ["root", "Grundton des Akkords", "bg-primary"],
-                  ["tone", "weiterer Akkordton", "bg-tone"],
-                  ["scale", "Ton der Tonleiter", "bg-fret-scale"],
-                  ["played", "gespielter Griff", "border-2 border-played bg-tone"],
+                  ["root", "Grundton", "bg-primary"],
+                  ["tone", "Akkordtöne", "bg-tone"],
+                  ["scale", "Tonleiterton", "bg-fret-scale"],
+                  ["played", "Grifftöne", "border-2 border-played bg-tone"],
                   ...(activeTarget
                     ? ([["target", "Zielton", "border-2 border-target"]] as const)
                     : []),
@@ -607,21 +607,21 @@ export function Workspace({
                   onClick={() => setLayers((state) => ({ ...state, [id]: !state[id] }))}
                   className={
                     layers[id]
-                      ? "inline-flex min-h-10 items-center gap-2 rounded-full border border-primary bg-primary/15 py-1 pr-2 pl-3 text-sm font-semibold text-foreground"
-                      : "inline-flex min-h-10 items-center gap-2 rounded-full border border-dashed border-muted-foreground/60 bg-transparent py-1 pr-1.5 pl-3 text-sm text-muted-foreground hover:text-foreground"
+                      ? "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary bg-primary/15 py-0.5 pr-1.5 pl-2 text-xs font-semibold text-foreground sm:min-h-10 sm:gap-2 sm:py-1 sm:pr-2 sm:pl-3 sm:text-sm"
+                      : "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-muted-foreground/60 bg-transparent py-0.5 pr-1.5 pl-2 text-xs text-muted-foreground hover:text-foreground sm:min-h-10 sm:gap-2 sm:py-1 sm:pl-3 sm:text-sm"
                   }
                 >
                   <span
                     aria-hidden
-                    className={`size-3.5 shrink-0 rounded-full ${swatch} ${layers[id] ? "" : "opacity-50"}`}
+                    className={`size-3 shrink-0 rounded-full sm:size-3.5 ${swatch} ${layers[id] ? "" : "opacity-50"}`}
                   />
                   {label}
                   <span
                     aria-hidden
                     className={
                       layers[id]
-                        ? "inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                        : "inline-flex min-w-12 items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground"
+                        ? "inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground sm:size-6"
+                        : "hidden min-w-12 items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground sm:inline-flex"
                     }
                   >
                     {layers[id] ? <Check className="size-3.5" strokeWidth={3} /> : "Aus"}

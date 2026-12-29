@@ -34,13 +34,13 @@ function exercise(partial: Partial<ExerciseRecord> & Pick<ExerciseRecord, "slug"
 }
 
 describe("exercise catalog", () => {
-  it("keeps three categories with 25 to 30 published exercises from level 1 to 10", () => {
+  it("keeps three categories with 25 to 31 published exercises from level 1 to 10", () => {
     const catalog = bundledExercises();
     expect(EXERCISE_CATEGORIES).toEqual(["progression", "fretboard_scale", "fretboard_chord"]);
     for (const category of EXERCISE_CATEGORIES) {
       const entries = exercisesForCategory(catalog, category);
       expect(entries.length).toBeGreaterThanOrEqual(25);
-      expect(entries.length).toBeLessThanOrEqual(30);
+      expect(entries.length).toBeLessThanOrEqual(31);
       expect(new Set(entries.map((entry) => entry.level))).toEqual(
         new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
       );
@@ -49,7 +49,7 @@ describe("exercise catalog", () => {
       );
     }
     expect(exercisesForCategory(catalog, "progression")).toHaveLength(30);
-    expect(exercisesForCategory(catalog, "fretboard_scale")).toHaveLength(30);
+    expect(exercisesForCategory(catalog, "fretboard_scale")).toHaveLength(31);
     expect(exercisesForCategory(catalog, "fretboard_chord")).toHaveLength(30);
   });
 
@@ -135,6 +135,11 @@ describe("exercise catalog", () => {
 
   it("loads scale and chord exercises from the bundled catalog", () => {
     expect(fretboardExercisesFromCatalog(bundledExercises(), "fretboard_chord")).toHaveLength(30);
+    expect(
+      fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale").some(
+        (entry) => entry.id === "fretboard-build-scales-from-intervals",
+      ),
+    ).toBe(true);
     expect(
       orderedFretboardExercises(
         fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale"),

@@ -266,11 +266,18 @@ describe("guest workspace defaults and practice rules", () => {
   });
 
   it("labels every progression dropdown entry with its mode", () => {
-    expect(progressionOptionLabel(SEED_PROGRESSIONS[0]!.content)).toBe("I – V – vi – IV · Dur");
-    expect(progressionOptionLabel(SEED_PROGRESSIONS[5]!.content)).toBe("i – VI – III – VII · Moll");
+    expect(progressionOptionLabel(SEED_PROGRESSIONS[0]!.content, SEED_PROGRESSIONS[0]!.title)).toBe(
+      "Dur",
+    );
+    expect(progressionOptionLabel(SEED_PROGRESSIONS[5]!.content, SEED_PROGRESSIONS[5]!.title)).toBe(
+      "Moll",
+    );
+    expect(
+      progressionOptionLabel(SEED_PROGRESSIONS[13]!.content, SEED_PROGRESSIONS[13]!.title),
+    ).toBe("Helle Doppelschleife · Dur");
   });
 
-  it("shows roman numerals with key-specific chord names for the practice dropdown", () => {
+  it("shows key-specific chord names for the practice dropdown", () => {
     expect(progressionRomanLabel(SEED_PROGRESSIONS[5]!.content)).toBe("i – VI – III – VII");
     expect(
       progressionChordLine(SEED_PROGRESSIONS[5]!.content, parseKeyId("Am")!, "international"),
@@ -280,14 +287,34 @@ describe("guest workspace defaults and practice rules", () => {
     ).toBe("Em – C – G – D");
   });
 
-  it("puts key-specific chords beside the roman formula in the closed practice dropdown", () => {
-    expect(progressionOptionLabel(SEED_PROGRESSIONS[6]!.content)).toBe("i – iv – V – V · Moll");
+  it("puts title, mode and key-specific chords in the closed practice dropdown", () => {
+    expect(progressionOptionLabel(SEED_PROGRESSIONS[6]!.content, SEED_PROGRESSIONS[6]!.title)).toBe(
+      "Moll",
+    );
     expect(
-      progressionClosedLabel(SEED_PROGRESSIONS[6]!.content, parseKeyId("Am")!, "international"),
-    ).toBe("i – iv – V – V · Moll · Am – Dm – E – E");
+      progressionClosedLabel(
+        SEED_PROGRESSIONS[6]!.content,
+        parseKeyId("Am")!,
+        "international",
+        SEED_PROGRESSIONS[6]!.title,
+      ),
+    ).toBe("Moll · Am – Dm – E – E");
     expect(
-      progressionClosedLabel(SEED_PROGRESSIONS[6]!.content, parseKeyId("Em")!, "international"),
-    ).toBe("i – iv – V – V · Moll · Em – Am – B – B");
+      progressionClosedLabel(
+        SEED_PROGRESSIONS[6]!.content,
+        parseKeyId("Em")!,
+        "international",
+        SEED_PROGRESSIONS[6]!.title,
+      ),
+    ).toBe("Moll · Em – Am – B – B");
+    expect(
+      progressionClosedLabel(
+        SEED_PROGRESSIONS[13]!.content,
+        parseKeyId("C")!,
+        "international",
+        SEED_PROGRESSIONS[13]!.title,
+      ),
+    ).toBe("Helle Doppelschleife · Dur · C – G – Am – F – C – G – F – G");
   });
 
   it("updates realized chords, diagrams and fretboard limits when control-bar values change", () => {
@@ -467,7 +494,7 @@ describe("guest workspace defaults and practice rules", () => {
     const ordered = orderedFretboardExercises(
       fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale"),
     );
-    expect(ordered).toHaveLength(30);
+    expect(ordered).toHaveLength(31);
     expect(new Set(ordered.map((exercise) => exercise.level))).toEqual(
       new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
     );

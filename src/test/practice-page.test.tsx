@@ -82,8 +82,8 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(within(scales).queryByRole("option", { name: "Dorisch" })).toBeNull();
     expect(within(scales).queryByRole("option", { name: "Melodisch Moll" })).toBeNull();
     expect(within(scales).getByRole("option", { name: "Moll" })).toBeInTheDocument();
-    expect(screen.queryByText("weiterer Akkordton")).toBeNull();
-    expect(screen.getByText("Ton der Tonleiter")).toBeInTheDocument();
+    expect(screen.queryByText("Akkordtöne")).toBeNull();
+    expect(screen.getByText("Tonleiterton")).toBeInTheDocument();
     expectNoteNames();
 
     fireEvent.click(section("Akkorde"));
@@ -95,7 +95,17 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getAllByTestId("chord-diagram").length).toBeGreaterThan(0);
 
     fireEvent.click(section("Akkordfolge"));
-    expect(screen.getByText("weiterer Akkordton")).toBeInTheDocument();
+    expect(screen.getByText("Akkordtöne")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Grundton" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tonleiterton" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Grifftöne" })).toBeInTheDocument();
+    expect(screen.queryByText("Grundton des Akkords")).toBeNull();
+    expect(screen.queryByText("weiterer Akkordton")).toBeNull();
+    expect(screen.queryByText("Ton der Tonleiter")).toBeNull();
+    expect(screen.queryByText("gespielter Griff")).toBeNull();
+    const progressionSelect = params().getByRole("combobox", { name: "Wähle eine Akkordfolge" });
+    expect(progressionSelect).toHaveTextContent("Moll");
+    expect(progressionSelect.textContent).not.toMatch(/[ivxIVX]+ –/);
   });
 
   it("shows note names for interval targets and during scale exercises", async () => {

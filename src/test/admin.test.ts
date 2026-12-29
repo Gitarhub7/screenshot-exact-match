@@ -163,7 +163,7 @@ describe("progression formulas", () => {
 
 describe("exercise editing", () => {
   it("keeps all bundled exercises valid and unchanged on a round trip", () => {
-    expect(exercises).toHaveLength(90);
+    expect(exercises).toHaveLength(91);
     for (const item of exercises) {
       expect(exerciseIssues(item, exercises)).toEqual([]);
       const original = bundledExercises().find((e) => e.slug === item.slug)!;

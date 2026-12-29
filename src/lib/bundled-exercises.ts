@@ -743,6 +743,23 @@ const SCALE: ExerciseRecord[] = [
     content: { mode: "minor", scale: "minorPentatonic", bars: 1, defaultRootPc: 4 },
   }),
   scaleExercise({
+    slug: "fretboard-build-scales-from-intervals",
+    kind: "scale",
+    title: "Tonleitern aus Intervallen bauen",
+    instruction:
+      "Baue Dur, Moll und Pentatonik selbst vom Grundton und nutze die Intervallfolge statt einer fertigen Lage. In Dur liegen die Halbtonschritte zwischen 3–4 und 7–8. Die Übung läuft richtig, wenn du die Töne aus diesen Schritten findest und die gebaute Leiter hinauf und hinunter spielst.",
+    steps: [
+      "Dur vom Grundton bauen: Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Halbtöne liegen zwischen 3–4 und 7–8.",
+      "Natürliches Moll bauen: Ganzton, Halbton, Ganzton, Ganzton, Halbton, Ganzton, Ganzton. Halbtöne liegen zwischen 2–3 und 5–6.",
+      "Moll-Pentatonik bauen: 1, b3, 4, 5, b7. Dur-Pentatonik: 1, 2, 3, 5, 6.",
+      "Die gebaute Dur-Tonleiter in einer Lage hinauf und hinunter spielen.",
+    ],
+    level: 4,
+    sort_order: 4,
+    is_free: false,
+    content: { mode: "major", scale: "major", position: 0, defaultRootPc: 0 },
+  }),
+  scaleExercise({
     slug: "fretboard-minor-third",
     kind: "intervals",
     title: "Kleine Terz zu Grundtönen",

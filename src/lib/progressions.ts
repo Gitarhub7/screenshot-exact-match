@@ -12,17 +12,21 @@ export function progressionRomanLabel(content: ProgressionContent): string {
   return content.chords.map((chord) => romanNumeral(chord, content.mode)).join(" – ");
 }
 
-export function progressionOptionLabel(content: ProgressionContent): string {
-  return `${progressionRomanLabel(content)} · ${modeLabel(content.mode)}`;
+/** Dropdown heading: stored title when it is more than the roman formula, otherwise the mode. */
+export function progressionOptionLabel(content: ProgressionContent, title?: string): string {
+  const custom = title === undefined ? null : customProgressionTitle(title, content);
+  const mode = modeLabel(content.mode);
+  return custom ? `${custom} · ${mode}` : mode;
 }
 
-/** Closed practice-dropdown text: roman formula, mode, then chords in the current key. */
+/** Closed practice-dropdown text: title if any, mode, then chords in the current key. */
 export function progressionClosedLabel(
   content: ProgressionContent,
   key: Key,
   naming: Naming,
+  title?: string,
 ): string {
-  return `${progressionOptionLabel(content)} · ${progressionChordLine(content, key, naming)}`;
+  return `${progressionOptionLabel(content, title)} · ${progressionChordLine(content, key, naming)}`;
 }
 
 /** Chord names of a progression in the current tonic, using the progression's own mode. */

@@ -95,6 +95,7 @@
     "format": "prettier --write .",
     "lint": "eslint .",
     "preview": "vite preview",
+    "seed": "bun scripts/generate-seed.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },
