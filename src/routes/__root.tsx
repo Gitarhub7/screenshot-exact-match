@@ -14,14 +14,15 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
+import { webTokenCss } from "@/design/web-css";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Seite nicht gefunden</h2>
+        <h1 className="font-display text-7xl font-bold text-foreground">404</h1>
+        <h2 className="mt-4 font-display text-xl font-semibold text-foreground">Seite nicht gefunden</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Diese Seite gibt es nicht oder sie wurde verschoben.
         </p>
@@ -116,6 +117,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="de">
       <head>
         <HeadContent />
+        <style dangerouslySetInnerHTML={{ __html: webTokenCss() }} />
       </head>
       <body>
         {children}

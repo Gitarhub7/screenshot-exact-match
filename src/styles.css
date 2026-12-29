@@ -8,28 +8,9 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./design/tokens.css";
 
 @custom-variant dark (&:is(.dark *));
-
-/*
- * Design system definition.
- *
- * The design lives in this file: oklch color tokens on the shadcn variables
- * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
- * new tokens as needed, font tokens, and custom styles and animations.
- * --popover colours dropdown, select, menu and popover panels and follows --card;
- * --accent colours their highlighted item.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
- */
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -80,75 +61,36 @@
   --color-tone: var(--tone);
   --color-tone-foreground: var(--tone-foreground);
   --color-scale-note: var(--scale-note);
+  --color-extra-tone: var(--extra-tone);
+  --color-target: var(--target);
+  --color-played: var(--played);
   --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --shadow-soft: var(--shadow-soft);
+  --shadow-raised: var(--shadow-raised);
 }
 
-:root {
-  color-scheme: dark;
-  --radius: 0.75rem;
-  --background: oklch(0.165 0.008 60);
-  --foreground: oklch(0.945 0.012 85);
-  --card: oklch(0.205 0.009 60);
-  --card-foreground: oklch(0.945 0.012 85);
-  --popover: oklch(0.225 0.01 60);
-  --popover-foreground: var(--card-foreground);
-  --primary: oklch(0.79 0.145 68);
-  --primary-foreground: oklch(0.19 0.03 60);
-  --secondary: oklch(0.255 0.01 60);
-  --secondary-foreground: oklch(0.945 0.012 85);
-  --muted: oklch(0.245 0.009 60);
-  --muted-foreground: oklch(0.72 0.02 80);
-  --accent: oklch(0.29 0.02 65);
-  --accent-foreground: oklch(0.96 0.012 85);
-  --destructive: oklch(0.66 0.19 25);
-  --destructive-foreground: oklch(0.98 0.005 80);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.79 0.145 68);
-  --chart-1: oklch(0.79 0.145 68);
-  --chart-2: oklch(0.7 0.09 150);
-  --chart-3: oklch(0.72 0.02 80);
-  --chart-4: oklch(0.6 0.1 40);
-  --chart-5: oklch(0.85 0.08 90);
-  --sidebar: oklch(0.185 0.008 60);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
-
-  /* Fretboard and notation */
-  --fretboard: oklch(0.235 0.028 50);
-  --fretboard-edge: oklch(0.3 0.03 50);
-  --fret-wire: oklch(0.62 0.02 85);
-  --guitar-string: oklch(0.8 0.035 88);
-  --inlay: oklch(0.42 0.025 70);
-  --tone: oklch(0.9 0.02 85);
-  --tone-foreground: oklch(0.2 0.02 60);
-  --scale-note: oklch(0.36 0.02 65);
-  --success: oklch(0.74 0.12 150);
-  --shadow-soft: 0 12px 32px -18px oklch(0 0 0 / 70%);
-}
+/* Color values live in src/design/tokens.ts and src/design/tokens.css. */
 
 @layer base {
   * {
     border-color: var(--color-border);
   }
 
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
   body {
     background-color: var(--color-background);
-    /* subtle string-like texture, no gradients of colour */
-    background-image: repeating-linear-gradient(
-      0deg,
-      oklch(1 0 0 / 1.6%) 0 1px,
-      transparent 1px 44px
-    );
+    background-image:
+      radial-gradient(1200px 480px at 50% -10%, oklch(0.28 0.04 55 / 35%), transparent 70%),
+      radial-gradient(900px 420px at 80% 110%, oklch(0.22 0.04 40 / 28%), transparent 65%);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -158,7 +100,12 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
@@ -168,6 +115,10 @@
   transform-origin: center;
 }
 
+@utility chord-flash {
+  animation: chord-flash 420ms ease-out;
+}
+
 @keyframes target-pulse {
   0%,
   100% {
@@ -175,13 +126,57 @@
     transform: scale(1);
   }
   50% {
-    opacity: 0.45;
-    transform: scale(1.18);
+    opacity: 0.5;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes chord-flash {
+  0% {
+    box-shadow: 0 0 0 0 oklch(0.79 0.148 70 / 55%);
+  }
+  100% {
+    box-shadow: 0 0 0 10px oklch(0.79 0.148 70 / 0%);
+  }
+}
+
+.fretboard-stage {
+  perspective: 1600px;
+  padding: 0.35rem 0 0.85rem;
+}
+
+.fretboard-neck {
+  transform: rotateX(var(--fretboard-tilt, 13deg));
+  transform-origin: center 85%;
+  transform-style: preserve-3d;
+  border-radius: 0.45rem;
+  box-shadow:
+    var(--shadow-raised),
+    inset 0 1px 0 oklch(0.7 0.04 70 / 18%);
+}
+
+@media (max-width: 768px) {
+  :root {
+    --fretboard-tilt: 7deg;
+  }
+
+  .fretboard-stage {
+    perspective: 1100px;
+    padding-bottom: 0.65rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .target-pulse {
+  :root {
+    --fretboard-tilt: 3deg;
+  }
+
+  .target-pulse,
+  .chord-flash {
     animation: none;
+  }
+
+  .fretboard-neck {
+    transform: rotateX(3deg);
   }
 }

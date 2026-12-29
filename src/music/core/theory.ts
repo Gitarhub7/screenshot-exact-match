@@ -4,6 +4,13 @@
  */
 
 export type Naming = "german" | "international";
+
+/** App default: international B / Bb. German H / B remains available in the profile. */
+export const DEFAULT_NAMING: Naming = "international";
+
+export function resolveNaming(value: string | null | undefined): Naming {
+  return value === "german" ? "german" : DEFAULT_NAMING;
+}
 export type Mode = "major" | "minor";
 
 /** A spelled note: letter 0..6 = C D E F G A B, acc = number of sharps (+) or flats (-). */
@@ -42,7 +49,7 @@ export function mustParseNote(text: string): Note {
 }
 
 /** German naming: B natural is H, B flat is B. International: B / Bb. */
-export function formatNote(note: Note, naming: Naming = "german"): string {
+export function formatNote(note: Note, naming: Naming = DEFAULT_NAMING): string {
   const letterName = LETTER_NAMES[note.letter] ?? "C";
   if (naming === "german" && note.letter === 6) {
     if (note.acc === -1) return "B";
@@ -79,6 +86,26 @@ const INTERVAL_TABLE = {
 export type IntervalName = keyof typeof INTERVAL_TABLE;
 export const INTERVAL_NAMES = Object.keys(INTERVAL_TABLE) as IntervalName[];
 
+export const INTERVAL_LABELS: Record<IntervalName, string> = {
+  "1": "Prime",
+  b2: "kl. Sekunde",
+  "2": "gr. Sekunde",
+  "#2": "überm. Sekunde",
+  b3: "kl. Terz",
+  "3": "gr. Terz",
+  "4": "Quarte",
+  "#4": "überm. Quarte",
+  b5: "verm. Quinte",
+  "5": "Quinte",
+  "#5": "überm. Quinte",
+  b6: "kl. Sexte",
+  "6": "gr. Sexte",
+  bb7: "verm. Septime",
+  b7: "kl. Septime",
+  "7": "gr. Septime",
+  "9": "None",
+};
+
 export interface Interval {
   /** Diatonic number, 1-based (3 = a third, 9 = a ninth). */
   number: number;
@@ -96,7 +123,18 @@ export function isIntervalName(value: unknown): value is IntervalName {
 
 /** Default interval name for a semitone distance (0..11) above a root. */
 const DEFAULT_INTERVALS: IntervalName[] = [
-  "1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7",
+  "1",
+  "b2",
+  "2",
+  "b3",
+  "3",
+  "4",
+  "b5",
+  "5",
+  "b6",
+  "6",
+  "b7",
+  "7",
 ];
 
 export function intervalFromSemitones(semitones: number): IntervalName {
@@ -134,7 +172,10 @@ export const SCALES = {
     formula: ["1", "b3", "4", "5", "b7"],
   },
   blues: { label: "Blues-Tonleiter", family: "minor", formula: ["1", "b3", "4", "b5", "5", "b7"] },
-} as const satisfies Record<string, { label: string; family: Mode; formula: readonly IntervalName[] }>;
+} as const satisfies Record<
+  string,
+  { label: string; family: Mode; formula: readonly IntervalName[] }
+>;
 
 export type ScaleId = keyof typeof SCALES;
 export const SCALE_IDS = Object.keys(SCALES) as ScaleId[];
@@ -185,7 +226,7 @@ export function parseKeyId(id: string | null | undefined): Key | null {
   return keyFromPc(notePc(note), minor ? "minor" : "major");
 }
 
-export function formatKey(key: Key, naming: Naming = "german"): string {
+export function formatKey(key: Key, naming: Naming = DEFAULT_NAMING): string {
   return `${formatNote(key.tonic, naming)}-${key.mode === "major" ? "Dur" : "Moll"}`;
 }
 
@@ -231,7 +272,11 @@ export function chordNotes(root: Note, quality: ChordQuality): Note[] {
   return chordFormula(quality).map((name) => transpose(root, name));
 }
 
-export function chordSymbol(root: Note, quality: ChordQuality, naming: Naming = "german"): string {
+export function chordSymbol(
+  root: Note,
+  quality: ChordQuality,
+  naming: Naming = DEFAULT_NAMING,
+): string {
   return `${formatNote(root, naming)}${CHORD_QUALITIES[quality].suffix}`;
 }
 
@@ -286,7 +331,7 @@ const ALIASES: Record<string, ChordQuality> = {
   min7: "m7",
   "-7": "m7",
   m7b5: "m7b5",
-  "ø": "m7b5",
+  ø: "m7b5",
   dim7: "dim7",
   "°7": "dim7",
   o7: "dim7",
@@ -301,7 +346,10 @@ export interface ParsedChord {
  * Parses a chord symbol such as "F#m7", "Hm" or "Bbmaj7".
  * In German naming a plain "B" means B flat and "H" means B natural.
  */
-export function parseChordSymbol(text: string, naming: Naming = "german"): ParsedChord | null {
+export function parseChordSymbol(
+  text: string,
+  naming: Naming = DEFAULT_NAMING,
+): ParsedChord | null {
   const cleaned = text.trim().replace(/\s+/g, "").split("/")[0] ?? "";
   const match = /^([A-Ha-h])(#|b)?(.*)$/.exec(cleaned);
   if (!match) return null;

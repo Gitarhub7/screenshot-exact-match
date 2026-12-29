@@ -1,0 +1,94 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Guitar, Home, LogOut, Music2, User } from "lucide-react";
+import { Logo } from "@/components/Logo";
+import { Button } from "@/components/ui/button";
+import { APP_SLOGAN, NAV_ITEMS } from "@/config/app";
+import { supabase } from "@/integrations/supabase/client";
+import { authUserQuery } from "@/lib/data";
+import { currentPathWithSearch, rememberReturnTo } from "@/lib/session";
+
+const NAV_ICONS = {
+  "/dashboard": Home,
+  "/akkordfolgen": Music2,
+  "/griffbrett": Guitar,
+  "/profil": User,
+} as const;
+
+const NAV = NAV_ITEMS.map((item) => ({ ...item, icon: NAV_ICONS[item.to] }));
+
+export function AppHeader({ compact = false }: { compact?: boolean }) {
+  const { data: user } = useQuery(authUserQuery);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const signedIn = Boolean(user);
+
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    await navigate({ to: "/", replace: true });
+  }
+
+  function goLogin() {
+    rememberReturnTo(currentPathWithSearch());
+    void navigate({ to: "/auth" });
+  }
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-md">
+      <div className="mx-auto flex min-h-12 w-full max-w-[90rem] items-center gap-3 px-4 py-1.5 sm:gap-5 sm:px-8">
+        <Link to="/" aria-label="Zur Startseite" className="shrink-0">
+          <Logo />
+        </Link>
+        <p className="hidden min-w-0 flex-1 truncate font-display text-sm text-muted-foreground lg:block">
+          {APP_SLOGAN}
+        </p>
+        {signedIn && !compact && (
+          <nav aria-label="Hauptnavigation" className="hidden items-center gap-1 md:flex">
+            {NAV.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                activeProps={{ className: "bg-accent text-foreground" }}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {signedIn ? (
+          <Button variant="ghost" size="sm" onClick={signOut} className="ml-auto md:ml-0">
+            <LogOut /> Abmelden
+          </Button>
+        ) : (
+          <Button variant="secondary" size="sm" onClick={goLogin} className="ml-auto h-9 px-3">
+            Anmelden
+          </Button>
+        )}
+      </div>
+      <p className="border-t border-border/70 px-4 py-1.5 font-display text-xs text-muted-foreground lg:hidden">
+        {APP_SLOGAN}
+      </p>
+      {signedIn && !compact && (
+        <nav
+          aria-label="Hauptnavigation mobil"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] md:hidden"
+        >
+          {NAV.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground"
+              activeProps={{ className: "text-primary" }}
+            >
+              <item.icon className="size-5" aria-hidden />
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </header>
+  );
+}

@@ -116,7 +116,7 @@ export function resolveChord(key: Key, spec: ChordSpec): ResolvedChord {
   return { root, quality: spec.quality, notes: chordNotes(root, spec.quality) };
 }
 
-export function chordSpecSymbol(key: Key, spec: ChordSpec, naming: Naming = "german"): string {
+export function chordSpecSymbol(key: Key, spec: ChordSpec, naming: Naming = "international"): string {
   return chordSymbol(transpose(key.tonic, spec.root), spec.quality, naming);
 }
 
@@ -425,7 +425,7 @@ export interface CustomProgression {
  */
 export function progressionFromSymbols(
   text: string,
-  naming: Naming = "german",
+  naming: Naming = "international",
 ): { ok: true; value: CustomProgression } | { ok: false; error: string } {
   const tokens = text
     .split(/[\s,;|–-]+/)

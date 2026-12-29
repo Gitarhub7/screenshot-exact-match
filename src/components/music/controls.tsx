@@ -1,6 +1,45 @@
-import { type Key, type Mode, type Naming, allKeys, formatKey, formatNote, keyId } from "@/music/core/theory";
-import { GUITAR_TYPES, GUITAR_TYPE_IDS, type GuitarType, positionLabel } from "@/music/guitar/fretboard";
+import {
+  type Key,
+  type Mode,
+  type Naming,
+  allKeys,
+  formatKey,
+  formatNote,
+  keyId,
+} from "@/music/core/theory";
+import {
+  GUITAR_TYPES,
+  GUITAR_TYPE_IDS,
+  type GuitarType,
+  positionLabel,
+} from "@/music/guitar/fretboard";
 import { cn } from "@/lib/utils";
+
+export function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-secondary hover:border-primary/60",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
 
 /** Large, thumb-friendly segmented control. */
 export function Segmented<T extends string | number>({
@@ -9,12 +48,14 @@ export function Segmented<T extends string | number>({
   onChange,
   label,
   className,
+  disabled = false,
 }: {
   options: { value: T; label: string; hint?: string }[];
   value: T;
   onChange: (value: T) => void;
   label: string;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <div role="group" aria-label={label} className={cn("flex flex-wrap gap-1.5", className)}>
@@ -24,9 +65,10 @@ export function Segmented<T extends string | number>({
           type="button"
           aria-pressed={option.value === value}
           title={option.hint}
+          disabled={disabled}
           onClick={() => onChange(option.value)}
           className={cn(
-            "min-h-11 min-w-11 rounded-lg border px-3 text-sm font-medium transition-colors",
+            "min-h-11 min-w-11 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
             option.value === value
               ? "border-primary bg-primary text-primary-foreground"
               : "border-border bg-secondary text-secondary-foreground hover:border-primary/60",
@@ -39,14 +81,62 @@ export function Segmented<T extends string | number>({
   );
 }
 
-export function GuitarTypeSwitch({ value, onChange }: { value: GuitarType; onChange: (value: GuitarType) => void }) {
+export function GuitarTypeSwitch({
+  value,
+  onChange,
+}: {
+  value: GuitarType;
+  onChange: (value: GuitarType) => void;
+}) {
   return (
     <Segmented
       label="Gitarrentyp"
       value={value}
       onChange={onChange}
-      options={GUITAR_TYPE_IDS.map((id) => ({ value: id, label: GUITAR_TYPES[id].label, hint: GUITAR_TYPES[id].hint }))}
+      options={GUITAR_TYPE_IDS.map((id) => ({
+        value: id,
+        label: GUITAR_TYPES[id].label,
+        hint: GUITAR_TYPES[id].hint,
+      }))}
     />
+  );
+}
+
+export function favoriteKeyLabel(key: Key, naming: Naming): string {
+  return `${formatNote(key.tonic, naming)}${key.mode === "minor" ? "m" : ""}`;
+}
+
+export function FavoriteKeyPicker({
+  value,
+  onChange,
+  naming,
+}: {
+  value: string[];
+  onChange: (keys: string[]) => void;
+  naming: Naming;
+}) {
+  const toggle = (id: string) =>
+    onChange(value.includes(id) ? value.filter((entry) => entry !== id) : [...value, id]);
+  return (
+    <div className="space-y-3">
+      {(["major", "minor"] as const).map((mode) => (
+        <div key={mode}>
+          <p className="mb-1.5 text-xs text-muted-foreground">
+            {mode === "major" ? "Dur" : "Moll"}
+          </p>
+          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+            {allKeys(mode).map((key) => {
+              const id = keyId(key);
+              return (
+                <Chip key={id} active={value.includes(id)} onClick={() => toggle(id)}>
+                  {favoriteKeyLabel(key, naming)}
+                </Chip>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -90,6 +180,45 @@ export function KeyPicker({
   );
 }
 
+export function CompactSelect<T extends string | number>({
+  label,
+  value,
+  onChange,
+  options,
+  className,
+  disabled = false,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: { value: T; label: string }[];
+  className?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={cn("flex flex-col gap-0.5 text-[11px] text-muted-foreground", className)}>
+      {label}
+      <select
+        aria-label={label}
+        disabled={disabled}
+        className="h-10 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70"
+        value={String(value)}
+        onChange={(event) => {
+          const raw = event.target.value;
+          const match = options.find((option) => String(option.value) === raw);
+          if (match) onChange(match.value);
+        }}
+      >
+        {options.map((option) => (
+          <option key={String(option.value)} value={String(option.value)}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** Every exercise shows its constraints, so the limits are always clear. */
 export function ConstraintBar({
   keyLabel,
@@ -112,7 +241,10 @@ export function ConstraintBar({
     ["Höchster Bund", String(maxFret)],
   ];
   return (
-    <dl data-testid="constraints" className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
+    <dl
+      data-testid="constraints"
+      className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-border bg-card px-4 py-2.5 text-sm"
+    >
       {items.map(([name, value]) => (
         <div key={name} className="flex items-baseline gap-1.5">
           <dt className="text-xs text-muted-foreground">{name}</dt>
@@ -123,11 +255,19 @@ export function ConstraintBar({
   );
 }
 
-export function PageHeader({ title, lead, children }: { title: string; lead?: string; children?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  lead,
+  children,
+}: {
+  title: string;
+  lead?: string;
+  children?: React.ReactNode;
+}) {
   return (
     <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
+        <h1 className="font-display text-3xl font-semibold sm:text-4xl">{title}</h1>
         {lead && <p className="mt-2 max-w-2xl text-muted-foreground">{lead}</p>}
       </div>
       {children && <div className="shrink-0">{children}</div>}
@@ -135,9 +275,24 @@ export function PageHeader({ title, lead, children }: { title: string; lead?: st
   );
 }
 
-export function Panel({ title, hint, children, className }: { title?: string; hint?: string; children: React.ReactNode; className?: string }) {
+export function Panel({
+  title,
+  hint,
+  children,
+  className,
+}: {
+  title?: string;
+  hint?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <section className={cn("rounded-xl border border-border bg-card p-4 shadow-soft sm:p-5", className)}>
+    <section
+      className={cn(
+        "rounded-xl border border-border bg-card/90 p-4 shadow-soft sm:p-5",
+        className,
+      )}
+    >
       {title && <h2 className="text-lg font-semibold">{title}</h2>}
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
       <div className={title || hint ? "mt-4" : undefined}>{children}</div>
@@ -145,9 +300,17 @@ export function Panel({ title, hint, children, className }: { title?: string; hi
   );
 }
 
-export function StateMessage({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) {
+export function StateMessage({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text?: string;
+  children?: React.ReactNode;
+}) {
   return (
-    <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
+    <div className="rounded-xl border border-dashed border-border bg-card/50 px-6 py-10 text-center">
       <p className="font-display text-xl font-semibold">{title}</p>
       {text && <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{text}</p>}
       {children && <div className="mt-5 flex justify-center">{children}</div>}
