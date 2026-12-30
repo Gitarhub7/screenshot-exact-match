@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -30,7 +31,11 @@ describe("login page", () => {
     const Page = Route.options.component;
     if (!Page) throw new Error("Anmeldeseite fehlt");
     vi.spyOn(Route, "useSearch").mockReturnValue({});
-    render(<Page />);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Page />
+      </QueryClientProvider>,
+    );
     await waitFor(() => {
       expect(screen.getByLabelText("E-Mail")).toBeInTheDocument();
     });

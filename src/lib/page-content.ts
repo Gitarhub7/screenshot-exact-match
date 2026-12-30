@@ -1,0 +1,278 @@
+/**
+ * Editable page copy. Defaults match the shipped texts; admins can replace them.
+ */
+import { APP_NAME } from "@/config/app";
+import {
+  START_FAQ,
+  START_FINAL,
+  START_HERO,
+  START_PATTERN_POINTS,
+  START_PRINCIPLES,
+  START_QUESTIONS,
+  START_STEPS,
+  START_TOPICS,
+  START_UNDERSTAND_POINTS,
+} from "@/lib/start-content";
+
+export const PAGE_IDS = [
+  "start",
+  "theorie",
+  "komposition",
+  "dashboard",
+  "profil",
+  "auth",
+  "uebungen",
+] as const;
+
+export type PageId = (typeof PAGE_IDS)[number];
+
+export const PAGE_LABELS: Record<PageId, string> = {
+  start: "Startseite",
+  theorie: "Theorie",
+  komposition: "Komposition",
+  dashboard: "Dashboard",
+  profil: "Profil",
+  auth: "Anmeldung",
+  uebungen: "Übungen",
+};
+
+export const STRUCTURED_PAGES: readonly PageId[] = ["start", "theorie"];
+
+export type FontId = "sans" | "display" | "mono";
+export type SizeId = "sm" | "md" | "lg" | "xl";
+
+export interface RichSpan {
+  text: string;
+  bold?: boolean;
+  underline?: boolean;
+  font?: FontId;
+  size?: SizeId;
+}
+
+export type WidgetSource = "engine" | "db";
+
+export type ContentBlock =
+  | { id: string; type: "heading"; level: 1 | 2 | 3; spans: RichSpan[] }
+  | { id: string; type: "paragraph"; spans: RichSpan[] }
+  | { id: string; type: "list"; ordered: boolean; items: RichSpan[][] }
+  | { id: string; type: "callout"; title?: string; spans: RichSpan[] }
+  | { id: string; type: "music"; symbol: string }
+  | { id: string; type: "emoji"; value: string }
+  | { id: string; type: "chord"; source: WidgetSource; chord?: string; templateId?: string }
+  | { id: string; type: "fretboard"; source: WidgetSource; templateId?: string }
+  | {
+      id: string;
+      type: "tab";
+      source: WidgetSource;
+      kind?: "progression" | "lick" | "solo";
+      templateId?: string;
+    };
+
+export interface PageSection {
+  id: string;
+  title: string;
+  blocks: ContentBlock[];
+}
+
+export interface PageDocument {
+  page: PageId;
+  layout: "structured" | "fields";
+  fields: Record<string, RichSpan[]>;
+  sections: PageSection[];
+}
+
+export const MUSIC_SYMBOLS = ["♩", "♪", "♫", "♬", "𝅝", "♭", "♯", "♮", "𝄞", "𝄢"] as const;
+export const EMOJI_CHOICES = ["🎸", "🎵", "✨", "👉", "⭐", "✅"] as const;
+
+let blockSeq = 0;
+export function newId(prefix = "b"): string {
+  blockSeq += 1;
+  return `${prefix}-${Date.now().toString(36)}-${blockSeq}`;
+}
+
+export function plain(text: string): RichSpan[] {
+  return [{ text }];
+}
+
+export function spanText(spans: readonly RichSpan[] | undefined): string {
+  return (spans ?? []).map((span) => span.text).join("");
+}
+
+export function heading(text: string, level: 1 | 2 | 3 = 2): ContentBlock {
+  return { id: newId("h"), type: "heading", level, spans: plain(text) };
+}
+
+export function paragraph(text: string): ContentBlock {
+  return { id: newId("p"), type: "paragraph", spans: plain(text) };
+}
+
+export function isPageId(value: string): value is PageId {
+  return (PAGE_IDS as readonly string[]).includes(value);
+}
+
+function section(id: string, title: string, blocks: ContentBlock[]): PageSection {
+  return { id, title, blocks };
+}
+
+export function defaultPageDocument(page: PageId): PageDocument {
+  if (page === "start") {
+    return {
+      page,
+      layout: "structured",
+      fields: {
+        heroTitle: plain(START_HERO.title),
+        heroAccent: plain(START_HERO.accent),
+        heroText: plain(START_HERO.text),
+        heroCta: plain(START_HERO.cta),
+        audience: plain(START_HERO.audience),
+      },
+      sections: [
+        section("problem", "Das Problem", [
+          heading("Du kannst Songs spielen. Aber was spielst du, wenn du selbst entscheiden musst?"),
+          paragraph(
+            "Solange Tabs oder Akkorde vorgeben, was als Nächstes kommt, läuft es. Sobald nur noch die Begleitung läuft, tauchen Fragen auf.",
+          ),
+          { id: newId("l"), type: "list", ordered: false, items: START_QUESTIONS.map((q) => plain(q)) },
+        ]),
+        section("understand", "Verstehen statt auswendig lernen", [
+          heading("Improvisieren ist kein Zufall."),
+          paragraph(
+            "Freies Spiel folgt Zusammenhängen, die du lernen kannst. Wenn du weißt, warum ein Ton gut klingt, findest du ihn auch in der nächsten Akkordfolge wieder.",
+          ),
+          ...START_PRINCIPLES.flatMap((principle) => [
+            heading(principle.title, 3),
+            paragraph(principle.text),
+          ]),
+        ]),
+        section("steps", "Dein Weg", [
+          heading("In vier Schritten zum freien Spiel"),
+          ...START_STEPS.flatMap((step) => [heading(`${step.number} ${step.title}`, 3), paragraph(step.text)]),
+        ]),
+        section("topics", "Inhalte", [
+          heading("Was du lernst"),
+          paragraph("Alle Bausteine, die du für eigene Melodien und Solos brauchst."),
+          ...START_TOPICS.flatMap((topic) => [
+            heading(topic.title, 3),
+            paragraph(`${topic.example} — ${topic.text}`),
+          ]),
+        ]),
+        section("neck", "Orientierung", [
+          heading("Griffbrett verstehen statt Muster verschieben"),
+          { id: newId("l"), type: "list", ordered: false, items: START_PATTERN_POINTS.map((p) => plain(p)) },
+          { id: newId("l"), type: "list", ordered: false, items: START_UNDERSTAND_POINTS.map((p) => plain(p)) },
+          { id: newId("f"), type: "fretboard", source: "engine" },
+        ]),
+        section("faq", "FAQ", [
+          heading("Häufige Fragen"),
+          ...START_FAQ.flatMap((entry) => [heading(entry.question, 3), paragraph(entry.answer)]),
+        ]),
+        section("final", "Abschluss", [
+          heading(`${START_FINAL.title} ${START_FINAL.accent}`),
+          paragraph(START_FINAL.cta),
+        ]),
+      ],
+    };
+  }
+
+  if (page === "theorie") {
+    return {
+      page,
+      layout: "structured",
+      fields: {
+        title: plain("Theorie"),
+        lead: plain("Tonleitern, Intervalle und Akkorde mit den passenden Tönen auf dem Griffbrett."),
+      },
+      sections: [
+        section("scale", "Tonleiter", [
+          heading("Tonleiter"),
+          paragraph(
+            "Sieben Töne, dazwischen Ganz- und Halbtonschritte. Der letzte Schritt führt zurück zum Grundton.",
+          ),
+          { id: newId("f"), type: "fretboard", source: "engine" },
+        ]),
+        section("modes", "Kirchentonarten", [
+          heading("Kirchentonarten"),
+          paragraph(
+            "Jede Kirchentonart beginnt auf einer anderen Stufe der Dur-Tonleiter. Klappe eine Tonart auf, um Aufbau und Griffbrett zu sehen.",
+          ),
+        ]),
+        section("intervals", "Intervalle", [
+          heading("Intervalle"),
+          paragraph(
+            "Ein Intervall misst den Abstand vom Grundton. Wähle ein Intervall, dann siehst du Grundton und Zielton auf dem Griffbrett.",
+          ),
+        ]),
+        section("chords", "Akkorde", [
+          heading("Akkorde"),
+          paragraph("Jeder Akkord ist eine feste Auswahl von Intervallen über dem Grundton."),
+          { id: newId("c"), type: "chord", source: "engine", chord: "Am" },
+        ]),
+        section("triads", "Dreiklänge", [
+          heading("Dur- und Moll-Dreiklänge von jeder Saite"),
+          paragraph("Ausgangston ist jeweils der 5. Bund der Saite. Der Dreiklang liegt auf dieser und den benachbarten Saiten."),
+        ]),
+      ],
+    };
+  }
+
+  const fields: Record<PageId, Record<string, string>> = {
+    start: {},
+    theorie: {},
+    komposition: {
+      title: "Komposition",
+      lead: "Baue eigene Licks, Solos und Akkordgriffe. Tippe Töne auf das Griffbrett und höre die Idee direkt an.",
+    },
+    dashboard: {
+      title: "Dashboard",
+      lead: "Weitermachen, Fortschritt sehen und dein Profil anpassen.",
+    },
+    profil: {
+      title: "Profil",
+      lead: "Gitarrentyp, höchster Bund, Schreibweise, Ziele und Lieblingstonarten gelten für Übungen, Theorie und Komposition.",
+    },
+    auth: {
+      title: "Willkommen zurück",
+      lead: "Weiter geht es mit deinen Akkordfolgen.",
+      signupTitle: "Konto erstellen",
+      signupLead: "Speichere deinen Fortschritt und öffne alle Übungen.",
+    },
+    uebungen: {
+      title: "Übungen",
+      lead: `${APP_NAME}: Akkordfolge, Skala und Akkorde an einem Ort.`,
+    },
+  };
+
+  return {
+    page,
+    layout: "fields",
+    fields: Object.fromEntries(
+      Object.entries(fields[page]).map(([key, value]) => [key, plain(value)]),
+    ),
+    sections: [],
+  };
+}
+
+export function parsePageDocument(page: PageId, value: unknown): PageDocument {
+  const fallback = defaultPageDocument(page);
+  if (!value || typeof value !== "object") return fallback;
+  const raw = value as Partial<PageDocument>;
+  return {
+    page,
+    layout: raw.layout === "fields" || raw.layout === "structured" ? raw.layout : fallback.layout,
+    fields: raw.fields && typeof raw.fields === "object" ? { ...fallback.fields, ...raw.fields } : fallback.fields,
+    sections: Array.isArray(raw.sections) ? raw.sections : fallback.sections,
+  };
+}
+
+export function cloneSection(section: PageSection): PageSection {
+  return {
+    ...section,
+    id: newId("s"),
+    blocks: section.blocks.map((block) => ({ ...block, id: newId(block.type) })),
+  };
+}
+
+export function fieldText(doc: PageDocument, key: string, fallback = ""): string {
+  const text = spanText(doc.fields[key]);
+  return text || fallback;
+}

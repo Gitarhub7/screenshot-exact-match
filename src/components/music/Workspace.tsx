@@ -22,7 +22,6 @@ import {
   SelectLabel,
   SelectTrigger,
 } from "@/components/ui/select";
-import { ChordDiagram } from "@/components/music/ChordDiagram";
 import {
   CompactSelect,
   Panel,
@@ -31,9 +30,8 @@ import {
   Segmented,
   StateMessage,
 } from "@/components/music/controls";
-import { Fretboard } from "@/components/music/Fretboard";
+import { FretboardBox, type TabContentMode } from "@/components/music/FretboardBox";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
-import { TabLegend, TabView } from "@/components/music/TabView";
 import { UserBuilderDock } from "@/components/music/UserBuilderDock";
 import { exerciseBuilder } from "@/lib/builder-practice";
 import { APP_LEAD } from "@/config/app";
@@ -80,7 +78,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { readLoopSettings } from "@/lib/loop-settings";
-import { progressionTemplates } from "@/lib/templates";
+import { lickTemplates, progressionTemplates, soloTemplates } from "@/lib/templates";
 import {
   decodeOverrides,
   decodeProgression,
@@ -104,7 +102,7 @@ import {
   parseKeyId,
 } from "@/music/core/theory";
 import { availablePositions, clampPosition } from "@/music/guitar/fretboard";
-import { DEFAULT_POSITION, realizeProgression } from "@/music/guitar/realize";
+import { DEFAULT_POSITION, realizeLick, realizeProgression } from "@/music/guitar/realize";
 import { chordFocus } from "@/music/guitar/tab";
 
 const ROLE_LABEL: Record<ChordToneRole, string> = {
@@ -181,6 +179,7 @@ export function Workspace({
     beat: false,
     chords: true,
   });
+  const [tabMode, setTabMode] = useState<TabContentMode>("akkordfolge");
   const [hintOpen, setHintOpen] = useState(false);
   const reducedMotion = useReducedMotion();
 
@@ -243,6 +242,40 @@ export function Workspace({
   const visibleExercises = practiceExercisePair(exercisePool, completedSet);
   const nextExercise = nextOpenExercise(exercisePool, completedSet, true);
   const practiceReady = !authPending && progressReady;
+
+  const lickPiece = useMemo(() => {
+    const linked =
+      activeExercise?.kind === "lick"
+        ? exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId).melody
+        : null;
+    const lick = linked ?? lickTemplates(templates)[0]?.content ?? null;
+    if (!lick) return null;
+    try {
+      return realizeLick(lick, key, { maxFret, position });
+    } catch {
+      return null;
+    }
+  }, [activeExercise, templates, key, maxFret, position]);
+
+  const soloPiece = useMemo(() => {
+    const linked =
+      activeExercise?.kind === "solo"
+        ? exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId).melody
+        : null;
+    const solo = linked ?? soloTemplates(templates)[0]?.content ?? null;
+    if (!solo) return null;
+    try {
+      return realizeLick(solo, key, { maxFret, position });
+    } catch {
+      return null;
+    }
+  }, [activeExercise, templates, key, maxFret, position]);
+
+  useEffect(() => {
+    if (activeExercise?.kind === "lick") setTabMode("lick");
+    else if (activeExercise?.kind === "solo") setTabMode("solo");
+    else setTabMode("akkordfolge");
+  }, [activeExercise?.kind]);
 
   const piece = useMemo(
     () =>
@@ -319,7 +352,6 @@ export function Workspace({
   const focusIndex = playingSegment
     ? playingSegment.index
     : Math.min(selectedSegment, piece.segments.length - 1);
-  const focusSegment = piece.segments[focusIndex];
   const activeTarget = activeExercise?.kind === "target_note" ? activeExercise : undefined;
   const targetRole: ChordToneRole = activeTarget?.content.tone ?? "third";
   const focus = chordFocus(piece, focusIndex, {
@@ -360,12 +392,6 @@ export function Workspace({
   const progressionLabel = content
     ? progressionClosedLabel(content, key, naming, template?.template.title)
     : "Akkordfolge wählen";
-  const currentChordName = focusSegment
-    ? chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)
-    : "";
-  const nextChordName = nextSegment
-    ? chordSymbol(nextSegment.resolved.root, nextSegment.resolved.quality, naming)
-    : "";
   const dismissHint = () => {
     setHintOpen(false);
     if (typeof localStorage !== "undefined") localStorage.setItem("gitarhub.firstUseHintSeen", "1");
@@ -514,96 +540,96 @@ export function Workspace({
       </div>
       <section
         ref={boardSectionRef}
-        className="scroll-mt-24 rounded-xl border border-border bg-card/40 px-3 py-3 sm:px-5 sm:py-4"
+        className="scroll-mt-24"
       >
-        <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-          <div className="flex flex-wrap items-end gap-2">
-            {focusSegment && (
-              <div
-                key={focusIndex}
-                className={`rounded-lg border border-primary bg-accent px-3 py-1.5 ${reducedMotion ? "" : "chord-flash"}`}
-              >
-                <p className="text-xs text-muted-foreground">Aktuell</p>
-                <p className="font-display text-2xl font-semibold leading-none sm:text-3xl">
-                  {currentChordName}
-                </p>
-              </div>
-            )}
-            {nextSegment && (
-              <div className="rounded-lg border border-border px-3 py-1.5">
-                <p className="text-xs text-muted-foreground">Als Nächstes</p>
-                <p className="font-display text-xl font-semibold leading-none text-muted-foreground sm:text-2xl">
-                  {nextChordName}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
         <div
           className={
             activeExercise ? "flex flex-col gap-4 xl:flex-row xl:items-stretch" : undefined
           }
         >
           <div className="min-w-0 flex-1">
-            <Fretboard
+            <FretboardBox
               markers={fretMarkers}
               lowFret={boardLow}
               highFret={boardHigh}
               maxFret={maxFret}
               naming={naming}
-              interactive
+              boardLabel="Griffbrett mit Akkordtönen und Zielton"
+              piece={piece}
+              beat={beat}
+              diagrams={piece.segments.map((segment) => {
+                const chordName = chordSymbol(segment.resolved.root, segment.resolved.quality, naming);
+                return {
+                  segment,
+                  caption: romanNumeral(segment.chord, mode),
+                  editLabel: `${chordName} anpassen`,
+                  onEdit: () => setEditChord(segment.chordIndex),
+                };
+              })}
+              focusIndex={focusIndex}
+              nextIndex={nextSegment?.index ?? null}
+              onSelectSegment={setSelectedSegment}
+              layers={layers}
+              onToggleLayer={(id) => setLayers((state) => ({ ...state, [id]: !state[id] }))}
+              showTargetLayer={Boolean(activeTarget)}
+              lickPiece={lickPiece}
+              soloPiece={soloPiece}
+              tabMode={tabMode}
+              onTabMode={setTabMode}
               resetKey={`${boardReset}:${maxFret}`}
               allowWholeLage
               onLageChange={(next) => {
                 const mapped = next === null ? -1 : next;
                 if (mapped !== (wholeBoard ? -1 : position)) onSearch({ p: mapped });
               }}
-              label="Griffbrett mit Akkordtönen und Zielton"
             />
-            <div
-              role="group"
-              aria-label="Ebenen auf dem Griffbrett"
-              className="mt-2 flex flex-wrap gap-1.5 sm:gap-2"
-            >
-              {(
-                [
-                  ["root", "Grundton", "bg-primary"],
-                  ["tone", "Akkordtöne", "bg-tone"],
-                  ["scale", "Tonleiterton", "bg-fret-scale"],
-                  ["played", "Grifftöne", "border-2 border-played bg-tone"],
-                  ...(activeTarget
-                    ? ([["target", "Zielton", "border-2 border-target"]] as const)
-                    : []),
-                ] as const
-              ).map(([id, label, swatch]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={layers[id]}
-                  onClick={() => setLayers((state) => ({ ...state, [id]: !state[id] }))}
-                  className={
-                    layers[id]
-                      ? "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary bg-primary/15 py-0.5 pr-1.5 pl-2 text-xs font-semibold text-foreground sm:min-h-10 sm:gap-2 sm:py-1 sm:pr-2 sm:pl-3 sm:text-sm"
-                      : "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-muted-foreground/60 bg-transparent py-0.5 pr-1.5 pl-2 text-xs text-muted-foreground hover:text-foreground sm:min-h-10 sm:gap-2 sm:py-1 sm:pl-3 sm:text-sm"
-                  }
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <Segmented
+                variant="switch"
+                label="Variante"
+                value={variant}
+                onChange={(next) => {
+                  onSearch({ v: next, p: undefined });
+                  setBoardReset((value) => value + 1);
+                }}
+                options={VARIANTS.map((entry) => ({
+                  value: entry.id,
+                  label: entry.label,
+                  hint: entry.hint,
+                }))}
+              />
+              {chordChanged && (
+                <Button
+                  className="h-9"
+                  onClick={() => {
+                    const qualities = content.chords.map((_, index) => {
+                      const segment = piece.segments.find((entry) => entry.chordIndex === index);
+                      return segment?.chord.quality;
+                    });
+                    const nextContent = contentWithQualities(content, qualities);
+                    void persistProgression(user?.id, {
+                      title: progressionChordLine(nextContent, key, naming),
+                      content: nextContent,
+                      keyId: keyId(key),
+                    })
+                      .then(async (saved) => {
+                        setSavedProgressions(await loadSavedProgressions(user?.id));
+                        onSearch({
+                          t: undefined,
+                          c: encodeProgression(saved.content),
+                          ov: undefined,
+                          k: keyId(key),
+                        });
+                        toast.success("Akkordfolge gespeichert.");
+                      })
+                      .catch((error: unknown) => {
+                        toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`);
+                      });
+                  }}
                 >
-                  <span
-                    aria-hidden
-                    className={`size-3 shrink-0 rounded-full sm:size-3.5 ${swatch} ${layers[id] ? "" : "opacity-50"}`}
-                  />
-                  {label}
-                  <span
-                    aria-hidden
-                    className={
-                      layers[id]
-                        ? "inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground sm:size-6"
-                        : "hidden min-w-12 items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground sm:inline-flex"
-                    }
-                  >
-                    {layers[id] ? <Check className="size-3.5" strokeWidth={3} /> : "Aus"}
-                  </span>
-                </button>
-              ))}
+                  Neue Akkordfolge speichern
+                </Button>
+              )}
             </div>
           </div>
           {activeExercise && (
@@ -703,98 +729,6 @@ export function Workspace({
         ) : (
           <p className="text-sm text-muted-foreground">Übungen werden geladen …</p>
         )}
-      </Panel>
-
-      <Panel title="Griffbilder" className="min-w-0 p-3 sm:p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <Segmented
-            variant="switch"
-            label="Variante"
-            value={variant}
-            onChange={(next) => {
-              onSearch({ v: next, p: undefined });
-              setBoardReset((value) => value + 1);
-            }}
-            options={VARIANTS.map((entry) => ({
-              value: entry.id,
-              label: entry.label,
-              hint: entry.hint,
-            }))}
-          />
-        </div>
-        <div className="flex max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-2">
-          {piece.segments.map((segment) => {
-            const current = segment.index === focusIndex;
-            const next = nextSegment?.index === segment.index && !current;
-            const chordName = chordSymbol(segment.resolved.root, segment.resolved.quality, naming);
-            return (
-              <div key={segment.index} className="flex shrink-0 flex-col items-center gap-1">
-                <ChordDiagram
-                  voicing={segment.voicing}
-                  root={segment.resolved.root}
-                  quality={segment.resolved.quality}
-                  name={chordName}
-                  caption={romanNumeral(segment.chord, mode)}
-                  active={current}
-                  next={next}
-                  labels="notes"
-                  naming={naming}
-                  onClick={() => setSelectedSegment(segment.index)}
-                />
-                <Button
-                  variant="link"
-                  className="h-auto p-0 text-xs"
-                  onClick={() => setEditChord(segment.chordIndex)}
-                >
-                  {chordName} anpassen
-                </Button>
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          {chordChanged && (
-            <Button
-              className="h-9"
-              onClick={() => {
-                const qualities = content.chords.map((_, index) => {
-                  const segment = piece.segments.find((entry) => entry.chordIndex === index);
-                  return segment?.chord.quality;
-                });
-                const nextContent = contentWithQualities(content, qualities);
-                void persistProgression(user?.id, {
-                  title: progressionChordLine(nextContent, key, naming),
-                  content: nextContent,
-                  keyId: keyId(key),
-                })
-                  .then(async (saved) => {
-                    setSavedProgressions(await loadSavedProgressions(user?.id));
-                    onSearch({
-                      t: undefined,
-                      c: encodeProgression(saved.content),
-                      ov: undefined,
-                      k: keyId(key),
-                    });
-                    toast.success("Akkordfolge gespeichert.");
-                  })
-                  .catch((error: unknown) => {
-                    toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`);
-                  });
-              }}
-            >
-              Neue Akkordfolge speichern
-            </Button>
-          )}
-        </div>
-      </Panel>
-
-      <Panel title="Tabulatur Begleitloop" className="min-w-0">
-        <div className="max-w-full overflow-x-auto overscroll-x-contain pb-1">
-          <TabView piece={piece} naming={naming} beat={beat} />
-        </div>
-        <div className="mt-3">
-          <TabLegend />
-        </div>
       </Panel>
 
       <div className="flex flex-wrap justify-center gap-2 pb-6">

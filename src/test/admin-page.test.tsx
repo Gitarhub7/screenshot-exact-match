@@ -23,6 +23,7 @@ vi.mock("@/lib/data", () => {
     profileQuery: { queryKey: ["profile"], queryFn: profile },
     optionalProfileQuery: { queryKey: ["profile", "optional"], queryFn: profile },
     authUserQuery: { queryKey: ["auth-user"], queryFn: async () => ({ id: "u1" }) },
+    templatesQuery: { queryKey: ["templates"], queryFn: async () => [] },
   };
 });
 
@@ -144,6 +145,19 @@ describe("admin page", { timeout: 30000 }, () => {
     expect(screen.getByLabelText("Slug")).toHaveValue("mein-akkord");
     type("Kategorie", "fretboard_chord");
     expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeInTheDocument();
+  });
+
+  it("opens the text editor for every page", async () => {
+    renderPage();
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Texte" }));
+    expect(await screen.findByTestId("page-editor")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Seite" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Texte speichern" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Fett" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Unterstrichen" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Abschnitt hinzufügen" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Seite" }), { target: { value: "profil" } });
+    expect(await screen.findByLabelText("title")).toBeInTheDocument();
   });
 
   it("opens the builder area for lick templates", async () => {

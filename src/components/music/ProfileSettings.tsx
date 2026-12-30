@@ -18,6 +18,8 @@ import { loopSettingsPatch, type LoopSettings } from "@/lib/loop-settings";
 import { readShowSpecialModes, writeShowSpecialModes } from "@/lib/special-modes";
 import { LEARNING_GOALS, SKILL_LEVELS } from "@/lib/templates";
 import { resolveNaming } from "@/music/core/theory";
+import { usePageContent } from "@/hooks/use-page-content";
+import { fieldText } from "@/lib/page-content";
 import {
   GUITAR_TYPES,
   MAX_MAX_FRET,
@@ -28,6 +30,7 @@ import {
 } from "@/music/guitar/fretboard";
 
 export function ProfileSettings() {
+  const page = usePageContent("profil");
   const { data: profile } = useSuspenseQuery(profileQuery);
   const queryClient = useQueryClient();
   const [displayName, setDisplayName] = useState(profile.display_name ?? "");
@@ -91,8 +94,12 @@ export function ProfileSettings() {
   return (
     <>
       <PageHeader
-        title="Profil"
-        lead="Gitarrentyp, höchster Bund, Schreibweise, Ziele und Lieblingstonarten gelten für Übungen, Theorie und Komposition."
+        title={fieldText(page, "title", "Profil")}
+        lead={fieldText(
+          page,
+          "lead",
+          "Gitarrentyp, höchster Bund, Schreibweise, Ziele und Lieblingstonarten gelten für Übungen, Theorie und Komposition.",
+        )}
       />
       <div className="space-y-5">
         <Panel title="Name">

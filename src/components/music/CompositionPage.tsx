@@ -4,12 +4,15 @@ import { ChordBuilder, MelodyBuilder } from "@/components/music/PhraseBuilder";
 import { PageHeader, Panel, Segmented } from "@/components/music/controls";
 import { useGuitar } from "@/hooks/use-guitar";
 import { emptyChordContent, emptyLickContent } from "@/music/core/builder";
+import { usePageContent } from "@/hooks/use-page-content";
+import { fieldText } from "@/lib/page-content";
 import type { ChordContent, LickContent } from "@/music/core/content";
 
 type CompositionKind = "lick" | "solo" | "akkord";
 
 export function CompositionPage() {
   const { naming, maxFret, guitarType } = useGuitar();
+  const page = usePageContent("komposition");
   const [kind, setKind] = useState<CompositionKind>("lick");
   const [lick, setLick] = useState<LickContent>(() => emptyLickContent("lick"));
   const [solo, setSolo] = useState<LickContent>(() => emptyLickContent("solo"));
@@ -20,8 +23,12 @@ export function CompositionPage() {
       <AppHeader />
       <main className="mx-auto w-full max-w-[90rem] min-w-0 space-y-5 px-4 py-4 sm:px-8 sm:py-8">
         <PageHeader
-          title="Komposition"
-          lead="Baue eigene Licks, Solos und Akkordgriffe. Tippe Töne auf das Griffbrett und höre die Idee direkt an."
+          title={fieldText(page, "title", "Komposition")}
+          lead={fieldText(
+            page,
+            "lead",
+            "Baue eigene Licks, Solos und Akkordgriffe. Tippe Töne auf das Griffbrett und höre die Idee direkt an.",
+          )}
         />
         <Segmented
           variant="switch"

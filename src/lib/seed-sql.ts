@@ -188,5 +188,27 @@ ${builderRows}
 on conflict (id) do update set type=excluded.type, title=excluded.title, description=excluded.description, difficulty=excluded.difficulty, content=excluded.content, is_public=excluded.is_public, status=excluded.status, sort_order=excluded.sort_order;
 
 select type, count(*) from public.templates where type in ('lick','solo','chord') and status = 'published' group by 1 order by 1;
+
+-- Editable page texts. Public read, admin write.
+create table if not exists public.page_contents (
+  page text primary key,
+  document jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+grant select on public.page_contents to anon, authenticated;
+grant insert, update, delete on public.page_contents to authenticated;
+grant all on public.page_contents to service_role;
+alter table public.page_contents enable row level security;
+drop policy if exists "Users read page contents" on public.page_contents;
+drop policy if exists "Admins write page contents" on public.page_contents;
+create policy "Users read page contents"
+  on public.page_contents for select
+  to anon, authenticated
+  using (true);
+create policy "Admins write page contents"
+  on public.page_contents for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
 `;
 }

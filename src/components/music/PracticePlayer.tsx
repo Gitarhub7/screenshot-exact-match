@@ -35,6 +35,11 @@ interface Props {
   label?: string;
   /** Homepage: show Beat and Backing switches next to Play. */
   backingToggles?: boolean;
+  /** Guest homepage: Start/Stop/Abbrechen/Neustart, 4/4 fixed, Beat and Akkorde hidden. */
+  startMode?: boolean;
+  onCancel?: () => void;
+  onPlayingChange?: (playing: boolean) => void;
+  onCount?: (count: number | null) => void;
 }
 
 export function formatDuration(seconds: number): string {
@@ -71,13 +76,17 @@ export function PracticePlayer({
   leading,
   label = "Begleitloop",
   backingToggles = false,
+  startMode = false,
+  onCancel,
+  onPlayingChange,
+  onCount,
 }: Props) {
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [metronome, setMetronome] = useState(false);
-  const band = settings.beat;
-  const guitar = settings.chords;
+  const band = startMode ? false : settings.beat;
+  const guitar = startMode ? true : settings.chords;
   const [count, setCount] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const playback = useRef<Playback | null>(null);
@@ -87,6 +96,12 @@ export function PracticePlayer({
   onBeatRef.current = onBeat;
   const onElapsedRef = useRef(onElapsed);
   onElapsedRef.current = onElapsed;
+  const onPlayingChangeRef = useRef(onPlayingChange);
+  onPlayingChangeRef.current = onPlayingChange;
+  const onCountRef = useRef(onCount);
+  onCountRef.current = onCount;
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
   const pieceRef = useRef(piece);
   pieceRef.current = piece;
   const settingsRef = useRef(settings);
@@ -103,6 +118,7 @@ export function PracticePlayer({
     setElapsed(banked.current);
     onElapsedRef.current?.(banked.current);
     setCount(null);
+    onCountRef.current?.(null);
     onBeatRef.current?.(null);
   }, []);
 
@@ -114,37 +130,41 @@ export function PracticePlayer({
       const currentPiece = pieceRef.current;
       const currentSettings = settingsRef.current;
       const events = [
-        ...(currentSettings.chords ? guitarAudioEvents(currentPiece) : []),
-        ...(currentSettings.beat ? backingAudioEvents(currentPiece) : []),
+        ...((startMode || currentSettings.chords) ? guitarAudioEvents(currentPiece) : []),
+        ...(!startMode && currentSettings.beat ? backingAudioEvents(currentPiece) : []),
       ];
       playback.current = await startPlayback({
         events,
         totalBeats: currentPiece.totalBeats,
         bpm: currentSettings.bpm,
-        meter: currentSettings.meter,
+        meter: startMode ? "4/4" : currentSettings.meter,
         countInBars: currentSettings.countInBars,
-        metronome,
+        metronome: startMode ? false : metronome,
         loop: true,
         guitarType,
         onBeat: (nextBeat) => {
           if (nextBeat < 0) {
-            setCount(Math.ceil(-nextBeat));
+            const nextCount = Math.ceil(-nextBeat);
+            setCount(nextCount);
+            onCountRef.current?.(nextCount);
             onBeatRef.current?.(null);
           } else {
             setCount(null);
+            onCountRef.current?.(null);
             onBeatRef.current?.(nextBeat);
           }
         },
       });
       if (startedAt.current === null) startedAt.current = Date.now();
       setPlaying(true);
+      onPlayingChangeRef.current?.(true);
     } catch (cause) {
       setPlaying(false);
       setError(cause instanceof Error ? cause.message : "Audio konnte nicht gestartet werden.");
     } finally {
       setStarting(false);
     }
-  }, [metronome, guitarType]);
+  }, [metronome, guitarType, startMode]);
 
   // Restart with the new music or settings while playing; never auto-start.
   const playingRef = useRef(false);
@@ -173,10 +193,24 @@ export function PracticePlayer({
     if (playing) {
       halt();
       setPlaying(false);
+      onPlayingChangeRef.current?.(false);
     } else {
       unlockAudio();
       void launch();
     }
+  };
+
+  const cancel = () => {
+    halt();
+    setPlaying(false);
+    onPlayingChangeRef.current?.(false);
+    onCancelRef.current?.();
+  };
+
+  const restart = () => {
+    halt();
+    unlockAudio();
+    void launch();
   };
 
   const [canPlay, setCanPlay] = useState(true);
@@ -199,6 +233,51 @@ export function PracticePlayer({
             className="col-span-2 mt-1 flex min-w-0 flex-wrap items-end justify-start gap-x-3 gap-y-2 border-t border-border pt-2.5 sm:mt-0 sm:border-t-0 sm:pt-0 xl:shrink-0 xl:flex-nowrap xl:gap-x-2 xl:border-l xl:pl-2"
           >
             <div className="flex shrink-0 items-end gap-2">
+              {startMode ? (
+                playing ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      onClick={toggle}
+                      disabled={starting}
+                      className="h-10 gap-2 px-3"
+                      aria-label="Stopp"
+                    >
+                      <Square />
+                      Stopp
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={cancel}
+                      disabled={starting}
+                      className="h-10 px-3"
+                    >
+                      Abbrechen
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={restart}
+                      disabled={starting}
+                      className="h-10 px-3"
+                    >
+                      Neustart
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={toggle}
+                    disabled={starting}
+                    className="h-10 gap-2 px-3"
+                    aria-label="Start"
+                  >
+                    <Play />
+                    Start
+                  </Button>
+                )
+              ) : (
               <Button
                 type="button"
                 onClick={toggle}
@@ -208,6 +287,7 @@ export function PracticePlayer({
               >
                 {playing ? <Square /> : <Play />}
               </Button>
+              )}
               <div className="flex flex-col gap-1">
                 <span aria-hidden className={`${SETTINGS_LABEL} text-center`}>
                   BPM
@@ -245,7 +325,7 @@ export function PracticePlayer({
                 </div>
               </div>
             </div>
-            {!fixedForm && (
+            {!fixedForm && !startMode && (
               <CompactSelect
                 toolbar
                 className="w-[4.5rem] shrink-0"
@@ -255,6 +335,12 @@ export function PracticePlayer({
                 options={METER_IDS.map((id) => ({ value: id, label: id }))}
               />
             )}
+            {startMode && (
+              <p className="flex h-10 items-center text-sm font-semibold" data-testid="fixed-meter">
+                Taktart 4/4
+              </p>
+            )}
+            {!startMode && (
             <div className="flex shrink-0 flex-col items-center gap-1">
               <Label htmlFor="layer-metronome" className={`${SETTINGS_LABEL} leading-4`}>
                 Metronom
@@ -263,16 +349,17 @@ export function PracticePlayer({
                 <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
               </div>
             </div>
-            {backingToggles && (
+            )}
+            {backingToggles && !startMode && (
               <>
                 <div className="flex shrink-0 flex-col items-center gap-1">
                   <Label htmlFor="layer-beat" className={`${SETTINGS_LABEL} leading-4`}>
-                    Puls
+                    Beat
                   </Label>
                   <div className="flex h-10 items-center">
                     <Switch
                       id="layer-beat"
-                      aria-label="Puls"
+                      aria-label="Beat"
                       checked={settings.beat}
                       onCheckedChange={(beat) => onSettings({ beat })}
                     />
@@ -280,12 +367,12 @@ export function PracticePlayer({
                 </div>
                 <div className="flex shrink-0 flex-col items-center gap-1">
                   <Label htmlFor="layer-backing" className={`${SETTINGS_LABEL} leading-4`}>
-                    Backing
+                    Akkorde
                   </Label>
                   <div className="flex h-10 items-center">
                     <Switch
                       id="layer-backing"
-                      aria-label="Backing"
+                      aria-label="Akkorde"
                       checked={settings.chords}
                       onCheckedChange={(chords) => onSettings({ chords })}
                     />

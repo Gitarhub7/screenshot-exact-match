@@ -35,9 +35,24 @@ import {
 } from "@/music/core/theory";
 import { STRING_COUNT, stringName } from "@/music/guitar/fretboard";
 import { scaleMarkers } from "@/music/guitar/tab";
+import { usePageContent } from "@/hooks/use-page-content";
+import { fieldText, spanText } from "@/lib/page-content";
 
 export function TheoryPage() {
+  const page = usePageContent("theorie");
   const { naming, maxFret, showSpecialModes } = useGuitar();
+  const sectionHint = (id: string, fallback: string) => {
+    const paragraph = page.sections
+      .find((section) => section.id === id)
+      ?.blocks.find((block) => block.type === "paragraph");
+    return paragraph && paragraph.type === "paragraph" ? spanText(paragraph.spans) : fallback;
+  };
+  const sectionTitle = (id: string, fallback: string) => {
+    const heading = page.sections
+      .find((section) => section.id === id)
+      ?.blocks.find((block) => block.type === "heading");
+    return heading && heading.type === "heading" ? spanText(heading.spans) : fallback;
+  };
   const [mode, setMode] = useState<Mode>("major");
   const [pc, setPc] = useState(0);
   const [intervalName, setIntervalName] = useState<IntervalName>("5");
@@ -82,8 +97,12 @@ export function TheoryPage() {
       <AppHeader />
       <main className="mx-auto w-full max-w-[90rem] min-w-0 space-y-5 px-4 py-4 sm:px-8 sm:py-8">
         <PageHeader
-          title="Theorie"
-          lead="Tonleitern, Intervalle und Akkorde mit den passenden Tönen auf dem Griffbrett."
+          title={fieldText(page, "title", "Theorie")}
+          lead={fieldText(
+            page,
+            "lead",
+            "Tonleitern, Intervalle und Akkorde mit den passenden Tönen auf dem Griffbrett.",
+          )}
         />
 
         <div className="grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
@@ -111,7 +130,10 @@ export function TheoryPage() {
 
         <Panel
           title={`${formatNote(key.tonic, naming)} ${SCALES[scale].label}`}
-          hint="Sieben Töne, dazwischen Ganz- und Halbtonschritte. Der letzte Schritt führt zurück zum Grundton."
+          hint={sectionHint(
+            "scale",
+            "Sieben Töne, dazwischen Ganz- und Halbtonschritte. Der letzte Schritt führt zurück zum Grundton.",
+          )}
         >
           <p className="font-display text-xl font-semibold">{steps.notes.join(" · ")}</p>
           <ol className="mt-3 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -147,8 +169,11 @@ export function TheoryPage() {
 
         {showSpecialModes && (
           <Panel
-            title="Kirchentonarten"
-            hint="Jede Kirchentonart beginnt auf einer anderen Stufe der Dur-Tonleiter. Klappe eine Tonart auf, um Aufbau und Griffbrett zu sehen."
+            title={sectionTitle("modes", "Kirchentonarten")}
+            hint={sectionHint(
+              "modes",
+              "Jede Kirchentonart beginnt auf einer anderen Stufe der Dur-Tonleiter. Klappe eine Tonart auf, um Aufbau und Griffbrett zu sehen.",
+            )}
           >
             <Accordion
               type="single"
@@ -191,8 +216,11 @@ export function TheoryPage() {
         )}
 
         <Panel
-          title="Intervalle"
-          hint="Ein Intervall misst den Abstand vom Grundton. Wähle ein Intervall, dann siehst du Grundton und Zielton auf dem Griffbrett."
+          title={sectionTitle("intervals", "Intervalle")}
+          hint={sectionHint(
+            "intervals",
+            "Ein Intervall misst den Abstand vom Grundton. Wähle ein Intervall, dann siehst du Grundton und Zielton auf dem Griffbrett.",
+          )}
         >
           <CompactSelect
             toolbar
@@ -224,8 +252,8 @@ export function TheoryPage() {
         </Panel>
 
         <Panel
-          title="Akkorde"
-          hint="Jeder Akkord ist eine feste Auswahl von Intervallen über dem Grundton."
+          title={sectionTitle("chords", "Akkorde")}
+          hint={sectionHint("chords", "Jeder Akkord ist eine feste Auswahl von Intervallen über dem Grundton.")}
         >
           <div className="flex flex-wrap gap-1.5">
             {THEORY_CHORD_IDS.map((id) => (
@@ -275,8 +303,11 @@ export function TheoryPage() {
         </Panel>
 
         <Panel
-          title="Dur- und Moll-Dreiklänge von jeder Saite"
-          hint={`Ausgangston ist jeweils der ${TRIAD_START_FRET}. Bund der Saite. Der Dreiklang liegt auf dieser und den benachbarten Saiten.`}
+          title={sectionTitle("triads", "Dur- und Moll-Dreiklänge von jeder Saite")}
+          hint={sectionHint(
+            "triads",
+            `Ausgangston ist jeweils der ${TRIAD_START_FRET}. Bund der Saite. Der Dreiklang liegt auf dieser und den benachbarten Saiten.`,
+          )}
         >
           <Segmented
             label="Dreiklang"

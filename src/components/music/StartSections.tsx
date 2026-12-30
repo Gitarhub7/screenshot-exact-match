@@ -20,6 +20,8 @@ import {
   type StartChord,
 } from "@/lib/start-content";
 import { cn } from "@/lib/utils";
+import { usePageContent } from "@/hooks/use-page-content";
+import { spanText, type PageDocument } from "@/lib/page-content";
 import { STRING_COUNT, stringName } from "@/music/guitar/fretboard";
 import type { RealizedPiece } from "@/music/guitar/realize";
 import type { LabelMode } from "@/music/guitar/tab";
@@ -53,10 +55,6 @@ export function StartPracticeLink({
   );
 }
 
-function Accent({ children }: { children: ReactNode }) {
-  return <span className="text-primary">{children}</span>;
-}
-
 function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-primary">
@@ -88,10 +86,48 @@ function Heading({
   );
 }
 
+function sectionCopy(doc: PageDocument, id: string, headingFallback: string, textFallback: string) {
+  const section = doc.sections.find((entry) => entry.id === id);
+  const headingBlock = section?.blocks.find((block) => block.type === "heading");
+  const paragraphBlock = section?.blocks.find((block) => block.type === "paragraph");
+  return {
+    heading: headingBlock && headingBlock.type === "heading" ? spanText(headingBlock.spans) : headingFallback,
+    text: paragraphBlock && paragraphBlock.type === "paragraph" ? spanText(paragraphBlock.spans) : textFallback,
+  };
+}
+
 /** Explainer sections below the trial exercises. */
 export function StartSections({ piece }: { piece: RealizedPiece }) {
   const chords = useMemo(() => startChords(piece), [piece]);
   const example = useMemo(() => startNoteRoles(piece), [piece]);
+  const doc = usePageContent("start");
+  const problem = sectionCopy(
+    doc,
+    "problem",
+    "Du kannst Songs spielen. Aber was spielst du, wenn du selbst entscheiden musst?",
+    "Solange Tabs oder Akkorde vorgeben, was als Nächstes kommt, läuft es. Sobald nur noch die Begleitung läuft, tauchen Fragen auf.",
+  );
+  const understand = sectionCopy(
+    doc,
+    "understand",
+    "Improvisieren ist kein Zufall.",
+    "Freies Spiel folgt Zusammenhängen, die du lernen kannst. Wenn du weißt, warum ein Ton gut klingt, findest du ihn auch in der nächsten Akkordfolge wieder.",
+  );
+  const steps = sectionCopy(doc, "steps", "In vier Schritten zum freien Spiel", "");
+  const topics = sectionCopy(
+    doc,
+    "topics",
+    "Was du lernst",
+    "Alle Bausteine, die du für eigene Melodien und Solos brauchst.",
+  );
+  const neck = sectionCopy(doc, "neck", "Griffbrett verstehen statt Muster verschieben", "");
+  const faq = sectionCopy(doc, "faq", "Häufige Fragen", "");
+  const finale = sectionCopy(
+    doc,
+    "final",
+    `${START_FINAL.title} ${START_FINAL.accent}`,
+    START_FINAL.cta,
+  );
 
   return (
     <div className="mt-20 space-y-20 sm:mt-28 sm:space-y-28">
@@ -101,14 +137,8 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
       >
         <div>
           <Eyebrow>Das Problem</Eyebrow>
-          <Heading id="start-problem-heading">
-            Du kannst Songs spielen.{" "}
-            <Accent>Aber was spielst du, wenn du selbst entscheiden musst?</Accent>
-          </Heading>
-          <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">
-            Solange Tabs oder Akkorde vorgeben, was als Nächstes kommt, läuft es. Sobald nur noch
-            die Begleitung läuft, tauchen Fragen auf.
-          </p>
+          <Heading id="start-problem-heading">{problem.heading}</Heading>
+          <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">{problem.text}</p>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2">
           {START_QUESTIONS.map((question) => (
@@ -127,14 +157,8 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
 
       <section aria-labelledby="start-understand-heading">
         <Eyebrow>Verstehen statt auswendig lernen</Eyebrow>
-        <Heading id="start-understand-heading">
-          Improvisieren ist <Accent>kein Zufall.</Accent>
-        </Heading>
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Freies Spiel folgt Zusammenhängen, die du lernen kannst. Wenn du weißt,{" "}
-          <span className="font-semibold text-foreground">warum ein Ton gut klingt</span>, findest
-          du ihn auch in der nächsten Akkordfolge wieder.
-        </p>
+        <Heading id="start-understand-heading">{understand.heading}</Heading>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">{understand.text}</p>
         <div className="mt-8 grid gap-4 lg:grid-cols-2">
           <ul className="space-y-4">
             {START_PRINCIPLES.map((principle) => (
@@ -184,9 +208,7 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
 
       <section aria-labelledby="start-steps-heading">
         <Eyebrow>Dein Weg</Eyebrow>
-        <Heading id="start-steps-heading">
-          In vier Schritten <Accent>zum freien Spiel</Accent>
-        </Heading>
+        <Heading id="start-steps-heading">{steps.heading}</Heading>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {START_STEPS.map((step, index) => (
             <li
@@ -208,12 +230,8 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
       <section aria-labelledby="start-topics-heading">
         <div>
           <Eyebrow>Inhalte</Eyebrow>
-          <Heading id="start-topics-heading">
-            Was du <Accent>lernst</Accent>
-          </Heading>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            Alle Bausteine, die du für eigene Melodien und Solos brauchst.
-          </p>
+          <Heading id="start-topics-heading">{topics.heading}</Heading>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">{topics.text}</p>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {START_TOPICS.map((topic) => (
               <li
@@ -231,9 +249,7 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
 
       <section aria-labelledby="start-neck-heading">
         <Eyebrow>Orientierung</Eyebrow>
-        <Heading id="start-neck-heading">
-          <Accent>Griffbrett verstehen</Accent> statt Muster verschieben
-        </Heading>
+        <Heading id="start-neck-heading">{neck.heading}</Heading>
         <div className="mt-8 grid gap-4 lg:grid-cols-[5fr_6fr]">
           <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:content-center">
             <ComparisonCard title="Muster verschieben" points={START_PATTERN_POINTS} />
@@ -249,9 +265,7 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
       >
         <div>
           <Eyebrow>FAQ</Eyebrow>
-          <Heading id="start-faq-heading">
-            Häufige <Accent>Fragen</Accent>
-          </Heading>
+          <Heading id="start-faq-heading">{faq.heading}</Heading>
         </div>
         <div className="space-y-3">
           {START_FAQ.map((entry) => (
@@ -274,11 +288,10 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
         className="rounded-3xl border border-primary/40 bg-linear-to-b from-accent/80 to-card px-4 py-12 text-center shadow-raised sm:px-10 sm:py-16"
       >
         <Heading id="start-final-heading" className="mx-auto max-w-3xl lg:text-5xl">
-          <span className="block">{START_FINAL.title}</span>{" "}
-          <span className="block text-primary">{START_FINAL.accent}</span>
+          {finale.heading}
         </Heading>
         <div className="mt-8">
-          <StartPracticeLink direction="up">{START_FINAL.cta}</StartPracticeLink>
+          <StartPracticeLink direction="up">{finale.text || START_FINAL.cta}</StartPracticeLink>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
           Kostenlos und ohne Anmeldung direkt im Browser.

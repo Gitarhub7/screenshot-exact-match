@@ -13,6 +13,8 @@ import {
   signupLeadForPath,
   takeReturnTo,
 } from "@/lib/session";
+import { usePageContent } from "@/hooks/use-page-content";
+import { fieldText } from "@/lib/page-content";
 
 type AuthMode = "login" | "signup" | "forgot";
 
@@ -80,6 +82,7 @@ function translate(message: string): string {
 function AuthPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
+  const page = usePageContent("auth");
   const mode: AuthMode = search.mode ?? "login";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -146,15 +149,21 @@ function AuthPage() {
   }
 
   const copy = COPY[mode];
+  const editedTitle =
+    mode === "signup"
+      ? fieldText(page, "signupTitle", copy.title)
+      : mode === "login"
+        ? fieldText(page, "title", copy.title)
+        : copy.title;
   const lead =
     mode === "login"
       ? destination
         ? loginLeadForPath(destination)
-        : copy.lead
+        : fieldText(page, "lead", copy.lead)
       : mode === "signup"
         ? destination
           ? signupLeadForPath(destination)
-          : copy.lead
+          : fieldText(page, "signupLead", copy.lead)
         : copy.lead;
   const modeSearch = (nextMode?: AuthMode) => ({
     ...(nextMode ? { mode: nextMode } : {}),
@@ -172,7 +181,7 @@ function AuthPage() {
         </Link>
       </p>
       <main className="mt-8 w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-soft">
-        <h1 className="text-2xl font-semibold">{copy.title}</h1>
+        <h1 className="text-2xl font-semibold">{editedTitle}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{lead}</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           {mode === "signup" && (

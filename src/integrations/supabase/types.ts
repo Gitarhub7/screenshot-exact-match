@@ -278,6 +278,25 @@ export type Database = {
           },
         ];
       };
+      page_contents: {
+        Row: {
+          document: NonNullable<Json>;
+          page: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          document?: NonNullable<Json>;
+          page: string;
+          updated_at?: string;
+        };
+        Update: {
+          document?: NonNullable<Json>;
+          page?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       templates: {
         Row: {
           content: NonNullable<Json>;

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { BuilderAdmin } from "@/components/admin/BuilderAdmin";
 import { ExercisesAdmin } from "@/components/admin/ExercisesAdmin";
+import { PageEditor } from "@/components/admin/PageEditor";
 import { ProgressionsAdmin } from "@/components/admin/ProgressionsAdmin";
 import { PageHeader, StateMessage } from "@/components/music/controls";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ function AdminPage() {
     <>
       <PageHeader
         title="Admin"
-        lead="Akkordfolgen, Builder-Vorlagen und Übungen anlegen, prüfen und veröffentlichen. Tabs und Akkorddiagramme lassen sich aus eigenen oder lizenzierten Screenshots übernehmen."
+        lead="Akkordfolgen, Builder-Vorlagen, Übungen und Seitentexte anlegen, prüfen und veröffentlichen. Tabs und Akkorddiagramme lassen sich aus eigenen oder lizenzierten Screenshots übernehmen."
       />
       <Tabs defaultValue="progressions">
         <TabsList className="h-auto rounded-lg border border-border bg-secondary">
@@ -60,6 +61,9 @@ function AdminPage() {
           <TabsTrigger value="exercises" className={TAB}>
             Übungen
           </TabsTrigger>
+          <TabsTrigger value="pages" className={TAB}>
+            Texte
+          </TabsTrigger>
         </TabsList>
         {/* Kept mounted so an open form survives a tab switch. */}
         <TabsContent value="progressions" forceMount className="mt-4 data-[state=inactive]:hidden">
@@ -70,6 +74,9 @@ function AdminPage() {
         </TabsContent>
         <TabsContent value="exercises" forceMount className="mt-4 data-[state=inactive]:hidden">
           <ExercisesAdmin />
+        </TabsContent>
+        <TabsContent value="pages" className="mt-4">
+          <PageEditor />
         </TabsContent>
       </Tabs>
     </>

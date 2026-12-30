@@ -104,6 +104,12 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(params().queryByRole("combobox", { name: "Variante" })).toBeNull();
     expect(screen.getByRole("group", { name: "Variante" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Am anpassen" })).toBeInTheDocument();
+    expect(screen.getByTestId("fretboard-box")).toBeInTheDocument();
+    expect(screen.getAllByTestId("chord-diagram").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("tab")).toBeInTheDocument();
+    expect(screen.getByText("Aktuell")).toBeInTheDocument();
+    expect(screen.getByText("Als Nächstes")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Tab-Inhalt" })).toBeInTheDocument();
     expect(screen.queryByText(/Jede Lage zeigt/)).toBeNull();
     expect(screen.queryByText("Grundton des Akkords")).toBeNull();
     expect(screen.queryByText("weiterer Akkordton")).toBeNull();

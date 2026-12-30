@@ -19,6 +19,8 @@ import {
 import { nextOpenExercise, rankExercises, loadCompletedExercises } from "@/lib/exercises";
 import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
 import { LEARNING_GOALS } from "@/lib/templates";
+import { usePageContent } from "@/hooks/use-page-content";
+import { fieldText } from "@/lib/page-content";
 import { formatKey, keyId, parseKeyId } from "@/music/core/theory";
 import { GUITAR_TYPES } from "@/music/guitar/fretboard";
 
@@ -42,6 +44,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function Dashboard() {
+  const page = usePageContent("dashboard");
   const { data: profile } = useSuspenseQuery(profileQuery);
   const { data: templates } = useSuspenseQuery(templatesQuery);
   const { data: exercises } = useSuspenseQuery(exercisesQuery);
@@ -89,7 +92,7 @@ function Dashboard() {
     <>
       <PageHeader
         title={greeting}
-        lead="Weitermachen, Fortschritt sehen und dein Profil anpassen."
+        lead={fieldText(page, "lead", "Weitermachen, Fortschritt sehen und dein Profil anpassen.")}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">

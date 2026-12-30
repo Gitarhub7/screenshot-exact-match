@@ -5,14 +5,17 @@ export const START_TRIALS = [
   {
     slug: "00000000-0000-4000-8000-000000000202",
     label: "Grundton",
+    short: "Triff den Grundton.",
   },
   {
     slug: "00000000-0000-4000-8000-000000000201",
     label: "Terz",
+    short: "Lande auf der Terz.",
   },
   {
     slug: "00000000-0000-4000-8000-000000000301",
     label: "Drei Töne",
+    short: "Drei Töne, dann Pause.",
   },
 ] as const;
 
@@ -31,6 +34,13 @@ export function startTrialLabel(exercise: RankedExercise): string {
   return (
     START_TRIALS.find((trial) => trial.slug === exercise.slug || trial.slug === exercise.id)
       ?.label ?? exercise.title
+  );
+}
+
+export function startTrialShort(exercise: RankedExercise): string {
+  return (
+    START_TRIALS.find((trial) => trial.slug === exercise.slug || trial.slug === exercise.id)
+      ?.short ?? exercise.instruction
   );
 }
 

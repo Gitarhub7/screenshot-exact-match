@@ -67,20 +67,46 @@ describe("guest homepage", { timeout: 20000 }, () => {
     expect(screen.getByText("Für fortgeschrittene Gitarristen")).toBeInTheDocument();
     expect(screen.getByText("Am – F – C – G")).toBeInTheDocument();
     expect(screen.getByTestId("bpm")).toHaveTextContent("100");
-    expect(screen.getByRole("button", { name: "Loop starten" })).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Puls" })).toBeChecked();
-    expect(screen.getByRole("switch", { name: "Backing" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start" })).toHaveTextContent("Start");
+    expect(screen.queryByRole("combobox", { name: "Taktart" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Metronom" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Beat" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Akkorde" })).toBeNull();
+    expect(screen.getByText("A-Moll · 100 BPM · Taktart 4/4 · mit Akkordbegleitung")).toBeInTheDocument();
     expect(screen.getByTestId("fretboard")).toHaveClass("fretboard-stage-hero");
     expect(screen.getAllByTestId("fret-marker").length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("chord-diagram").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("tab")).toBeInTheDocument();
+    expect(screen.getByText("Aktuell")).toBeInTheDocument();
+    expect(screen.getByText("Als Nächstes")).toBeInTheDocument();
     expect(screen.getByText("Fortschritt 0/3")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Grundton" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Terz" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Drei Töne" })).toBeInTheDocument();
+    expect(screen.getByText("Triff den Grundton.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Weitere Übungen" })).toBeInTheDocument();
     expect(screen.queryByText(/testimonial|kundenstimmen|nutzer weltweit/i)).toBeNull();
     await waitFor(() => {
-      expect(screen.getByText(/Spiele bei jedem Akkordwechsel den Grundton/)).toBeInTheDocument();
+      expect(screen.getByText("Triff den Grundton.")).toBeInTheDocument();
     });
+  });
+
+  it("switches the tab between Akkordfolge, Lick and Solo", () => {
+    renderStart();
+    const tabs = screen.getByRole("group", { name: "Tab-Inhalt" });
+    expect(within(tabs).getByRole("button", { name: "Akkordfolge" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(within(tabs).getByRole("button", { name: "Lick" }));
+    expect(within(tabs).getByRole("button", { name: "Lick" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Zurück" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Zurück" }));
+    expect(within(tabs).getByRole("button", { name: "Akkordfolge" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("explains the concept below the trials in the intended order", () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Check } from "lucide-react";
@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Fretboard } from "@/components/music/Fretboard";
+import { FretboardBox, type TabContentMode } from "@/components/music/FretboardBox";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { StartPracticeLink, StartSections } from "@/components/music/StartSections";
 import { DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
@@ -17,16 +17,18 @@ import { lageWindow } from "@/lib/neck-view";
 import { progressionChordLine } from "@/lib/progressions";
 import { rememberReturnTo } from "@/lib/session";
 import { START_HEADLINE, START_HERO, START_PRACTICE_ID } from "@/lib/start-content";
-import { startTrialExercises, startTrialLabel, startTrialProgress } from "@/lib/start-exercises";
-import { progressionTemplates } from "@/lib/templates";
-import type { RankedExercise } from "@/lib/exercise-catalog";
+import { fieldText } from "@/lib/page-content";
+import { usePageContent } from "@/hooks/use-page-content";
 import {
-  chordSymbol,
-  keyFromPc,
-  parseKeyId,
-  type ChordToneRole,
-} from "@/music/core/theory";
-import { DEFAULT_POSITION, realizeProgression } from "@/music/guitar/realize";
+  startTrialExercises,
+  startTrialLabel,
+  startTrialProgress,
+  startTrialShort,
+} from "@/lib/start-exercises";
+import { lickTemplates, progressionTemplates, soloTemplates } from "@/lib/templates";
+import type { RankedExercise } from "@/lib/exercise-catalog";
+import { keyFromPc, parseKeyId, type ChordToneRole } from "@/music/core/theory";
+import { DEFAULT_POSITION, realizeLick, realizeProgression } from "@/music/guitar/realize";
 import { chordFocus } from "@/music/guitar/tab";
 
 const ROLE_LABEL: Record<ChordToneRole, string> = {
@@ -44,6 +46,7 @@ function goSignup(navigate: ReturnType<typeof useNavigate>) {
 /** Public homepage: playable A-minor fretboard, three trial exercises, then signup. */
 export function StartPage() {
   const navigate = useNavigate();
+  const page = usePageContent("start");
   const { data: templates } = useSuspenseQuery(templatesQuery);
   const { data: exercises } = useSuspenseQuery(exercisesQuery);
   const ranked = rankExercises(exercises);
@@ -58,16 +61,21 @@ export function StartPage() {
   const position = DEFAULT_POSITION.basis.western;
   const [selectedSegment, setSelectedSegment] = useState(0);
   const [beat, setBeat] = useState<number | null>(null);
+  const [count, setCount] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
   const [completed, setCompleted] = useState<string[]>([]);
   const [active, setActive] = useState<RankedExercise | null>(null);
+  const [tabMode, setTabMode] = useState<TabContentMode>("akkordfolge");
   const [player, setPlayer] = useState<PlayerSettings>({
     bpm: 100,
     meter: "4/4",
     barsPerChord: 1,
     countInBars: 1,
-    beat: true,
+    beat: false,
     chords: true,
   });
+  const firstPass = useRef(true);
+  const lastBeat = useRef<number | null>(null);
 
   useEffect(() => {
     void loadCompletedExercises(null).then((ids) => {
@@ -86,14 +94,34 @@ export function StartPage() {
       content
         ? realizeProgression(content, key, {
             variant: "basis",
-            meter: player.meter,
+            meter: "4/4",
             barsPerChord: player.barsPerChord,
             maxFret,
             position,
           })
         : null,
-    [content, key, player.meter, player.barsPerChord, position],
+    [content, key, player.barsPerChord, position],
   );
+
+  const lickPiece = useMemo(() => {
+    const lick = lickTemplates(templates)[0];
+    if (!lick) return null;
+    try {
+      return realizeLick(lick.content, key, { maxFret, position });
+    } catch {
+      return null;
+    }
+  }, [templates, key, position]);
+
+  const soloPiece = useMemo(() => {
+    const solo = soloTemplates(templates)[0];
+    if (!solo) return null;
+    try {
+      return realizeLick(solo.content, key, { maxFret, position });
+    } catch {
+      return null;
+    }
+  }, [templates, key, position]);
 
   if (!content || !piece) {
     return (
@@ -116,7 +144,6 @@ export function StartPage() {
   const focusIndex = playingSegment
     ? playingSegment.index
     : Math.min(selectedSegment, piece.segments.length - 1);
-  const focusSegment = piece.segments[focusIndex];
   const targetRole: ChordToneRole =
     active?.kind === "target_note" ? (active.content.tone ?? "third") : "third";
   const focus = chordFocus(piece, focusIndex, {
@@ -140,12 +167,17 @@ export function StartPage() {
   const completedSet = new Set(completed);
   const progress = startTrialProgress(trials, completedSet);
   const chords = progressionChordLine(content, key, naming);
-  const currentChordName = focusSegment
-    ? chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)
-    : "";
-  const nextChordName = nextSegment
-    ? chordSymbol(nextSegment.resolved.root, nextSegment.resolved.quality, naming)
-    : "";
+
+  const onBeat = (next: number | null) => {
+    if (next !== null && lastBeat.current !== null && next < lastBeat.current - 1) {
+      firstPass.current = false;
+    }
+    lastBeat.current = next;
+    setBeat(next);
+  };
+
+  const showOverlay =
+    Boolean(active) && playing && (count !== null || (beat !== null && firstPass.current));
 
   const markDone = async (exercise: RankedExercise) => {
     const next = [...completed, exercise.id];
@@ -159,6 +191,14 @@ export function StartPage() {
     setActive(remaining[0] ?? null);
   };
 
+  const resetRun = () => {
+    firstPass.current = true;
+    lastBeat.current = null;
+    setBeat(null);
+    setCount(null);
+    setPlaying(false);
+  };
+
   return (
     <div className="min-h-screen overflow-x-hidden pb-12 sm:pb-20">
       <AppHeader compact hideSlogan />
@@ -168,13 +208,19 @@ export function StartPage() {
             id="start-hero-heading"
             className="font-display text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl"
           >
-            {START_HERO.title}{" "}
-            <span className="whitespace-nowrap text-primary">{START_HERO.accent}</span>
+            {fieldText(page, "heroTitle", START_HERO.title)}{" "}
+            <span className="whitespace-nowrap text-primary">
+              {fieldText(page, "heroAccent", START_HERO.accent)}
+            </span>
           </h1>
-          <p className="mt-5 max-w-2xl leading-relaxed text-muted-foreground">{START_HERO.text}</p>
+          <p className="mt-5 max-w-2xl leading-relaxed text-muted-foreground">
+            {fieldText(page, "heroText", START_HERO.text)}
+          </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <StartPracticeLink>{START_HERO.cta}</StartPracticeLink>
-            <p className="text-sm font-medium text-muted-foreground">{START_HERO.audience}</p>
+            <StartPracticeLink>{fieldText(page, "heroCta", START_HERO.cta)}</StartPracticeLink>
+            <p className="text-sm font-medium text-muted-foreground">
+              {fieldText(page, "audience", START_HERO.audience)}
+            </p>
           </div>
         </section>
 
@@ -191,7 +237,7 @@ export function StartPage() {
               </h2>
               <p className="font-display text-2xl font-semibold sm:text-3xl">{chords}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                A-Moll · {player.bpm} BPM · Play und Backing
+                A-Moll · {player.bpm} BPM · Taktart 4/4 · mit Akkordbegleitung
               </p>
             </div>
             <p className="text-sm font-semibold text-primary" aria-live="polite">
@@ -199,60 +245,68 @@ export function StartPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-primary/25 bg-card/70 px-3 py-3 shadow-soft sm:px-5 sm:py-4">
-            <div className="mb-3 flex flex-wrap items-end gap-2">
-              {focusSegment && (
+          <FretboardBox
+            markers={fretMarkers}
+            lowFret={boardLow}
+            highFret={boardHigh}
+            maxFret={maxFret}
+            naming={naming}
+            boardLabel="Holzgriffbrett mit Akkordtönen der Folge Am – F – C – G"
+            piece={piece}
+            beat={beat}
+            diagrams={piece.segments.map((segment) => ({ segment }))}
+            focusIndex={focusIndex}
+            nextIndex={nextSegment?.index ?? null}
+            onSelectSegment={setSelectedSegment}
+            showTargetLayer={Boolean(active?.kind === "target_note")}
+            lickPiece={lickPiece}
+            soloPiece={soloPiece}
+            tabMode={tabMode}
+            onTabMode={setTabMode}
+            emphasis
+            stageClassName="fretboard-stage-hero"
+            overlay={
+              showOverlay && active ? (
                 <div
-                  key={focusIndex}
-                  className="rounded-lg border border-primary bg-accent px-3 py-1.5 chord-flash"
+                  className="pointer-events-none absolute inset-x-2 top-2 z-10 rounded-lg border border-primary/50 bg-background/90 px-3 py-2 shadow-soft"
+                  data-testid="trial-overlay"
                 >
-                  <p className="text-xs text-muted-foreground">Aktuell</p>
-                  <p className="font-display text-2xl font-semibold leading-none sm:text-3xl">
-                    {currentChordName}
+                  <p className="text-xs font-semibold text-primary">{startTrialLabel(active)}</p>
+                  <p className="mt-1 text-sm leading-snug">
+                    {active.kind === "target_note"
+                      ? `Spiele bei jedem Akkordwechsel ${ROLE_LABEL[targetRole]}.`
+                      : startTrialShort(active)}
                   </p>
+                  <ol className="mt-2 list-decimal space-y-0.5 pl-4 text-sm">
+                    {active.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
                 </div>
-              )}
-              {nextSegment && (
-                <div className="rounded-lg border border-border px-3 py-1.5">
-                  <p className="text-xs text-muted-foreground">Als Nächstes</p>
-                  <p className="font-display text-xl font-semibold leading-none text-muted-foreground sm:text-2xl">
-                    {nextChordName}
-                  </p>
-                </div>
-              )}
-            </div>
+              ) : null
+            }
+          />
 
-            {active && (
-              <p className="mb-3 rounded-lg border border-primary/40 bg-accent/40 px-3 py-2 text-sm leading-relaxed">
-                <span className="font-semibold text-primary">{startTrialLabel(active)}. </span>
-                {active.kind === "target_note"
-                  ? `Spiele bei jedem Akkordwechsel ${ROLE_LABEL[targetRole]}. Der Ton pulsiert auf dem Griffbrett.`
-                  : active.instruction}
-              </p>
-            )}
-
-            <Fretboard
-              markers={fretMarkers}
-              lowFret={boardLow}
-              highFret={boardHigh}
-              maxFret={maxFret}
-              naming={naming}
-              interactive
-              emphasis
-              stageClassName="fretboard-stage-hero"
-              label="Holzgriffbrett mit Akkordtönen der Folge Am – F – C – G"
+          <div className="mt-3">
+            <PracticePlayer
+              label="Play und Akkordbegleitung"
+              piece={piece}
+              settings={player}
+              startMode
+              onSettings={(patch) =>
+                setPlayer((state) => ({ ...state, ...patch, meter: "4/4", beat: false, chords: true }))
+              }
+              onBeat={onBeat}
+              onCount={setCount}
+              onPlayingChange={(next) => {
+                setPlaying(next);
+                if (next) {
+                  firstPass.current = true;
+                  lastBeat.current = null;
+                }
+              }}
+              onCancel={resetRun}
             />
-
-            <div className="mt-3">
-              <PracticePlayer
-                label="Play und Backing"
-                piece={piece}
-                settings={player}
-                backingToggles
-                onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
-                onBeat={setBeat}
-              />
-            </div>
           </div>
         </section>
 
@@ -280,7 +334,7 @@ export function StartPage() {
                 >
                   <p className="text-xs font-semibold text-muted-foreground">Übung {index + 1}</p>
                   <h3 className="mt-1 text-lg font-semibold">{startTrialLabel(exercise)}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{exercise.instruction}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{startTrialShort(exercise)}</p>
                   {done && (
                     <p className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-success">
                       <Check className="size-4" /> Geschafft
@@ -334,9 +388,7 @@ function TrialSteps({
   const allChecked = remaining === 0;
   return (
     <div className="mt-3 space-y-2">
-      <p className="text-xs text-muted-foreground">
-        Hake die Schritte ab, wenn du sie gespielt hast.
-      </p>
+      <p className="text-xs text-muted-foreground">Hake die Schritte ab.</p>
       <ol className="space-y-2">
         {exercise.steps.map((step, index) => {
           const id = `${exercise.id}:${index}`;

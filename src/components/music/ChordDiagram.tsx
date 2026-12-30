@@ -81,7 +81,7 @@ export function ChordDiagram({
         <span
           className={`mb-1 text-[11px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`}
         >
-          {active ? "Jetzt" : "Nächstes"}
+          {active ? "Aktuell" : "Als Nächstes"}
         </span>
       )}
       <span className="font-display text-lg font-semibold leading-none">{name}</span>
