@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Fretboard } from "@/components/music/Fretboard";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
-import { APP_LEAD, APP_SLOGAN } from "@/config/app";
+import { StartPracticeLink, StartSections } from "@/components/music/StartSections";
 import { DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
 import { exercisesQuery, templatesQuery } from "@/lib/data";
 import { loadCompletedExercises, persistCompletedExercises, rankExercises } from "@/lib/exercises";
@@ -16,6 +16,7 @@ import { DEFAULT_FRETBOARD_LAYERS, filterFretMarkers } from "@/lib/fretboard-lay
 import { lageWindow } from "@/lib/neck-view";
 import { progressionChordLine } from "@/lib/progressions";
 import { rememberReturnTo } from "@/lib/session";
+import { START_HEADLINE, START_HERO, START_PRACTICE_ID } from "@/lib/start-content";
 import { startTrialExercises, startTrialLabel, startTrialProgress } from "@/lib/start-exercises";
 import { progressionTemplates } from "@/lib/templates";
 import type { RankedExercise } from "@/lib/exercise-catalog";
@@ -28,25 +29,6 @@ import {
 } from "@/music/core/theory";
 import { DEFAULT_POSITION, realizeProgression } from "@/music/guitar/realize";
 import { chordFocus } from "@/music/guitar/tab";
-
-const BENEFITS = [
-  {
-    title: "Alle Tonarten und Lagen",
-    text: "Dieselbe Akkordfolge bleibt spielbar, wenn du die Tonart wechselst oder die Hand verschiebst.",
-  },
-  {
-    title: "Westerngitarre und E-Gitarre",
-    text: "Griffbrett, Lage und höchster Bund folgen dem Instrument, das du wirklich spielst.",
-  },
-  {
-    title: "Backing Tracks",
-    text: "Der Begleitloop hält Puls und Akkorde, damit du dich auf die passenden Töne konzentrierst.",
-  },
-  {
-    title: "Konzept vor Muster",
-    text: "Zuerst verstehen, welcher Ton wann trägt. Fingerformen kommen danach, nicht davor.",
-  },
-] as const;
 
 const ROLE_LABEL: Record<ChordToneRole, string> = {
   root: "den Grundton",
@@ -120,7 +102,7 @@ export function StartPage() {
       <div className="min-h-screen">
         <AppHeader compact hideSlogan />
         <main className="mx-auto max-w-3xl px-4 py-16 text-center">
-          <h1 className="font-display text-3xl font-semibold">{APP_SLOGAN}</h1>
+          <h1 className="font-display text-3xl font-semibold">{START_HEADLINE}</h1>
           <p className="mt-3 text-muted-foreground">Die Startübung konnte nicht geladen werden.</p>
         </main>
       </div>
@@ -180,17 +162,33 @@ export function StartPage() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden pb-12">
+    <div className="min-h-screen overflow-x-hidden pb-12 sm:pb-20">
       <AppHeader compact hideSlogan />
       <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 sm:px-8 sm:py-10">
-        <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">
-          {APP_SLOGAN}
-        </h1>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          {APP_LEAD}
-        </p>
+        <section aria-labelledby="start-hero-heading">
+          <h1
+            id="start-hero-heading"
+            className="font-display text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl"
+          >
+            {START_HERO.title}{" "}
+            <span className="whitespace-nowrap text-primary">{START_HERO.accent}</span>
+          </h1>
+          <p className="mt-5 max-w-3xl text-lg leading-snug font-medium text-foreground sm:text-xl">
+            {START_HERO.subline}
+          </p>
+          <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">{START_HERO.text}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <StartPracticeLink>{START_HERO.cta}</StartPracticeLink>
+            <p className="text-sm font-medium text-muted-foreground">{START_HERO.audience}</p>
+          </div>
+        </section>
 
-        <section className="mt-8" aria-labelledby="start-board-heading">
+        <section
+          id={START_PRACTICE_ID}
+          tabIndex={-1}
+          className="mt-8 scroll-mt-20 outline-none sm:mt-10"
+          aria-labelledby="start-board-heading"
+        >
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 id="start-board-heading" className="sr-only">
@@ -198,7 +196,7 @@ export function StartPage() {
               </h2>
               <p className="font-display text-2xl font-semibold sm:text-3xl">{chords}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                A-Moll · 100 BPM · Play und Backing
+                A-Moll · {player.bpm} BPM · Play und Backing
               </p>
             </div>
             <p className="text-sm font-semibold text-primary" aria-live="polite">
@@ -206,10 +204,13 @@ export function StartPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 sm:px-5 sm:py-4">
+          <div className="rounded-2xl border border-primary/25 bg-card/70 px-3 py-3 shadow-soft sm:px-5 sm:py-4">
             <div className="mb-3 flex flex-wrap items-end gap-2">
               {focusSegment && (
-                <div className="rounded-lg border border-primary bg-accent px-3 py-1.5">
+                <div
+                  key={focusIndex}
+                  className="rounded-lg border border-primary bg-accent px-3 py-1.5 chord-flash"
+                >
                   <p className="text-xs text-muted-foreground">Aktuell</p>
                   <p className="font-display text-2xl font-semibold leading-none sm:text-3xl">
                     {currentChordName}
@@ -278,8 +279,8 @@ export function StartPage() {
                   key={exercise.id}
                   className={
                     running
-                      ? "rounded-xl border border-primary bg-accent/30 p-4"
-                      : "rounded-xl border border-border bg-card/40 p-4"
+                      ? "rounded-2xl border border-primary bg-accent/40 p-4 sm:p-5"
+                      : "rounded-2xl border border-border bg-card/70 p-4 sm:p-5"
                   }
                 >
                   <p className="text-xs font-semibold text-muted-foreground">Übung {index + 1}</p>
@@ -307,7 +308,11 @@ export function StartPage() {
             })}
           </ol>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Button className="h-12 px-5 text-base" onClick={() => goSignup(navigate)}>
+            <Button
+              variant="outline"
+              className="h-12 px-5 text-base"
+              onClick={() => goSignup(navigate)}
+            >
               Weitere Übungen
             </Button>
             <p className="text-sm text-muted-foreground">
@@ -316,19 +321,7 @@ export function StartPage() {
           </div>
         </section>
 
-        <section className="mt-12" aria-labelledby="start-benefits-heading">
-          <h2 id="start-benefits-heading" className="font-display text-2xl font-semibold">
-            Was du damit übst
-          </h2>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-            {BENEFITS.map((benefit) => (
-              <li key={benefit.title} className="border-t border-border pt-3">
-                <h3 className="text-base font-semibold">{benefit.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{benefit.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <StartSections piece={piece} />
       </main>
     </div>
   );

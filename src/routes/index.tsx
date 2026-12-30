@@ -3,9 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { PracticePage } from "@/components/music/PracticePage";
 import { StartPage } from "@/components/music/StartPage";
 import { StateMessage } from "@/components/music/controls";
-import { APP_DESCRIPTION, APP_NAME, APP_SLOGAN } from "@/config/app";
+import { APP_NAME } from "@/config/app";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { authUserQuery, exercisesQuery, templatesQuery } from "@/lib/data";
+import { START_HEADLINE, START_HERO } from "@/lib/start-content";
 import { compact } from "@/lib/workspace-params";
 import { parseWorkspaceSearch, type WorkspaceSearch } from "@/lib/workspace-search";
 
@@ -14,10 +15,10 @@ export const Route = createFileRoute("/")({
     parseWorkspaceSearch(search),
   head: () => ({
     meta: [
-      { title: `${APP_NAME} – ${APP_SLOGAN}` },
-      { name: "description", content: APP_DESCRIPTION },
-      { property: "og:title", content: `${APP_NAME} – ${APP_SLOGAN}` },
-      { property: "og:description", content: APP_DESCRIPTION },
+      { title: `${APP_NAME} – ${START_HEADLINE}` },
+      { name: "description", content: START_HERO.subline },
+      { property: "og:title", content: `${APP_NAME} – ${START_HEADLINE}` },
+      { property: "og:description", content: START_HERO.subline },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
