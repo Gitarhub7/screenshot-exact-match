@@ -39,18 +39,6 @@ export function progressionChordLine(
   return content.chords.map((chord) => chordSpecSymbol(keyed, chord, naming)).join(" – ");
 }
 
-/** Same four chords can sit in relative major or minor; start and harmonic center differ. */
-export function relativeAxisHint(content: ProgressionContent): string | null {
-  const roman = progressionRomanLabel(content);
-  if (content.mode === "major" && roman === "vi – IV – I – V") {
-    return "Gleiche Akkorde wie i – VI – III – VII in Moll. Start und Schwerpunkt bleiben Dur.";
-  }
-  if (content.mode === "minor" && roman === "i – VI – III – VII") {
-    return "Gleiche Akkorde wie vi – IV – I – V in Dur. Start und Schwerpunkt bleiben Moll.";
-  }
-  return null;
-}
-
 const formulaTokens = (text: string): string[] =>
   text.split(/[\s,–—|-]+/).filter((token) => token.length > 0);
 

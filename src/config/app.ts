@@ -12,8 +12,9 @@ export const APP_DESCRIPTION = brand.lead;
 
 export const NAV_ITEMS = [
   { to: "/", label: "Übungen" },
-  { to: "/dashboard", label: "Heute" },
-  { to: "/profil", label: "Profil" },
+  { to: "/theorie", label: "Theorie" },
+  { to: "/komposition", label: "Komposition" },
+  { to: "/dashboard", label: "Dashboard" },
 ] as const;
 
 /** Shown only to signed-in admins. */

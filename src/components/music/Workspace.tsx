@@ -69,7 +69,6 @@ import {
   progressionChordLine,
   progressionClosedLabel,
   progressionOptionLabel,
-  relativeAxisHint,
 } from "@/lib/progressions";
 import {
   contentWithQualities,
@@ -78,6 +77,7 @@ import {
   persistProgression,
   type SavedProgression,
 } from "@/lib/saved-progressions";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { readLoopSettings } from "@/lib/loop-settings";
 import { progressionTemplates } from "@/lib/templates";
@@ -148,6 +148,7 @@ export function Workspace({
   const authPending = !hydrated || authQueryPending;
   const { data: profile } = useQuery(optionalProfileQuery);
   const signedIn = hydrated && Boolean(user);
+  const compactLage = useIsMobile();
   const { guitarType, maxFret, naming, showSpecialModes } = useGuitar(undefined, search.f);
   const chordQualities = visibleChordQualityIds(showSpecialModes);
   const [progressReady, setProgressReady] = useState(false);
@@ -365,8 +366,6 @@ export function Workspace({
   const nextChordName = nextSegment
     ? chordSymbol(nextSegment.resolved.root, nextSegment.resolved.quality, naming)
     : "";
-  const axisHint = relativeAxisHint(content);
-
   const dismissHint = () => {
     setHintOpen(false);
     if (typeof localStorage !== "undefined") localStorage.setItem("gitarhub.firstUseHintSeen", "1");
@@ -482,7 +481,7 @@ export function Workspace({
               </div>
               <CompactSelect
                 toolbar
-                className="-order-1 sm:order-none sm:w-28 xl:w-[6.5rem] xl:shrink-0"
+                className="-order-1 min-w-0 sm:order-none sm:w-28 xl:w-[6.5rem] xl:shrink-0"
                 label="Tonart"
                 value={keyId(key)}
                 onChange={(next) => onSearch({ k: next })}
@@ -493,7 +492,7 @@ export function Workspace({
               />
               <CompactSelect
                 toolbar
-                className="col-span-2 sm:w-56 xl:w-[13rem] xl:shrink-0"
+                className="-order-1 min-w-0 sm:order-none sm:w-56 xl:w-[13rem] xl:shrink-0"
                 label="Lage"
                 groupLabel="Handpositionen (sichtbarer Ausschnitt)"
                 value={wholeBoard ? -1 : position}
@@ -504,17 +503,15 @@ export function Workspace({
                 options={[
                   ...positions.map((value) => ({
                     value,
-                    label: lageOptionLabel(value, maxFret),
+                    label: lageOptionLabel(value, maxFret, compactLage),
                   })),
-                  { value: -1, label: lageOptionLabel(null, maxFret) },
+                  { value: -1, label: lageOptionLabel(null, maxFret, compactLage) },
                 ]}
               />
             </>
           }
         />
       </div>
-      {axisHint && <p className="text-xs text-muted-foreground">{axisHint}</p>}
-
       <section
         ref={boardSectionRef}
         className="scroll-mt-24 rounded-xl border border-border bg-card/40 px-3 py-3 sm:px-5 sm:py-4"

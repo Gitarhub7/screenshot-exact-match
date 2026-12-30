@@ -16,7 +16,6 @@ import {
   customProgressionTitle,
   progressionChordLine,
   progressionRomanLabel,
-  relativeAxisHint,
 } from "@/lib/progressions";
 import type { SavedProgression } from "@/lib/saved-progressions";
 import { progressionTemplates } from "@/lib/templates";
@@ -152,7 +151,6 @@ export function AllProgressions({
                     <ul className="divide-y divide-border rounded-xl border border-border bg-card/70">
                       {group.map(({ template, content }) => {
                         const chords = progressionChordLine(content, previewKey, naming);
-                        const axisHint = relativeAxisHint(content);
                         const customTitle = customProgressionTitle(template.title, content);
                         return (
                           <li key={template.id}>
@@ -173,11 +171,6 @@ export function AllProgressions({
                                 <span className="block mt-0.5 text-sm text-muted-foreground">
                                   {template.description}
                                 </span>
-                                {axisHint && (
-                                  <span className="block mt-1 text-xs text-muted-foreground">
-                                    {axisHint}
-                                  </span>
-                                )}
                               </span>
                               <span className="shrink-0 text-sm font-semibold text-primary">
                                 Öffnen

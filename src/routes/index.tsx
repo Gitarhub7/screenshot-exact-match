@@ -16,9 +16,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: `${APP_NAME} – ${START_HEADLINE}` },
-      { name: "description", content: START_HERO.subline },
+      { name: "description", content: START_HERO.text },
       { property: "og:title", content: `${APP_NAME} – ${START_HEADLINE}` },
-      { property: "og:description", content: START_HERO.subline },
+      { property: "og:description", content: START_HERO.text },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

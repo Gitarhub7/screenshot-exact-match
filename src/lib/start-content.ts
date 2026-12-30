@@ -27,8 +27,6 @@ export const START_PRACTICE_ID = "ueben";
 export const START_HERO = {
   title: "Verstehe das Griffbrett.",
   accent: "Spiele frei.",
-  subline:
-    "Du kennst die Akkorde. Jetzt lernst du, wie du Melodien, Licks und Solos darüber spielen kannst.",
   text: "Entdecke, welche Töne zu einer Akkordfolge passen, wie du daraus Phrasen entwickelst und Schritt für Schritt frei improvisierst.",
   cta: "Jetzt kostenlos üben",
   audience: "Für fortgeschrittene Gitarristen",

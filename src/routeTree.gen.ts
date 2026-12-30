@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as GriffbrettRouteImport } from './routes/griffbrett'
+import { Route as KompositionRouteImport } from './routes/komposition'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TheorieRouteImport } from './routes/theorie'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
@@ -40,9 +42,19 @@ const GriffbrettRoute = GriffbrettRouteImport.update({
   path: '/griffbrett',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KompositionRoute = KompositionRouteImport.update({
+  id: '/komposition',
+  path: '/komposition',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TheorieRoute = TheorieRouteImport.update({
+  id: '/theorie',
+  path: '/theorie',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -80,7 +92,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/griffbrett': typeof GriffbrettRoute
+  '/komposition': typeof KompositionRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/theorie': typeof TheorieRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -92,7 +106,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/griffbrett': typeof GriffbrettRoute
+  '/komposition': typeof KompositionRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/theorie': typeof TheorieRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -106,7 +122,9 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/griffbrett': typeof GriffbrettRoute
+  '/komposition': typeof KompositionRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/theorie': typeof TheorieRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
@@ -120,7 +138,9 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/griffbrett'
+    | '/komposition'
     | '/reset-password'
+    | '/theorie'
     | '/admin'
     | '/dashboard'
     | '/onboarding'
@@ -132,7 +152,9 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/griffbrett'
+    | '/komposition'
     | '/reset-password'
+    | '/theorie'
     | '/admin'
     | '/dashboard'
     | '/onboarding'
@@ -145,7 +167,9 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/griffbrett'
+    | '/komposition'
     | '/reset-password'
+    | '/theorie'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
     | '/_authenticated/onboarding'
@@ -159,7 +183,9 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   GriffbrettRoute: typeof GriffbrettRoute
+  KompositionRoute: typeof KompositionRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TheorieRoute: typeof TheorieRoute
   AkkordfolgenSpielenRoute: typeof AkkordfolgenSpielenRoute
   AkkordfolgenIndexRoute: typeof AkkordfolgenIndexRoute
 }
@@ -194,11 +220,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GriffbrettRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/komposition': {
+      id: '/komposition'
+      path: '/komposition'
+      fullPath: '/komposition'
+      preLoaderRoute: typeof KompositionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/theorie': {
+      id: '/theorie'
+      path: '/theorie'
+      fullPath: '/theorie'
+      preLoaderRoute: typeof TheorieRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -268,7 +308,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   GriffbrettRoute: GriffbrettRoute,
+  KompositionRoute: KompositionRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TheorieRoute: TheorieRoute,
   AkkordfolgenSpielenRoute: AkkordfolgenSpielenRoute,
   AkkordfolgenIndexRoute: AkkordfolgenIndexRoute,
 }

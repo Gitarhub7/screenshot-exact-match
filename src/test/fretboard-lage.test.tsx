@@ -122,6 +122,8 @@ describe("Lage windows", () => {
     }
     expect(lageWindow(12, 15)[1]).toBe(15);
     expect(lageOptionLabel(null, 15)).toBe("Ganzes Brett (Bund 0–15)");
+    expect(lageOptionLabel(null, 15, true)).toBe("Ganzes Brett");
+    expect(lageOptionLabel(5, 15, true)).toBe("5. Bund");
   });
 
   it("keeps every marker inside its fret space and inside the drawing", () => {

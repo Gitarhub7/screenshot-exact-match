@@ -44,8 +44,9 @@ export function loginLeadForPath(path: string | null | undefined): string {
   const pathname = (path ?? "").split("?")[0] ?? "";
   if (isFretboardPractice(path)) return "Melde dich an, um die Griffbrettübungen zu öffnen.";
   if (pathname.startsWith("/admin")) return "Melde dich an, um den Adminbereich zu öffnen.";
-  if (pathname.startsWith("/profil")) return "Melde dich an, um dein Profil zu öffnen.";
-  if (pathname.startsWith("/dashboard")) return "Melde dich an, um Heute zu öffnen.";
+  if (pathname.startsWith("/profil") || pathname.startsWith("/dashboard")) {
+    return "Melde dich an, um das Dashboard zu öffnen.";
+  }
   if (pathname.startsWith("/onboarding")) return "Melde dich an, um die Einrichtung fortzusetzen.";
   return "Melde dich an, um weiter zu üben.";
 }
@@ -53,8 +54,9 @@ export function loginLeadForPath(path: string | null | undefined): string {
 export function signupLeadForPath(path: string | null | undefined): string {
   const pathname = (path ?? "").split("?")[0] ?? "";
   if (isFretboardPractice(path)) return "Erstelle ein Konto, um die Griffbrettübungen zu öffnen.";
-  if (pathname.startsWith("/profil")) return "Erstelle ein Konto, um dein Profil zu öffnen.";
-  if (pathname.startsWith("/dashboard")) return "Erstelle ein Konto, um Heute zu öffnen.";
+  if (pathname.startsWith("/profil") || pathname.startsWith("/dashboard")) {
+    return "Erstelle ein Konto, um das Dashboard zu öffnen.";
+  }
   if (pathname === "/")
     return "Erstelle ein Konto, um deinen Fortschritt zu speichern und alle Übungen zu öffnen.";
   return "In einer Minute bei deiner ersten Akkordfolge.";

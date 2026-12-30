@@ -173,10 +173,7 @@ export function StartPage() {
             {START_HERO.title}{" "}
             <span className="whitespace-nowrap text-primary">{START_HERO.accent}</span>
           </h1>
-          <p className="mt-5 max-w-3xl text-lg leading-snug font-medium text-foreground sm:text-xl">
-            {START_HERO.subline}
-          </p>
-          <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">{START_HERO.text}</p>
+          <p className="mt-5 max-w-2xl leading-relaxed text-muted-foreground">{START_HERO.text}</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
             <StartPracticeLink>{START_HERO.cta}</StartPracticeLink>
             <p className="text-sm font-medium text-muted-foreground">{START_HERO.audience}</p>

@@ -16,7 +16,7 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/dashboard", "/griffbrett", "/profil", "/akkordfolgen", "/admin"])(
+  it.each(["/dashboard", "/griffbrett", "/profil", "/akkordfolgen", "/admin", "/theorie", "/komposition"])(
     "matches a page for %s",
     (path) => {
       const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
@@ -42,6 +42,20 @@ describe("App routing", () => {
       thrown = error;
     }
     expect((thrown as { options: unknown }).options).toMatchObject({ to: "/", search });
+  });
+
+  it("redirects the former profile page to the dashboard", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes("/profil");
+    const route = router.routesById[matches.at(-1)!.routeId as "/_authenticated/profil"];
+    const beforeLoad = route.options.beforeLoad as (ctx: unknown) => void;
+    let thrown: unknown;
+    try {
+      beforeLoad({});
+    } catch (error) {
+      thrown = error;
+    }
+    expect((thrown as { options: unknown }).options).toMatchObject({ to: "/dashboard" });
   });
 
   it("falls back to the chord progression for unknown sections", () => {

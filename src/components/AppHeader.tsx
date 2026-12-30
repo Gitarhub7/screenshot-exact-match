@@ -1,9 +1,9 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Guitar, Home, LogOut, ShieldCheck, User } from "lucide-react";
+import { BookOpen, Guitar, LayoutDashboard, LogOut, PenLine, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
-import { ADMIN_NAV_ITEM, APP_SLOGAN, NAV_ITEMS } from "@/config/app";
+import { ADMIN_NAV_ITEM, NAV_ITEMS } from "@/config/app";
 import { supabase } from "@/integrations/supabase/client";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { isAdminProfile } from "@/lib/admin/access";
@@ -12,11 +12,12 @@ import { currentPathWithSearch, rememberReturnTo } from "@/lib/session";
 
 const NAV_ICONS = {
   "/": Guitar,
-  "/dashboard": Home,
-  "/profil": User,
+  "/theorie": BookOpen,
+  "/komposition": PenLine,
+  "/dashboard": LayoutDashboard,
 } as const;
 
-const LOGIN_PATHS = new Set(["/dashboard", "/profil"]);
+const LOGIN_PATHS = new Set(["/dashboard"]);
 
 const BASE_NAV = NAV_ITEMS.map((item) => ({ ...item, icon: NAV_ICONS[item.to] }));
 const ADMIN_NAV = [...BASE_NAV, { ...ADMIN_NAV_ITEM, icon: ShieldCheck }];
@@ -43,13 +44,7 @@ export function headerAuthState(input: {
   };
 }
 
-export function AppHeader({
-  compact = false,
-  hideSlogan = false,
-}: {
-  compact?: boolean;
-  hideSlogan?: boolean;
-}) {
+export function AppHeader({ compact = false }: { compact?: boolean; hideSlogan?: boolean }) {
   const hydrated = useHydrated();
   const { data: user, isPending: authPending } = useQuery(authUserQuery);
   const navigate = useNavigate();
@@ -88,11 +83,6 @@ export function AppHeader({
           <Link to="/" aria-label="Zur Startseite" className="shrink-0">
             <Logo />
           </Link>
-          {!hideSlogan && (
-            <p className="hidden min-w-0 flex-1 truncate font-display text-sm text-muted-foreground lg:block">
-              {APP_SLOGAN}
-            </p>
-          )}
           {!compact && (
             <nav aria-label="Hauptnavigation" className="ml-auto hidden items-center gap-1 md:flex">
               {NAV.map((item) => (
@@ -138,16 +128,11 @@ export function AppHeader({
             />
           )}
         </div>
-        {!hideSlogan && (
-          <p className="truncate border-t border-border/70 px-4 py-1.5 font-display text-xs text-muted-foreground lg:hidden">
-            {APP_SLOGAN}
-          </p>
-        )}
       </header>
       {!compact && (
         <nav
           aria-label="Hauptnavigation mobil"
-          className={`fixed inset-x-0 bottom-0 z-40 grid ${auth.showAdmin ? "grid-cols-4" : "grid-cols-3"} border-t border-border bg-background/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden`}
+          className={`fixed inset-x-0 bottom-0 z-40 grid ${auth.showAdmin ? "grid-cols-5" : "grid-cols-4"} border-t border-border bg-background/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden`}
         >
           {NAV.map((item) => {
             const needsLogin = auth.showLoginHints && LOGIN_PATHS.has(item.to);

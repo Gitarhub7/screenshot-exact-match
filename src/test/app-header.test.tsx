@@ -92,6 +92,13 @@ describe("header auth visibility", () => {
       expect(screen.getByRole("button", { name: "Anmelden" })).toBeInTheDocument();
     });
     expect(screen.getAllByText("Login").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Übungen").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Theorie").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Komposition").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Dashboard").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Heute")).toBeNull();
+    expect(screen.queryByText("Profil")).toBeNull();
+    expect(screen.queryByText(/Du kennst die Akkorde/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull();
     expect(screen.queryByText("Admin")).toBeNull();
   });

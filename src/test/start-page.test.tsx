@@ -58,11 +58,7 @@ describe("guest homepage", { timeout: 20000 }, () => {
       name: "Verstehe das Griffbrett. Spiele frei.",
     });
     expect(within(headline).getByText("Spiele frei.")).toHaveClass("text-primary");
-    expect(
-      screen.getByText(
-        "Du kennst die Akkorde. Jetzt lernst du, wie du Melodien, Licks und Solos darüber spielen kannst.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Du kennst die Akkorde/)).toBeNull();
     expect(
       screen.getByText(
         "Entdecke, welche Töne zu einer Akkordfolge passen, wie du daraus Phrasen entwickelst und Schritt für Schritt frei improvisierst.",

@@ -37,7 +37,7 @@ function AdminPage() {
         text="Für dein Konto ist hier nichts freigeschaltet."
       >
         <Button asChild className="h-11">
-          <Link to="/dashboard">Zurück zu Heute</Link>
+          <Link to="/dashboard">Zurück zum Dashboard</Link>
         </Button>
       </StateMessage>
     );

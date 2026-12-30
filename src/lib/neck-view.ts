@@ -57,9 +57,13 @@ export function fretRangeLabel([low, high]: [number, number]): string {
   return `Bund ${low}–${high}`;
 }
 
-export function lageOptionLabel(position: number | null, maxFret: number): string {
+export function lageOptionLabel(
+  position: number | null,
+  maxFret: number,
+  compact = false,
+): string {
   const name = position === null ? "Ganzes Brett" : position === 0 ? "Offen" : `${position}. Bund`;
-  return `${name} (${fretRangeLabel(lageWindow(position, maxFret))})`;
+  return compact ? name : `${name} (${fretRangeLabel(lageWindow(position, maxFret))})`;
 }
 
 /** Nearest named Lage for the current window. A nearly complete neck counts as the whole board. */

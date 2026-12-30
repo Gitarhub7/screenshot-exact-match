@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
+import { ProfileSettings } from "@/components/music/ProfileSettings";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -22,7 +23,7 @@ import { formatKey, keyId, parseKeyId } from "@/music/core/theory";
 import { GUITAR_TYPES } from "@/music/guitar/fretboard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: `Heute – ${APP_NAME}` }] }),
+  head: () => ({ meta: [{ title: `Dashboard – ${APP_NAME}` }] }),
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(profileQuery),
@@ -71,7 +72,7 @@ function Dashboard() {
   const lastSession = sessions[0];
   const goals = LEARNING_GOALS.filter((goal) => profile.learning_goals.includes(goal.value));
   const practicedKeys = stats.filter((stat) => stat.dimension === "key").slice(0, 6);
-  const greeting = profile.display_name ? `Hallo ${profile.display_name}` : "Heute üben";
+  const greeting = profile.display_name ? `Hallo ${profile.display_name}` : "Dashboard";
   const ranked = useMemo(() => rankExercises(exercises), [exercises]);
   const nextExercise = nextOpenExercise(ranked, new Set(completed), true);
   const practice = resolveDashboardPractice({
@@ -88,7 +89,7 @@ function Dashboard() {
     <>
       <PageHeader
         title={greeting}
-        lead="Übersicht für heute: weitermachen, Setup prüfen, Fortschritt sehen."
+        lead="Weitermachen, Fortschritt sehen und dein Profil anpassen."
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -165,7 +166,7 @@ function Dashboard() {
             </div>
           </dl>
           <Button asChild variant="secondary" className="mt-4 h-11">
-            <Link to="/profil">Profil anpassen</Link>
+            <a href="#profil">Profil anpassen</a>
           </Button>
         </Panel>
 
@@ -227,6 +228,10 @@ function Dashboard() {
             )}
           </div>
         </Panel>
+      </div>
+
+      <div id="profil" className="mt-8 scroll-mt-20">
+        <ProfileSettings />
       </div>
     </>
   );

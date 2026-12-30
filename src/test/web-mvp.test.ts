@@ -37,7 +37,6 @@ import {
   progressionClosedLabel,
   progressionOptionLabel,
   progressionRomanLabel,
-  relativeAxisHint,
 } from "@/lib/progressions";
 import { progressionTemplates } from "@/lib/templates";
 import { SEED_EXERCISES, SEED_PROGRESSIONS } from "@/music/core/seed-templates";
@@ -63,8 +62,18 @@ import { pitchAt } from "@/music/guitar/fretboard";
 describe("shared design and naming", () => {
   it("keeps the product name and navigation labels in one place", () => {
     expect(APP_NAME).toBe("Gitarhub");
-    expect(NAV_ITEMS.map((item) => item.to)).toEqual(["/", "/dashboard", "/profil"]);
-    expect(NAV_ITEMS[0].label).toBe("Übungen");
+    expect(NAV_ITEMS.map((item) => item.to)).toEqual([
+      "/",
+      "/theorie",
+      "/komposition",
+      "/dashboard",
+    ]);
+    expect(NAV_ITEMS.map((item) => item.label)).toEqual([
+      "Übungen",
+      "Theorie",
+      "Komposition",
+      "Dashboard",
+    ]);
   });
 
   it("exposes semantic music colors and maps them to CSS variables", () => {
@@ -537,8 +546,8 @@ describe("login return path and consistent dashboard keys", () => {
     );
     expect(loginLeadForPath("/?bereich=skala")).toBe(loginLeadForPath("/griffbrett"));
     expect(loginLeadForPath("/?p=5")).toBe("Melde dich an, um weiter zu üben.");
-    expect(loginLeadForPath("/profil")).toBe("Melde dich an, um dein Profil zu öffnen.");
-    expect(loginLeadForPath("/dashboard")).toBe("Melde dich an, um Heute zu öffnen.");
+    expect(loginLeadForPath("/profil")).toBe("Melde dich an, um das Dashboard zu öffnen.");
+    expect(loginLeadForPath("/dashboard")).toBe("Melde dich an, um das Dashboard zu öffnen.");
   });
 
   it("pairs the last progression with a key of the same mode", () => {
@@ -573,11 +582,6 @@ describe("login return path and consistent dashboard keys", () => {
     });
     expect(minor.progression?.content.mode).toBe("minor");
     expect(formatKey(minor.key, "international")).toBe("E-Moll");
-  });
-
-  it("marks the shared Am–F–C–G axis in major and minor", () => {
-    expect(relativeAxisHint(SEED_PROGRESSIONS[1]!.content)).toMatch(/Schwerpunkt bleiben Dur/);
-    expect(relativeAxisHint(SEED_PROGRESSIONS[5]!.content)).toMatch(/Schwerpunkt bleiben Moll/);
   });
 
   it("maps a panned or zoomed neck window back to the nearest Lage", () => {

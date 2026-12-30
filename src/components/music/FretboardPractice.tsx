@@ -17,6 +17,7 @@ import { UserBuilderDock } from "@/components/music/UserBuilderDock";
 import { exerciseBuilder } from "@/lib/builder-practice";
 import { useGuitar } from "@/hooks/use-guitar";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   exerciseIntervalLabel,
   exerciseSemitones,
@@ -116,6 +117,7 @@ export function FretboardPractice({
   onView: (view: BoardView) => void;
 }) {
   const { naming, maxFret, showSpecialModes, guitarType } = useGuitar();
+  const compactLage = useIsMobile();
   const scaleChoices = visibleScaleIds(showSpecialModes);
   const chordChoices = visibleChordQualityIds(showSpecialModes);
   const navigate = useNavigate();
@@ -449,10 +451,10 @@ export function FretboardPractice({
   return (
     <>
       <div data-testid="constraints" className={SETTINGS_BAR}>
-        <div className="flex min-w-0 flex-wrap items-end gap-2">
+        <div className="grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
           <CompactSelect
             toolbar
-            className="min-w-0 flex-1 sm:w-28 sm:flex-none"
+            className="min-w-0 sm:w-28 sm:flex-none"
             label="Grundton"
             value={keyPc}
             onChange={changeRoot}
@@ -464,7 +466,7 @@ export function FretboardPractice({
           {view === "chords" ? (
             <CompactSelect
               toolbar
-              className="min-w-0 flex-[2] sm:w-48 sm:flex-none"
+              className="min-w-0 sm:w-48 sm:flex-none"
               label="Akkordtyp"
               value={quality}
               onChange={setQuality}
@@ -477,7 +479,22 @@ export function FretboardPractice({
             <>
               <CompactSelect
                 toolbar
-                className="min-w-0 flex-[2] sm:w-44 sm:flex-none"
+                className="min-w-0 sm:order-3 sm:w-60 sm:flex-none"
+                label="Lage"
+                groupLabel="Handpositionen (sichtbarer Ausschnitt)"
+                value={position ?? -1}
+                onChange={(next) => applyLage(next === -1 ? null : next)}
+                options={[
+                  ...positions.map((value) => ({
+                    value,
+                    label: lageOptionLabel(value, maxFret, compactLage),
+                  })),
+                  { value: -1, label: lageOptionLabel(null, maxFret, compactLage) },
+                ]}
+              />
+              <CompactSelect
+                toolbar
+                className="min-w-0 sm:order-2 sm:w-44 sm:flex-none"
                 label="Tonleiter"
                 value={scale}
                 disabled={Boolean(active)}
@@ -489,22 +506,7 @@ export function FretboardPractice({
               />
               <CompactSelect
                 toolbar
-                className="w-full min-w-0 sm:w-60"
-                label="Lage"
-                groupLabel="Handpositionen (sichtbarer Ausschnitt)"
-                value={position ?? -1}
-                onChange={(next) => applyLage(next === -1 ? null : next)}
-                options={[
-                  ...positions.map((value) => ({
-                    value,
-                    label: lageOptionLabel(value, maxFret),
-                  })),
-                  { value: -1, label: lageOptionLabel(null, maxFret) },
-                ]}
-              />
-              <CompactSelect
-                toolbar
-                className="w-full min-w-0 sm:w-44"
+                className="col-span-2 min-w-0 sm:order-4 sm:col-span-1 sm:w-44"
                 label="Intervall"
                 value={intervalName}
                 disabled={Boolean(active)}
