@@ -1,7 +1,9 @@
 import type { Template } from "@/lib/data";
 import {
+  type ChordContent,
   type ExerciseContent,
   type LickContent,
+  parseChordContent,
   parseExerciseContent,
   parseLickContent,
   parseProgressionContent,
@@ -27,6 +29,14 @@ export const progressionTemplates = (templates: Template[]): Parsed<ProgressionC
   collect(templates, "progression", parseProgressionContent);
 export const lickTemplates = (templates: Template[]): Parsed<LickContent>[] =>
   collect(templates, "lick", parseLickContent);
+export const soloTemplates = (templates: Template[]): Parsed<LickContent>[] =>
+  collect(templates, "solo", parseLickContent);
+export const chordTemplates = (templates: Template[]): Parsed<ChordContent>[] =>
+  collect(templates, "chord", parseChordContent);
+export const melodyTemplates = (templates: Template[]): Parsed<LickContent>[] => [
+  ...lickTemplates(templates),
+  ...soloTemplates(templates),
+];
 export const targetExercises = (templates: Template[]): Parsed<ExerciseContent>[] =>
   collect(templates, "target_note", parseExerciseContent);
 export const phrasingExercises = (templates: Template[]): Parsed<ExerciseContent>[] =>

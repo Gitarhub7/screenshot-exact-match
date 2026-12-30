@@ -4,6 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import {
+  type BuilderForm,
+  type BuilderItem,
+  builderFromRow,
+  contentJson,
+} from "@/lib/admin/builder";
+import {
   type ExerciseForm,
   type ExerciseItem,
   type ProgressionForm,
@@ -133,6 +139,91 @@ export async function deleteProgression(id: string) {
   await storeBundledProgressions();
   expectOne<unknown>(
     await templates().delete().eq("id", id).eq("type", "progression").select("id"),
+  );
+}
+
+export const adminBuilderQuery = queryOptions({
+  queryKey: [...ADMIN_QUERY_KEY, "builder"],
+  queryFn: async (): Promise<{ items: BuilderItem[]; writable: boolean }> => {
+    const { data, error } = await templates()
+      .select("*")
+      .in("type", ["lick", "solo", "chord"])
+      .order("difficulty")
+      .order("id");
+    if (error) throw error;
+    const stored = (data ?? []) as ManagedTemplate[];
+    const merged = mergeBundledProgressions(stored);
+    const items = merged
+      .map(builderFromRow)
+      .filter((item): item is BuilderItem => item !== null);
+    let writable = stored[0] ? hasPublishingColumns(stored[0]) : false;
+    if (stored.length === 0) {
+      const probe = await templates().select("status, sort_order").limit(1);
+      writable = !probe.error;
+    }
+    return { items, writable };
+  },
+});
+
+async function storeBundledBuilder() {
+  const { data, error } = await templates().select("id").in("type", ["lick", "solo", "chord"]);
+  if (error) throw error;
+  const known = new Set((data ?? []).map((row: { id: string }) => row.id));
+  const missing = bundledTemplates()
+    .filter(
+      (template) =>
+        (template.type === "lick" || template.type === "solo" || template.type === "chord") &&
+        !known.has(template.id),
+    )
+    .map((template) => ({
+      id: template.id,
+      type: template.type,
+      title: template.title,
+      description: template.description,
+      difficulty: template.difficulty,
+      content: template.content,
+      is_public: true,
+      status: "published",
+      sort_order: template.sort_order,
+    }));
+  if (missing.length === 0) return;
+  const stored = await templates().upsert(missing, { onConflict: "id", ignoreDuplicates: true });
+  if (stored.error) throw stored.error;
+}
+
+export async function saveBuilder(form: BuilderForm, status: ContentStatus) {
+  await storeBundledBuilder();
+  const values = {
+    title: form.title.trim(),
+    description: form.description.trim(),
+    difficulty: toInt(form.level),
+    sort_order: toInt(form.sortOrder),
+    status,
+    is_public: status === "published",
+    content: contentJson(form),
+    type: form.type,
+  };
+  const request = form.originalId
+    ? templates().update(values).eq("id", form.originalId).in("type", ["lick", "solo", "chord"])
+    : templates().insert({ ...values, id: form.id.trim().toLowerCase() });
+  expectOne<unknown>(await request.select("id"));
+}
+
+export async function setBuilderStatus(id: string, status: ContentStatus) {
+  await storeBundledBuilder();
+  expectOne<unknown>(
+    await templates()
+      .update({ status, is_public: status === "published" })
+      .eq("id", id)
+      .in("type", ["lick", "solo", "chord"])
+      .select("id"),
+  );
+}
+
+export async function deleteBuilder(id: string) {
+  await storeBundledBuilder();
+  expectOne<unknown>(
+    await templates().delete().eq("id", id).in("type", ["lick", "solo", "chord"]).select("id"),
   );
 }
 

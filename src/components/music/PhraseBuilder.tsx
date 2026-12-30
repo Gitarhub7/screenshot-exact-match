@@ -1,0 +1,530 @@
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ChordDiagram } from "@/components/music/ChordDiagram";
+import { CompactSelect, Panel } from "@/components/music/controls";
+import { Fretboard } from "@/components/music/Fretboard";
+import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
+import { TabLegend, TabView } from "@/components/music/TabView";
+import { downloadText, tabPdf, tabSvg } from "@/music/core/builder-export";
+import {
+  BUILDER_TECHNIQUES,
+  DURATION_OPTIONS,
+  TECHNIQUE_LABELS,
+  addNoteFromFret,
+  addRest,
+  chordRootKey,
+  lickMeter,
+  markTarget,
+  originalKeyOf,
+  removeLastEvent,
+  toggleChordFret,
+  validateChordShape,
+  validateLick,
+} from "@/music/core/builder";
+import type { ChordContent, LickContent } from "@/music/core/content";
+import { METER_IDS, type Articulation, type Meter } from "@/music/core/progression";
+import {
+  CHORD_QUALITY_IDS,
+  CHORD_QUALITIES,
+  SCALE_IDS,
+  SCALES,
+  type ChordQuality,
+  type IntervalName,
+  type Mode,
+  type Naming,
+  type ScaleId,
+  allKeys,
+  chordSymbol,
+  formatKey,
+  keyFromPc,
+  keyId,
+  notePc,
+  parseKeyId,
+} from "@/music/core/theory";
+import {
+  GUITAR_TYPE_IDS,
+  GUITAR_TYPES,
+  type GuitarType,
+  availablePositions,
+  clampPosition,
+  pcAt,
+  pitchAt,
+} from "@/music/guitar/fretboard";
+import { realizeLick } from "@/music/guitar/realize";
+import { scaleMarkers, type FretMarker } from "@/music/guitar/tab";
+import { voicingFromFrets } from "@/music/guitar/voicings";
+import { lageWindow } from "@/lib/neck-view";
+
+const SCALE_OPTIONS = SCALE_IDS.map((id) => ({ value: id, label: SCALES[id].label }));
+
+export function MelodyBuilder({
+  title,
+  content,
+  naming,
+  maxFret,
+  guitarType,
+  readOnly = false,
+  allowExport = false,
+  onChange,
+}: {
+  title: string;
+  content: LickContent;
+  naming: Naming;
+  maxFret: number;
+  guitarType: GuitarType;
+  readOnly?: boolean;
+  allowExport?: boolean;
+  onChange?: (content: LickContent) => void;
+}) {
+  const storedKey = originalKeyOf(content);
+  const [pc, setPc] = useState(notePc(storedKey.tonic));
+  const [position, setPosition] = useState(content.position ?? 5);
+  const [duration, setDuration] = useState(0.5);
+  const [articulation, setArticulation] = useState<Articulation | "">("");
+  const [beat, setBeat] = useState<number | null>(null);
+  const key = keyFromPc(pc, content.mode);
+  const lage = clampPosition(position, maxFret);
+  const piece = useMemo(() => {
+    try {
+      return realizeLick(content, key, { maxFret, position: lage });
+    } catch {
+      return null;
+    }
+  }, [content, key, maxFret, lage]);
+  const issues = validateLick(content, { maxFret });
+  const [low, high] = lageWindow(lage, maxFret);
+  const markers: FretMarker[] = scaleMarkers(key, content.scale, {
+    labels: "notes",
+    naming,
+    maxFret,
+    position: lage,
+  }).map((marker) => ({
+    ...marker,
+    played: Boolean(
+      piece?.notes.some((note) => note.string === marker.string && note.fret === marker.fret),
+    ),
+    target: Boolean(
+      piece?.notes.some(
+        (note) => note.isTarget && note.string === marker.string && note.fret === marker.fret,
+      ),
+    ),
+  }));
+  const player: PlayerSettings = {
+    bpm: content.bpmMin ?? 80,
+    meter: lickMeter(content),
+    barsPerChord: 1,
+    countInBars: 0,
+    beat: true,
+    chords: true,
+  };
+
+  const patch = (next: LickContent) => onChange?.(next);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-2">
+        <CompactSelect
+          className="w-36"
+          label="Tonart"
+          value={pc}
+          onChange={setPc}
+          options={allKeys(content.mode).map((entry) => ({
+            value: notePc(entry.tonic),
+            label: formatKey(entry, naming),
+          }))}
+        />
+        <CompactSelect
+          className="w-40"
+          label="Lage"
+          value={lage}
+          onChange={setPosition}
+          options={availablePositions(maxFret).map((value) => ({
+            value,
+            label: value === 0 ? "Offene Lage" : `${value}. Bund`,
+          }))}
+        />
+        {!readOnly && (
+          <>
+            <CompactSelect
+              className="w-32"
+              label="Dauer"
+              value={duration}
+              onChange={setDuration}
+              options={DURATION_OPTIONS.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
+            />
+            <CompactSelect
+              className="w-36"
+              label="Artikulation"
+              value={articulation}
+              onChange={setArticulation}
+              options={[
+                { value: "", label: "Ohne" },
+                ...BUILDER_TECHNIQUES.map((id) => ({ value: id, label: TECHNIQUE_LABELS[id] })),
+              ]}
+            />
+          </>
+        )}
+      </div>
+      <Fretboard
+        markers={markers}
+        lowFret={low}
+        highFret={high}
+        maxFret={maxFret}
+        naming={naming}
+        pickAny={!readOnly}
+        interactive
+        label="Griffbrett des Builders"
+        {...(readOnly
+          ? {}
+          : {
+              onSelect: (marker: { string: number; fret: number; midi: number }) =>
+                patch(
+                  addNoteFromFret(
+                    content,
+                    key,
+                    { string: marker.string, fret: marker.fret },
+                    duration,
+                    articulation || undefined,
+                  ),
+                ),
+            })}
+      />
+      {piece && (
+        <>
+          <div className="max-w-full overflow-x-auto">
+            <TabView piece={piece} naming={naming} beat={beat} />
+          </div>
+          <TabLegend />
+          <PracticePlayer
+            piece={piece}
+            settings={player}
+            guitarType={guitarType}
+            onSettings={() => undefined}
+            fixedForm
+            onBeat={setBeat}
+            label="Melodie abspielen"
+          />
+        </>
+      )}
+      {!readOnly && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" className="h-11" onClick={() => patch(addRest(content, duration))}>
+            Pause setzen
+          </Button>
+          <Button
+            variant="secondary"
+            className="h-11"
+            onClick={() => patch(removeLastEvent(content))}
+            disabled={content.events.length === 0}
+          >
+            Letztes Event löschen
+          </Button>
+          <Button
+            variant="secondary"
+            className="h-11"
+            onClick={() => {
+              const lastNote = [...content.events]
+                .map((event, index) => ({ event, index }))
+                .reverse()
+                .find((entry) => entry.event.degree);
+              if (lastNote) patch(markTarget(content, lastNote.index));
+            }}
+          >
+            Letzten Ton als Zielton
+          </Button>
+        </div>
+      )}
+      {allowExport && piece && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            className="h-11"
+            onClick={() => downloadText(`${title || "tab"}.svg`, tabSvg(piece, naming, title), "image/svg+xml")}
+          >
+            Bild exportieren
+          </Button>
+          <Button
+            variant="secondary"
+            className="h-11"
+            onClick={() => downloadText(`${title || "tab"}.pdf`, tabPdf(piece, naming, title), "application/pdf")}
+          >
+            PDF exportieren
+          </Button>
+        </div>
+      )}
+      {issues.length > 0 && (
+        <ul className="list-disc space-y-1 pl-5 text-sm text-destructive">
+          {issues.map((issue) => (
+            <li key={issue}>{issue}</li>
+          ))}
+        </ul>
+      )}
+      <ol className="space-y-1 text-sm">
+        {content.events.map((event, index) => (
+          <li key={`${event.start}-${index}`}>
+            {event.degree
+              ? `Ton ${event.degree}${event.target ? " · Zielton" : ""}${event.articulation ? ` · ${TECHNIQUE_LABELS[event.articulation]}` : ""}`
+              : "Pause"}{" "}
+            · Start {event.start} · Dauer {event.duration}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function ChordBuilder({
+  content,
+  naming,
+  maxFret,
+  readOnly = false,
+  onChange,
+}: {
+  content: ChordContent;
+  naming: Naming;
+  maxFret: number;
+  readOnly?: boolean;
+  onChange?: (content: ChordContent) => void;
+}) {
+  const storedKey = originalKeyOf(content);
+  const [pc, setPc] = useState(notePc(storedKey.tonic));
+  const key = keyFromPc(pc, content.mode);
+  const root = chordRootKey(content, key);
+  const check = validateChordShape(content, key, maxFret);
+  const voicing = voicingFromFrets(content.frets);
+  const lage = clampPosition(content.position ?? 0, maxFret);
+  const [low, high] = lageWindow(lage, maxFret);
+  const markers: FretMarker[] = [];
+  for (let string = 0; string < 6; string++) {
+    for (let fret = low; fret <= high; fret++) {
+      const chosen = content.frets[string] === fret;
+      markers.push({
+        string,
+        fret,
+        midi: pitchAt(string, fret),
+        label: String(fret),
+        kind: chosen ? "tone" : "scale",
+        played: chosen,
+        target: false,
+      });
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <CompactSelect
+        className="w-36"
+        label="Tonart"
+        value={pc}
+        onChange={setPc}
+        options={allKeys(content.mode).map((entry) => ({
+          value: notePc(entry.tonic),
+          label: formatKey(entry, naming),
+        }))}
+      />
+      <Fretboard
+        markers={markers}
+        lowFret={low}
+        highFret={high}
+        maxFret={maxFret}
+        naming={naming}
+        pickAny={!readOnly}
+        showLabels={false}
+        label="Griffbrett des Akkordbuilders"
+        {...(readOnly
+          ? {}
+          : {
+              onSelect: (marker: { string: number; fret: number; midi: number }) =>
+                onChange?.({
+                  ...content,
+                  frets: toggleChordFret(content.frets, marker.string, marker.fret),
+                }),
+            })}
+      />
+      {voicing && (
+        <ChordDiagram
+          voicing={voicing}
+          root={root.tonic}
+          quality={content.quality}
+          name={chordSymbol(root.tonic, content.quality, naming)}
+          naming={naming}
+        />
+      )}
+      <p className="text-sm">
+        {check.ok
+          ? "Der Griff ist vollständig und spielbar."
+          : "Der Griff erfüllt noch nicht alle Prüfungen."}
+      </p>
+      {check.issues.length > 0 && (
+        <ul className="list-disc space-y-1 pl-5 text-sm text-destructive">
+          {check.issues.map((issue) => (
+            <li key={issue}>{issue}</li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Gegriffene Töne:{" "}
+        {content.frets
+          .map((fret, string) => (fret === null ? "x" : `${pcAt(string, fret)}`))
+          .join(" ")}
+      </p>
+    </div>
+  );
+}
+
+export function MelodyProperties({
+  content,
+  onChange,
+}: {
+  content: LickContent;
+  onChange: (content: LickContent) => void;
+}) {
+  const set = (patch: Partial<LickContent>) => onChange({ ...content, ...patch });
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <CompactSelect
+        label="Takte"
+        value={content.bars ?? 1}
+        onChange={(bars) => set({ bars, beats: bars * (content.meter === "3/4" || content.meter === "6/8" ? 3 : 4) })}
+        options={[1, 2, 4, 8].map((value) => ({ value, label: String(value) }))}
+      />
+      <CompactSelect
+        label="Taktart"
+        value={content.meter ?? "4/4"}
+        onChange={(meter: Meter) => set({ meter })}
+        options={METER_IDS.map((id) => ({ value: id, label: id }))}
+      />
+      <label className="text-sm">
+        BPM min
+        <input
+          className="mt-1 block h-11 w-full rounded-md border border-input bg-background px-2"
+          type="number"
+          value={content.bpmMin ?? 60}
+          onChange={(event) => set({ bpmMin: Number(event.target.value) })}
+        />
+      </label>
+      <label className="text-sm">
+        BPM max
+        <input
+          className="mt-1 block h-11 w-full rounded-md border border-input bg-background px-2"
+          type="number"
+          value={content.bpmMax ?? 100}
+          onChange={(event) => set({ bpmMax: Number(event.target.value) })}
+        />
+      </label>
+      <CompactSelect
+        label="Tonleiter"
+        value={content.scale}
+        onChange={(scale: ScaleId) => set({ scale, mode: SCALES[scale].family })}
+        options={SCALE_OPTIONS}
+      />
+      <CompactSelect
+        label="Tonart"
+        value={content.originalKey ?? (content.mode === "major" ? "C" : "Am")}
+        onChange={(originalKey) => {
+          const parsed = parseKeyId(originalKey);
+          set({ originalKey, mode: parsed?.mode ?? content.mode });
+        }}
+        options={[...allKeys("major"), ...allKeys("minor")].map((key) => ({
+          value: keyId(key),
+          label: formatKey(key),
+        }))}
+      />
+      <CompactSelect
+        label="Zielton"
+        value={content.targetTone ?? "1"}
+        onChange={(targetTone: IntervalName) => set({ targetTone })}
+        options={SCALES[content.scale].formula.map((degree) => ({ value: degree, label: degree }))}
+      />
+      <CompactSelect
+        label="Lage"
+        value={content.position ?? 0}
+        onChange={(position) => set({ position })}
+        options={availablePositions(content.maxFret ?? 15).map((value) => ({
+          value,
+          label: value === 0 ? "Offen" : String(value),
+        }))}
+      />
+      <label className="text-sm">
+        Maximalbund
+        <input
+          className="mt-1 block h-11 w-full rounded-md border border-input bg-background px-2"
+          type="number"
+          min={12}
+          max={24}
+          value={content.maxFret ?? 15}
+          onChange={(event) => set({ maxFret: Number(event.target.value) })}
+        />
+      </label>
+      <CompactSelect
+        label="Gitarrentyp"
+        value={content.guitarType ?? "western"}
+        onChange={(guitarType: GuitarType) => set({ guitarType })}
+        options={GUITAR_TYPE_IDS.map((id) => ({ value: id, label: GUITAR_TYPES[id].label }))}
+      />
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={content.transposable !== false}
+          onChange={(event) => set({ transposable: event.target.checked })}
+        />
+        Transponierbar
+      </label>
+    </div>
+  );
+}
+
+export function ChordProperties({
+  content,
+  onChange,
+}: {
+  content: ChordContent;
+  onChange: (content: ChordContent) => void;
+}) {
+  const set = (patch: Partial<ChordContent>) => onChange({ ...content, ...patch });
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <CompactSelect
+        label="Akkordtyp"
+        value={content.quality}
+        onChange={(quality: ChordQuality) => set({ quality })}
+        options={CHORD_QUALITY_IDS.map((id) => ({ value: id, label: CHORD_QUALITIES[id].label }))}
+      />
+      <CompactSelect
+        label="Tonart"
+        value={content.originalKey ?? (content.mode === "major" ? "C" : "Am")}
+        onChange={(originalKey) => {
+          const parsed = parseKeyId(originalKey);
+          set({ originalKey, mode: (parsed?.mode ?? content.mode) as Mode });
+        }}
+        options={[...allKeys("major"), ...allKeys("minor")].map((key) => ({
+          value: keyId(key),
+          label: formatKey(key),
+        }))}
+      />
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={content.transposable !== false}
+          onChange={(event) => set({ transposable: event.target.checked })}
+        />
+        Transponierbar
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={content.allowInversion === true}
+          onChange={(event) => set({ allowInversion: event.target.checked })}
+        />
+        Umkehrung erlauben
+      </label>
+    </div>
+  );
+}
+
+export function BuilderPanel({ title, children }: { title: string; children: React.ReactNode }) {
+  return <Panel title={title}>{children}</Panel>;
+}

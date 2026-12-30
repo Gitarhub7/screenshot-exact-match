@@ -12,7 +12,8 @@ import {
   type Mode,
   type ScaleId,
 } from "./theory";
-import type { Articulation, ProgressionContent } from "./progression";
+import type { Articulation, Meter, ProgressionContent } from "./progression";
+import { METER_IDS } from "./progression";
 
 const intervalSchema = z.custom<IntervalName>(
   (value) => typeof value === "string" && (INTERVAL_NAMES as string[]).includes(value),
@@ -28,6 +29,9 @@ const articulationSchema = z.custom<Articulation>(
   (value) =>
     typeof value === "string" && ["bend", "slide", "hammer", "pull", "vibrato"].includes(value),
 );
+const meterSchema = z.custom<Meter>(
+  (value) => typeof value === "string" && (METER_IDS as string[]).includes(value),
+);
 
 const chordSpecSchema = z.object({ root: intervalSchema, quality: qualitySchema });
 
@@ -36,12 +40,15 @@ export const progressionContentSchema = z.object({
   chords: z.array(chordSpecSchema).min(1).max(16),
 });
 
-/** One event of a lick template. A rest has no degree. */
+/** One event of a lick or solo template. A rest has no degree. */
 export interface LickEvent {
   start: number;
   duration: number;
   degree?: IntervalName;
   octave?: number;
+  /** Optional original fingering; ignored after a key change if the pitch no longer matches. */
+  string?: number;
+  fret?: number;
   articulation?: Articulation;
   bendSemitones?: number;
   target?: boolean;
@@ -52,6 +59,17 @@ export interface LickContent {
   scale: ScaleId;
   beats: number;
   events: LickEvent[];
+  bars?: number;
+  meter?: Meter;
+  bpmMin?: number;
+  bpmMax?: number;
+  originalKey?: string;
+  transposable?: boolean;
+  targetTone?: IntervalName;
+  position?: number;
+  maxFret?: number;
+  guitarType?: "western" | "electric";
+  techniques?: string[];
 }
 
 export const lickContentSchema = z.object({
@@ -65,12 +83,55 @@ export const lickContentSchema = z.object({
         duration: z.number().positive(),
         degree: intervalSchema.optional(),
         octave: z.number().int().optional(),
+        string: z.number().int().min(0).max(5).optional(),
+        fret: z.number().int().min(0).max(24).optional(),
         articulation: articulationSchema.optional(),
         bendSemitones: z.number().optional(),
         target: z.boolean().optional(),
       }),
     )
     .min(1),
+  bars: z.number().int().positive().optional(),
+  meter: meterSchema.optional(),
+  bpmMin: z.number().optional(),
+  bpmMax: z.number().optional(),
+  originalKey: z.string().optional(),
+  transposable: z.boolean().optional(),
+  targetTone: intervalSchema.optional(),
+  position: z.number().int().min(0).max(24).optional(),
+  maxFret: z.number().int().min(12).max(24).optional(),
+  guitarType: z.enum(["western", "electric"]).optional(),
+  techniques: z.array(z.string()).optional(),
+});
+
+/** A chord shape stored as frets in the original key, plus the intended chord. */
+export interface ChordContent {
+  mode: Mode;
+  quality: ChordQuality;
+  /** Scale degree of the chord root relative to the original key. */
+  root: IntervalName;
+  frets: (number | null)[];
+  originalKey?: string;
+  transposable?: boolean;
+  position?: number;
+  maxFret?: number;
+  guitarType?: "western" | "electric";
+  techniques?: string[];
+  allowInversion?: boolean;
+}
+
+export const chordContentSchema = z.object({
+  mode: modeSchema,
+  quality: qualitySchema,
+  root: intervalSchema,
+  frets: z.array(z.union([z.number().int().min(0).max(24), z.null()])).length(6),
+  originalKey: z.string().optional(),
+  transposable: z.boolean().optional(),
+  position: z.number().int().min(0).max(24).optional(),
+  maxFret: z.number().int().min(12).max(24).optional(),
+  guitarType: z.enum(["western", "electric"]).optional(),
+  techniques: z.array(z.string()).optional(),
+  allowInversion: z.boolean().optional(),
 });
 
 export interface ExerciseContent {
@@ -97,9 +158,32 @@ export function parseLickContent(value: unknown): LickContent | null {
   return result.success ? (result.data as LickContent) : null;
 }
 
+export function parseChordContent(value: unknown): ChordContent | null {
+  const result = chordContentSchema.safeParse(value);
+  return result.success ? (result.data as ChordContent) : null;
+}
+
+export function lickNoteCount(content: LickContent): number {
+  return content.events.filter((event) => event.degree).length;
+}
+
 export function parseExerciseContent(value: unknown): ExerciseContent | null {
   const result = exerciseContentSchema.safeParse(value);
   return result.success ? (result.data as ExerciseContent) : null;
 }
 
-export type TemplateType = "progression" | "lick" | "phrasing" | "target_note" | "strumming";
+export type TemplateType =
+  | "progression"
+  | "lick"
+  | "solo"
+  | "chord"
+  | "phrasing"
+  | "target_note"
+  | "strumming";
+
+export const BUILDER_TEMPLATE_TYPES = ["lick", "solo", "chord"] as const;
+export type BuilderTemplateType = (typeof BUILDER_TEMPLATE_TYPES)[number];
+
+export function isBuilderTemplateType(value: string): value is BuilderTemplateType {
+  return (BUILDER_TEMPLATE_TYPES as readonly string[]).includes(value);
+}

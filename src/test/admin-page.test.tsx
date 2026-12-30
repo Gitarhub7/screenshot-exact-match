@@ -52,6 +52,10 @@ vi.mock("@/lib/admin/api", async () => {
       queryFn: async () =>
         model.mergeBundledExercises([]).map((item) => ({ ...item, bundledOnly: false })),
     },
+    adminBuilderQuery: {
+      queryKey: ["admin", "builder"],
+      queryFn: async () => ({ writable: true, items: [] }),
+    },
     saveProgression: state.saveProgression,
     deleteProgression: state.deleteProgression,
     setProgressionStatus: state.setProgressionStatus,
@@ -140,5 +144,14 @@ describe("admin page", { timeout: 30000 }, () => {
     expect(screen.getByLabelText("Slug")).toHaveValue("mein-akkord");
     type("Kategorie", "fretboard_chord");
     expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeInTheDocument();
+  });
+
+  it("opens the builder area for lick templates", async () => {
+    renderPage();
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Builder" }));
+    expect(await screen.findByRole("button", { name: "Lick anlegen" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lick anlegen" }));
+    expect(screen.getByLabelText("Griffbrett des Builders")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bild exportieren" })).toBeInTheDocument();
   });
 });

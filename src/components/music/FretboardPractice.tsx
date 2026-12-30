@@ -13,6 +13,8 @@ import { ChordDiagram } from "@/components/music/ChordDiagram";
 import { CompactSelect, Panel, SETTINGS_BAR, StateMessage } from "@/components/music/controls";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { FretboardExerciseCard } from "@/components/music/FretboardExerciseCard";
+import { UserBuilderDock } from "@/components/music/UserBuilderDock";
+import { builderOffer, chordTemplate, melodyTemplate } from "@/lib/builder-practice";
 import { useGuitar } from "@/hooks/use-guitar";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
@@ -32,7 +34,8 @@ import {
 } from "@/lib/fretboard-exercises";
 import { bundledExercises } from "@/lib/bundled-exercises";
 import { currentPathWithSearch, rememberReturnTo } from "@/lib/session";
-import { authUserQuery, exercisesQuery } from "@/lib/data";
+import { authUserQuery, exercisesQuery, templatesQuery } from "@/lib/data";
+import { bundledTemplates } from "@/lib/bundled-templates";
 import { fretboardExercisesFromCatalog, isGuidedFretboardKind } from "@/lib/exercise-catalog";
 import { type Playback, startPlayback } from "@/music/audio/engine";
 import {
@@ -112,7 +115,7 @@ export function FretboardPractice({
   view: BoardView;
   onView: (view: BoardView) => void;
 }) {
-  const { naming, maxFret, showSpecialModes } = useGuitar();
+  const { naming, maxFret, showSpecialModes, guitarType } = useGuitar();
   const scaleChoices = visibleScaleIds(showSpecialModes);
   const chordChoices = visibleChordQualityIds(showSpecialModes);
   const navigate = useNavigate();
@@ -122,6 +125,10 @@ export function FretboardPractice({
   const { data: exerciseRows } = useQuery({
     ...exercisesQuery,
     placeholderData: bundledExercises(),
+  });
+  const { data: templates } = useQuery({
+    ...templatesQuery,
+    placeholderData: bundledTemplates(),
   });
   const catalog = useMemo(
     () =>
@@ -564,7 +571,22 @@ export function FretboardPractice({
           {active && viewOf(active) === "chords" && (
             <div className="mt-4">
               {prompt && <p className="mb-3 text-sm font-medium">{prompt}</p>}
-              <Button variant="secondary" className="h-11" onClick={() => setActive(null)}>
+              <UserBuilderDock
+                offer={builderOffer(
+                  active.kind,
+                  melodyTemplate(templates ?? bundledTemplates(), active.templateId),
+                  chordTemplate(templates ?? bundledTemplates(), active.templateId),
+                )}
+                melody={melodyTemplate(templates ?? bundledTemplates(), active.templateId)}
+                chord={chordTemplate(templates ?? bundledTemplates(), active.templateId)}
+                naming={naming}
+                maxFret={maxFret}
+                guitarType={guitarType}
+                keyPc={keyPc}
+                mode={mode}
+                position={position ?? 0}
+              />
+              <Button variant="secondary" className="mt-4 h-11" onClick={() => setActive(null)}>
                 Übung beenden
               </Button>
             </div>
@@ -609,9 +631,26 @@ export function FretboardPractice({
             <FretboardLegend scaleOnly withTarget={Boolean(active) || showIntervals} />
           </div>
           {active && (
-            <Button variant="secondary" className="mt-4 h-11" onClick={() => setActive(null)}>
-              Übung beenden
-            </Button>
+            <>
+              <UserBuilderDock
+                offer={builderOffer(
+                  active.kind,
+                  melodyTemplate(templates ?? bundledTemplates(), active.templateId),
+                  chordTemplate(templates ?? bundledTemplates(), active.templateId),
+                )}
+                melody={melodyTemplate(templates ?? bundledTemplates(), active.templateId)}
+                chord={chordTemplate(templates ?? bundledTemplates(), active.templateId)}
+                naming={naming}
+                maxFret={maxFret}
+                guitarType={guitarType}
+                keyPc={keyPc}
+                mode={mode}
+                position={position ?? 0}
+              />
+              <Button variant="secondary" className="mt-4 h-11" onClick={() => setActive(null)}>
+                Übung beenden
+              </Button>
+            </>
           )}
         </Panel>
       )}

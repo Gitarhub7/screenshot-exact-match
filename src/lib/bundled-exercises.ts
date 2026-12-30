@@ -124,7 +124,12 @@ const PROGRESSION: ExerciseRecord[] = [
     level: 4,
     sort_order: 2,
     is_free: false,
-    content: { bars: 1, scale: "minorPentatonic", mode: "minor" },
+    content: {
+      bars: 1,
+      scale: "minorPentatonic",
+      mode: "minor",
+      templateId: "00000000-0000-4000-8000-000000000104",
+    },
   }),
   exercise({
     slug: "00000000-0000-4000-8000-000000000301",
@@ -175,7 +180,12 @@ const PROGRESSION: ExerciseRecord[] = [
     level: 5,
     sort_order: 1,
     is_free: false,
-    content: { bars: 2, scale: "minorPentatonic", mode: "minor" },
+    content: {
+      bars: 2,
+      scale: "minorPentatonic",
+      mode: "minor",
+      templateId: "00000000-0000-4000-8000-000000000101",
+    },
   }),
   exercise({
     slug: "00000000-0000-4000-8000-000000000203",
@@ -362,7 +372,7 @@ const PROGRESSION: ExerciseRecord[] = [
     level: 7,
     sort_order: 1,
     is_free: false,
-    content: { minBars: 4 },
+    content: { minBars: 4, templateId: "00000000-0000-4000-8000-000000000401" },
   }),
   exercise({
     slug: "progression-chord-tones-sevenths",
@@ -691,6 +701,7 @@ const SCALE: ExerciseRecord[] = [
       position: 7,
       defaultRootPc: 4,
       bars: 1,
+      templateId: "00000000-0000-4000-8000-000000000101",
     },
   }),
   scaleExercise({
@@ -1228,7 +1239,11 @@ const CHORD: ExerciseRecord[] = [
     level: 4,
     sort_order: 2,
     is_free: false,
-    content: { chordQuality: "maj", defaultRootPc: 0 },
+    content: {
+      chordQuality: "maj",
+      defaultRootPc: 0,
+      templateId: "00000000-0000-4000-8000-000000000501",
+    },
   }),
   chordExercise({
     slug: "chord-e-major-hold",

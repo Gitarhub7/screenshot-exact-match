@@ -313,6 +313,7 @@ export interface RulesForm {
   minBars: string;
   metronome: boolean;
   pattern: string;
+  templateId: string;
 }
 
 export interface ExerciseForm {
@@ -425,6 +426,7 @@ export function defaultRules(kind: string): RulesForm {
     minBars: kind === "free_improvisation" || kind === "solo" ? "1" : "",
     metronome: kind === "free_improvisation",
     pattern: kind === "rhythm" ? "1 2 3 4" : "",
+    templateId: "",
   };
 }
 
@@ -519,6 +521,7 @@ export function exerciseForm(item: ExerciseItem): ExerciseForm {
       minBars: text(raw["minBars"]) || base.minBars,
       metronome: raw["metronome"] === true || (raw["metronome"] === undefined && base.metronome),
       pattern: text(raw["pattern"]) || base.pattern,
+      templateId: text(raw["templateId"]),
     },
   };
 }
@@ -606,6 +609,7 @@ export function rulesContent(form: ExerciseForm): JsonObject {
       content["chordQuality"] = r.chordQuality;
       if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
       if (form.kind === "rhythm" && r.pattern.trim()) content["pattern"] = r.pattern.trim();
+      if (form.kind === "chord_builder" && r.templateId.trim()) content["templateId"] = r.templateId.trim();
       break;
     case "lick":
       content["bars"] = toInt(r.bars);
@@ -618,6 +622,7 @@ export function rulesContent(form: ExerciseForm): JsonObject {
         else if (form.rawContent["position"] === null) content["position"] = null;
         if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
       }
+      if (r.templateId.trim()) content["templateId"] = r.templateId.trim();
       break;
     case "arpeggio":
       if (r.direction === "up" || r.direction === "down") content["direction"] = r.direction;
@@ -631,9 +636,11 @@ export function rulesContent(form: ExerciseForm): JsonObject {
         else if (form.rawContent["position"] === null) content["position"] = null;
         if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
       }
+      if (r.templateId.trim()) content["templateId"] = r.templateId.trim();
       break;
     case "solo":
       if (r.minBars.trim()) content["minBars"] = toInt(r.minBars);
+      if (r.templateId.trim()) content["templateId"] = r.templateId.trim();
       break;
     case "free_improvisation":
       content["minBars"] = toInt(r.minBars);
@@ -673,10 +680,10 @@ const EDITED_RULES: Record<ExerciseKind, string[]> = {
   random: ["hideLabels"],
   scale: ["mode", "scale", "position", "defaultRootPc"],
   intervals: ["mode", "interval", "semitones", "intervalLabel", "hint", "hideLabels"],
-  chord_builder: ["chordQuality", "defaultRootPc"],
-  lick: ["bars", "mode", "scale", "position", "defaultRootPc"],
-  arpeggio: ["direction", "chordQuality", "defaultRootPc", "mode", "scale", "position"],
-  solo: ["minBars"],
+  chord_builder: ["chordQuality", "defaultRootPc", "templateId"],
+  lick: ["bars", "mode", "scale", "position", "defaultRootPc", "templateId"],
+  arpeggio: ["direction", "chordQuality", "defaultRootPc", "mode", "scale", "position", "templateId"],
+  solo: ["minBars", "templateId"],
   free_improvisation: ["minBars", "metronome", "mode", "scale", "defaultRootPc"],
   rhythm: ["chordQuality", "defaultRootPc", "pattern"],
   call_response: ["bars", "mode", "scale"],

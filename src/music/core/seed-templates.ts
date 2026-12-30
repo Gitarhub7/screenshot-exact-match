@@ -3,7 +3,7 @@
  * table; this file is the source for that seed and for the engine tests.
  * All content is original and stored as scale degrees and events.
  */
-import type { ExerciseContent, LickContent, TemplateType } from "./content";
+import type { ChordContent, ExerciseContent, LickContent, TemplateType } from "./content";
 import type { ChordSpec, ProgressionContent } from "./progression";
 import type { ChordQuality, IntervalName } from "./theory";
 
@@ -14,7 +14,7 @@ export interface SeedTemplate {
   description: string;
   difficulty: number;
   sort_order?: number;
-  content: ProgressionContent | LickContent | ExerciseContent;
+  content: ProgressionContent | LickContent | ChordContent | ExerciseContent;
 }
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -760,8 +760,152 @@ export const SEED_EXERCISES: (SeedTemplate & { content: ExerciseContent })[] = [
   },
 ];
 
+const lickDefaults = {
+  bars: 1,
+  meter: "4/4" as const,
+  bpmMin: 60,
+  bpmMax: 100,
+  transposable: true,
+  position: 5,
+  maxFret: 15,
+  guitarType: "western" as const,
+};
+
+export const SEED_SOLOS: (SeedTemplate & { content: LickContent; type: "solo" })[] = [
+  {
+    id: id(401),
+    type: "solo",
+    title: "Moll-Solo über vier Takte",
+    description: "Eine ruhige Melodie über vier Takte, die auf dem Grundton schließt.",
+    difficulty: 3,
+    sort_order: 1,
+    content: {
+      ...lickDefaults,
+      bars: 4,
+      beats: 16,
+      mode: "minor",
+      scale: "minorPentatonic",
+      originalKey: "Am",
+      targetTone: "1",
+      techniques: ["vibrato"],
+      events: [
+        { start: 0, duration: 1, degree: "1" },
+        { start: 1, duration: 1, degree: "b3" },
+        { start: 2, duration: 1, degree: "4" },
+        { start: 3, duration: 1, degree: "5" },
+        { start: 4, duration: 1, degree: "b7" },
+        { start: 5, duration: 1, degree: "5" },
+        { start: 6, duration: 2, degree: "4" },
+        { start: 8, duration: 1, degree: "b3" },
+        { start: 9, duration: 1, degree: "1" },
+        { start: 10, duration: 2, degree: "b7", octave: -1 },
+        { start: 12, duration: 1, degree: "5", octave: -1 },
+        { start: 13, duration: 1, degree: "b3" },
+        { start: 14, duration: 2, degree: "1", articulation: "vibrato", target: true },
+      ],
+    },
+  },
+  {
+    id: id(402),
+    type: "solo",
+    title: "Dur-Solo mit Terzschluss",
+    description: "Vier Takte Dur-Pentatonik, der Schluss bleibt auf der Terz.",
+    difficulty: 3,
+    sort_order: 2,
+    content: {
+      ...lickDefaults,
+      bars: 4,
+      beats: 16,
+      mode: "major",
+      scale: "majorPentatonic",
+      originalKey: "C",
+      targetTone: "3",
+      techniques: ["hammer", "vibrato"],
+      events: [
+        { start: 0, duration: 0.5, degree: "5", octave: -1 },
+        { start: 0.5, duration: 0.5, degree: "6", octave: -1 },
+        { start: 1, duration: 1, degree: "1" },
+        { start: 2, duration: 1, degree: "2", articulation: "hammer" },
+        { start: 3, duration: 1, degree: "3" },
+        { start: 4, duration: 1, degree: "5" },
+        { start: 5, duration: 1, degree: "6" },
+        { start: 6, duration: 2, degree: "5" },
+        { start: 8, duration: 1, degree: "3" },
+        { start: 9, duration: 1, degree: "2" },
+        { start: 10, duration: 2, degree: "1" },
+        { start: 12, duration: 1, degree: "6", octave: -1 },
+        { start: 13, duration: 1, degree: "1" },
+        { start: 14, duration: 2, degree: "3", articulation: "vibrato", target: true },
+      ],
+    },
+  },
+];
+
+export const SEED_CHORDS: (SeedTemplate & { content: ChordContent; type: "chord" })[] = [
+  {
+    id: id(501),
+    type: "chord",
+    title: "C-Dur offen",
+    description: "Offener C-Dur-Griff mit Grundton im Bass.",
+    difficulty: 1,
+    sort_order: 1,
+    content: {
+      mode: "major",
+      quality: "maj",
+      root: "1",
+      originalKey: "C",
+      transposable: true,
+      position: 0,
+      maxFret: 15,
+      guitarType: "western",
+      techniques: [],
+      allowInversion: false,
+      frets: [null, 3, 2, 0, 1, 0],
+    },
+  },
+  {
+    id: id(502),
+    type: "chord",
+    title: "A-Moll offen",
+    description: "Offener A-Moll-Griff, gut als Ausgangspunkt für den Akkordbuilder.",
+    difficulty: 1,
+    sort_order: 2,
+    content: {
+      mode: "minor",
+      quality: "m",
+      root: "1",
+      originalKey: "Am",
+      transposable: true,
+      position: 0,
+      maxFret: 15,
+      guitarType: "western",
+      techniques: [],
+      allowInversion: false,
+      frets: [null, 0, 2, 2, 1, 0],
+    },
+  },
+];
+
 export const SEED_TEMPLATES: SeedTemplate[] = [
   ...SEED_PROGRESSIONS,
-  ...SEED_LICKS,
+  ...SEED_LICKS.map((lick) => ({
+    ...lick,
+    sort_order: lick.sort_order ?? Number(lick.id.slice(-3)) - 100,
+    content: {
+      ...lickDefaults,
+      originalKey: lick.content.mode === "major" ? "C" : "Am",
+      targetTone: lick.content.events.find((event) => event.target)?.degree ?? "1",
+      techniques: [
+        ...new Set(
+          lick.content.events
+            .map((event) => event.articulation)
+            .filter((value): value is NonNullable<typeof value> => Boolean(value)),
+        ),
+      ],
+      ...lick.content,
+    },
+  })),
+  ...SEED_SOLOS,
+  ...SEED_CHORDS,
   ...SEED_EXERCISES,
 ];

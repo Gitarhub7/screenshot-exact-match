@@ -4,7 +4,13 @@
  */
 import { bundledExercises } from "@/lib/bundled-exercises";
 import { sortExercises, type ExerciseRecord, type ExerciseRules } from "@/lib/exercise-catalog";
-import { SEED_PROGRESSIONS } from "@/music/core/seed-templates";
+import {
+  SEED_CHORDS,
+  SEED_LICKS,
+  SEED_PROGRESSIONS,
+  SEED_SOLOS,
+  SEED_TEMPLATES,
+} from "@/music/core/seed-templates";
 
 const CONTENT_KEYS = [
   "tone",
@@ -24,6 +30,7 @@ const CONTENT_KEYS = [
   "minBars",
   "metronome",
   "pattern",
+  "templateId",
 ] as const satisfies readonly (keyof ExerciseRules)[];
 
 function sqlString(value: string): string {
@@ -62,7 +69,15 @@ function exerciseValues(exercise: ExerciseRecord): string {
   ].join(",");
 }
 
-function progressionValues(seed: (typeof SEED_PROGRESSIONS)[number]): string {
+function templateValues(seed: {
+  id: string;
+  type: string;
+  title: string;
+  description: string;
+  difficulty: number;
+  content: unknown;
+  sort_order?: number;
+}): string {
   return [
     sqlString(seed.id),
     sqlString(seed.type),
@@ -72,22 +87,84 @@ function progressionValues(seed: (typeof SEED_PROGRESSIONS)[number]): string {
     sqlJson(seed.content),
     "true",
     sqlString("published"),
-    String(seed.sort_order),
+    String(seed.sort_order ?? 0),
   ].join(", ");
 }
+
+const BUILDER_SCHEMA_SQL = `-- Builder templates: lick, solo and chord on public.templates.
+-- Safe to re-run. Does not edit supabase/migrations; apply this block in the SQL editor.
+
+alter table public.templates drop constraint if exists templates_type_check;
+alter table public.templates
+  add constraint templates_type_check
+  check (type in ('progression','lick','phrasing','target_note','strumming','solo','chord'));
+
+alter table public.templates add column if not exists status text not null default 'published';
+alter table public.templates add column if not exists sort_order integer not null default 0;
+
+grant select on public.templates to anon, authenticated;
+grant insert, update, delete on public.templates to authenticated;
+grant all on public.templates to service_role;
+
+alter table public.templates enable row level security;
+
+drop policy if exists "Signed-in users read public templates" on public.templates;
+drop policy if exists "Users read published templates" on public.templates;
+drop policy if exists "Admins read all templates" on public.templates;
+drop policy if exists "Admins insert templates" on public.templates;
+drop policy if exists "Admins update templates" on public.templates;
+drop policy if exists "Admins delete templates" on public.templates;
+
+create policy "Users read published templates"
+  on public.templates for select
+  to anon, authenticated
+  using (
+    is_public = true
+    and coalesce(status, 'published') = 'published'
+  );
+
+create policy "Admins read all templates"
+  on public.templates for select
+  to authenticated
+  using (public.is_admin());
+
+create policy "Admins insert templates"
+  on public.templates for insert
+  to authenticated
+  with check (public.is_admin());
+
+create policy "Admins update templates"
+  on public.templates for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+create policy "Admins delete templates"
+  on public.templates for delete
+  to authenticated
+  using (public.is_admin());
+`;
 
 /** Deterministic seed SQL for exercises, the profile switch and published progressions. */
 export function generateSeedSql(): string {
   const exercises = sortExercises(bundledExercises());
   const exerciseRows = exercises.map((exercise) => `(${exerciseValues(exercise)})`).join(",\n");
-  const progressionRows = SEED_PROGRESSIONS.map((seed) => `(${progressionValues(seed)})`).join(",\n");
+  const progressionRows = SEED_PROGRESSIONS.map((seed) => `(${templateValues(seed)})`).join(",\n");
+  const builderSeeds = SEED_TEMPLATES.filter(
+    (seed) => seed.type === "lick" || seed.type === "solo" || seed.type === "chord",
+  );
+  const builderRows = builderSeeds.map((seed) => `(${templateValues(seed)})`).join(",\n");
   const progressionCount = SEED_PROGRESSIONS.length;
+  const lickCount = SEED_LICKS.length;
+  const soloCount = SEED_SOLOS.length;
+  const chordCount = SEED_CHORDS.length;
 
-  return `-- Seed the published exercise categories, the optional profile switch
--- and the published chord progressions.
--- Generated from the bundled exercise catalog and SEED_PROGRESSIONS.
+  return `-- Seed the published exercise categories, the optional profile switch,
+-- the published chord progressions and the builder templates.
+-- Generated from the bundled exercise catalog, SEED_PROGRESSIONS and builder seeds.
 -- Safe to re-run: existing slugs and template ids are updated, missing rows are inserted.
 
+${BUILDER_SCHEMA_SQL}
 alter table public.profiles
   add column if not exists show_special_modes boolean not null default false;
 
@@ -104,5 +181,12 @@ ${progressionRows}
 on conflict (id) do update set type=excluded.type, title=excluded.title, description=excluded.description, difficulty=excluded.difficulty, content=excluded.content, is_public=excluded.is_public, status=excluded.status, sort_order=excluded.sort_order;
 
 select content->>'mode' as mode, count(*) from public.templates where type = 'progression' and status = 'published' group by 1 order by 1;
+
+-- ${lickCount} Licks, ${soloCount} Solos und ${chordCount} Akkorde für den Builder.
+insert into public.templates (id, type, title, description, difficulty, content, is_public, status, sort_order) values
+${builderRows}
+on conflict (id) do update set type=excluded.type, title=excluded.title, description=excluded.description, difficulty=excluded.difficulty, content=excluded.content, is_public=excluded.is_public, status=excluded.status, sort_order=excluded.sort_order;
+
+select type, count(*) from public.templates where type in ('lick','solo','chord') and status = 'published' group by 1 order by 1;
 `;
 }

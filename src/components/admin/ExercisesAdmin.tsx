@@ -23,12 +23,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useGuitar } from "@/hooks/use-guitar";
 import {
+  adminBuilderQuery,
   adminErrorMessage,
   adminExercisesQuery,
   deleteExercise,
   saveExercise,
   setExerciseStatus,
 } from "@/lib/admin/api";
+import { BUILDER_TYPE_LABELS } from "@/lib/admin/builder";
 import {
   CATEGORY_LABELS,
   EXERCISE_POSITIONS,
@@ -254,6 +256,8 @@ function ExerciseEditor({
   onClose: () => void;
 }) {
   const [form, setForm] = useState(initial);
+  const builderQuery = useQuery(adminBuilderQuery);
+  const templates = builderQuery.data?.items ?? [];
   const [checkedAs, setCheckedAs] = useState<ContentStatus | null>(null);
   const set = (patch: Partial<ExerciseForm>) => setForm((state) => ({ ...state, ...patch }));
   const setRules = (patch: Partial<RulesForm>) =>
@@ -350,7 +354,13 @@ function ExerciseEditor({
             />
             <fieldset className="min-w-0 space-y-3 rounded-lg border border-border p-3">
               <legend className="px-1 text-sm font-semibold">Regeln: {kindLabel(form.kind)}</legend>
-              <RuleFields kind={form.kind} rules={form.rules} set={setRules} errors={errors} />
+              <RuleFields
+                kind={form.kind}
+                rules={form.rules}
+                set={setRules}
+                errors={errors}
+                templates={templates}
+              />
             </fieldset>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <SelectField
@@ -470,16 +480,56 @@ function StepsField({
   );
 }
 
+function templateChoices(
+  kind: string,
+  templates: { id: string; type: string; title: string; status: string }[],
+) {
+  return templates
+    .filter((item) => item.status !== "archived")
+    .filter((item) =>
+      kind === "chord_builder" ? item.type === "chord" : item.type === "lick" || item.type === "solo",
+    )
+    .map((item) => ({
+      value: item.id,
+      label: `${item.title} (${BUILDER_TYPE_LABELS[item.type as keyof typeof BUILDER_TYPE_LABELS] ?? item.type})`,
+    }));
+}
+
+function TemplateField({
+  kind,
+  rules,
+  set,
+  templates,
+}: {
+  kind: string;
+  rules: RulesForm;
+  set: (patch: Partial<RulesForm>) => void;
+  templates: { id: string; type: string; title: string; status: string }[];
+}) {
+  if (!["lick", "solo", "arpeggio", "chord_builder"].includes(kind)) return null;
+  return (
+    <SelectField
+      label="Vorlage"
+      value={rules.templateId}
+      onChange={(templateId) => set({ templateId })}
+      hint="Optional. Die Übung zeigt die festgelegte Melodie oder den Akkordgriff."
+      options={[{ value: "", label: "Keine Vorlage" }, ...templateChoices(kind, templates)]}
+    />
+  );
+}
+
 function RuleFields({
   kind,
   rules,
   set,
   errors,
+  templates,
 }: {
   kind: string;
   rules: RulesForm;
   set: (patch: Partial<RulesForm>) => void;
   errors: Errors;
+  templates: { id: string; type: string; title: string; status: string }[];
 }) {
   const { naming } = useGuitar();
   const hideLabels = (
@@ -640,6 +690,7 @@ function RuleFields({
               errors={errors["pattern"]}
             />
           )}
+          <TemplateField kind={kind} rules={rules} set={set} templates={templates} />
         </div>
       );
     case "lick":
@@ -655,6 +706,7 @@ function RuleFields({
             errors={errors["bars"]}
           />
           <ScaleRuleFields rules={rules} set={set} errors={errors} rootField={rootField} />
+          <TemplateField kind={kind} rules={rules} set={set} templates={templates} />
         </div>
       );
     case "arpeggio":
@@ -679,18 +731,22 @@ function RuleFields({
           />
           {rootField("major")}
           <ScaleRuleFields rules={rules} set={set} errors={errors} rootField={rootField} />
+          <TemplateField kind={kind} rules={rules} set={set} templates={templates} />
         </div>
       );
     case "solo":
       return (
-        <TextField
-          label="Mindesttakte"
-          numeric
-          value={rules.minBars}
-          onChange={(minBars) => set({ minBars })}
-          hint="Leer lassen für eine freie Länge. Die Tab-Ansicht der Folge bleibt sichtbar."
-          errors={errors["minBars"]}
-        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField
+            label="Mindesttakte"
+            numeric
+            value={rules.minBars}
+            onChange={(minBars) => set({ minBars })}
+            hint="Leer lassen für eine freie Länge. Die Tab-Ansicht der Folge bleibt sichtbar."
+            errors={errors["minBars"]}
+          />
+          <TemplateField kind={kind} rules={rules} set={set} templates={templates} />
+        </div>
       );
     case "free_improvisation":
       return (

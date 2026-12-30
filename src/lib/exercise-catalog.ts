@@ -113,6 +113,7 @@ export interface ExerciseRules {
   minBars?: number;
   metronome?: boolean;
   pattern?: string;
+  templateId?: string;
 }
 
 export interface RankedExercise {
@@ -218,6 +219,9 @@ function readRules(value: unknown): ExerciseRules {
   }
   if (typeof record["metronome"] === "boolean") rules.metronome = record["metronome"];
   if (typeof record["pattern"] === "string") rules.pattern = record["pattern"];
+  if (typeof record["templateId"] === "string" && record["templateId"].trim()) {
+    rules.templateId = record["templateId"].trim();
+  }
   return rules;
 }
 
@@ -358,6 +362,7 @@ export function fretboardExercisesFromCatalog(
       if (exercise.content.minBars !== undefined) mapped.minBars = exercise.content.minBars;
       if (exercise.content.metronome !== undefined) mapped.metronome = exercise.content.metronome;
       if (exercise.content.pattern) mapped.pattern = exercise.content.pattern;
+      if (exercise.content.templateId) mapped.templateId = exercise.content.templateId;
       return mapped;
     });
 }

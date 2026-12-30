@@ -46,6 +46,10 @@ function requiredTones(quality: ChordQuality): IntervalName[] {
   return formula.filter((name) => name !== "5");
 }
 
+export function voicingFromFrets(frets: (number | null)[]): Voicing | null {
+  return describe(frets);
+}
+
 function describe(frets: (number | null)[]): Voicing | null {
   const sounding: number[] = [];
   frets.forEach((fret, string) => {

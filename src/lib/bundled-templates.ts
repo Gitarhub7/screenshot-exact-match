@@ -22,16 +22,19 @@ export function bundledTemplates(): Template[] {
   );
 }
 
+const BUNDLED_MERGE_TYPES = new Set(["progression", "lick", "solo", "chord"]);
+
 /**
- * Adds bundled progressions the table still lacks and fills the old default
- * sort_order 0 from the seed, so the catalog stays complete before SQL runs.
+ * Adds bundled progressions and builder templates the table still lacks and
+ * fills the old default sort_order 0 from the seed, so the catalog stays
+ * complete before SQL runs.
  */
 export function mergeBundledProgressions<T extends ManagedTemplate>(rows: readonly T[]): T[] {
-  const bundled = bundledTemplates().filter((template) => template.type === "progression");
+  const bundled = bundledTemplates().filter((template) => BUNDLED_MERGE_TYPES.has(template.type));
   const seeds = new Map(bundled.map((template) => [template.id, template]));
   const merged: T[] = rows.map((row) => {
     const seed = seeds.get(row.id);
-    if (!seed || row.type !== "progression") return row;
+    if (!seed || !BUNDLED_MERGE_TYPES.has(row.type)) return row;
     if (templateSortOrder(row) === 0 && seed.sort_order > 0) {
       return { ...row, sort_order: seed.sort_order };
     }

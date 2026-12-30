@@ -321,6 +321,10 @@ const tonicQuality = (mode: Mode): ChordQuality => (mode === "minor" ? "m" : "ma
 
 /** Realizes a lick template (degrees + rhythm + articulation) in a key. */
 export function realizeLick(lick: LickContent, key: Key, setup: GuitarSetup): RealizedPiece {
+  const meter = lick.meter ?? "4/4";
+  const beatsPerBar = METERS[meter].beatsPerBar;
+  const bars = lick.bars && lick.bars > 0 ? lick.bars : Math.max(1, Math.ceil(lick.beats / beatsPerBar));
+  const totalBeats = bars * beatsPerBar;
   const chord = { root: "1" as const, quality: tonicQuality(lick.mode) };
   const resolved = resolveChord(key, chord);
   const { voicing } = voicingFor(resolved.root, resolved.quality, {
@@ -329,7 +333,7 @@ export function realizeLick(lick: LickContent, key: Key, setup: GuitarSetup): Re
     style: "full",
   });
   const segments: RealizedSegment[] = [
-    { index: 0, chordIndex: 0, chord, start: 0, duration: lick.beats, resolved, voicing },
+    { index: 0, chordIndex: 0, chord, start: 0, duration: totalBeats, resolved, voicing },
   ];
   const events: AbstractEvent[] = lick.events.map((source, id) => {
     const event: AbstractEvent = {
@@ -349,17 +353,30 @@ export function realizeLick(lick: LickContent, key: Key, setup: GuitarSetup): Re
     if (source.target) event.target = true;
     return event;
   });
-  const { notes, rests } = realizeEvents(events, segments, key, setup);
+  const realized = realizeEvents(events, segments, key, setup);
+  const notes = realized.notes.map((note) => {
+    const source = lick.events[note.eventId];
+    if (
+      source?.string === undefined ||
+      source.fret === undefined ||
+      source.fret > setup.maxFret
+    ) {
+      return note;
+    }
+    const midi = pitchAt(source.string, source.fret);
+    if (mod(midi, 12) !== mod(note.midi, 12)) return note;
+    return { ...note, string: source.string, fret: source.fret, midi };
+  });
   return {
     key,
-    meter: "4/4",
-    beatsPerBar: 4,
-    totalBeats: Math.ceil(lick.beats / 4) * 4,
+    meter,
+    beatsPerBar,
+    totalBeats,
     maxFret: setup.maxFret,
     position: setup.position,
     segments,
     notes,
-    rests,
+    rests: realized.rests,
   };
 }
 

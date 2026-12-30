@@ -45,6 +45,7 @@ export interface FretboardExercise {
   minBars?: number;
   metronome?: boolean;
   pattern?: string;
+  templateId?: string;
 }
 
 /**

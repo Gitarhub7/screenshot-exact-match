@@ -128,7 +128,7 @@ async function loadGuestTemplates(): Promise<Template[]> {
         supabase
           .from("templates")
           .select("*")
-          .eq("type", "progression")
+          .in("type", ["progression", "lick", "solo", "chord"])
           .order("difficulty")
           .order("id"),
       ),
@@ -137,7 +137,14 @@ async function loadGuestTemplates(): Promise<Template[]> {
     if (error || !data) return bundled;
     const published = publicTemplates(mergeBundledProgressions(data));
     if (published.length === 0) return bundled;
-    return [...published, ...bundled.filter((template) => template.type !== "progression")];
+    return [
+      ...published,
+      ...bundled.filter(
+        (template) =>
+          template.type !== "progression" &&
+          !published.some((row) => row.id === template.id),
+      ),
+    ];
   } catch {
     return bundled;
   }

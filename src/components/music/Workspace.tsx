@@ -33,6 +33,8 @@ import {
 import { Fretboard } from "@/components/music/Fretboard";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { TabLegend, TabView } from "@/components/music/TabView";
+import { UserBuilderDock } from "@/components/music/UserBuilderDock";
+import { builderOffer, chordTemplate, melodyTemplate } from "@/lib/builder-practice";
 import { APP_LEAD } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -695,6 +697,23 @@ export function Workspace({
             </aside>
           )}
         </div>
+        {activeExercise && (
+          <UserBuilderDock
+            offer={builderOffer(
+              activeExercise.kind,
+              melodyTemplate(templates, activeExercise.content.templateId),
+              chordTemplate(templates, activeExercise.content.templateId),
+            )}
+            melody={melodyTemplate(templates, activeExercise.content.templateId)}
+            chord={chordTemplate(templates, activeExercise.content.templateId)}
+            naming={naming}
+            maxFret={maxFret}
+            guitarType={guitarType}
+            keyPc={notePc(key.tonic)}
+            mode={mode}
+            position={position}
+          />
+        )}
       </section>
 
       <Panel title="Nächste Übung">

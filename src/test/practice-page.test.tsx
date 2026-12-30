@@ -153,6 +153,27 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expectNoteNames();
   });
 
+  it("shows the lick builder only after a lick exercise starts", async () => {
+    const section = renderPage();
+    fireEvent.click(section("Skala"));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Alle Übungen" })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: "Lick anpassen" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Alle Übungen" }));
+    const overview = within(screen.getByRole("dialog", { name: "Alle Übungen" }));
+    fireEvent.click(
+      overview
+        .getByText("9 · Pentatonik-Lick über einen Takt")
+        .closest("li")!
+        .querySelector("button")!,
+    );
+    expect(screen.getByRole("button", { name: "Lick anpassen" })).toBeInTheDocument();
+    expect(screen.getByText("Festgelegte Melodie")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lick anpassen" }));
+    expect(screen.getByLabelText("Griffbrett des Builders")).toBeInTheDocument();
+  });
+
   it("lets guests start free scale exercises and asks them to log in for the rest", async () => {
     const section = renderPage(null);
     fireEvent.click(section("Skala"));
