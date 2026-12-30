@@ -15,6 +15,7 @@ import {
   StatusBadge,
   TextField,
 } from "@/components/admin/fields";
+import { TabScanner } from "@/components/admin/TabScanner";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import {
   ChordBuilder,
@@ -50,6 +51,7 @@ import {
   filterList,
   hasErrors,
 } from "@/lib/admin/model";
+import { chordFromScan, lickFromScan, type ScanResult } from "@/lib/scan";
 import type { ContentStatus } from "@/lib/template-status";
 import { BUILDER_TEMPLATE_TYPES, type BuilderTemplateType } from "@/music/core/content";
 
@@ -58,13 +60,18 @@ export function BuilderAdmin() {
   const action = useAdminAction();
   const [filter, setFilter] = useState(() => emptyFilter("sortOrder"));
   const [editing, setEditing] = useState<BuilderForm | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanNotice, setScanNotice] = useState<ScanResult | null>(null);
   const [deleting, setDeleting] = useState<BuilderItem | null>(null);
   const [blocked, setBlocked] = useState<{ title: string; messages: string[] } | null>(null);
 
   if (query.isPending) return <StateMessage title="Vorlagen werden geladen …" />;
   if (query.isError) {
     return (
-      <StateMessage title="Vorlagen konnten nicht geladen werden" text={adminErrorMessage(query.error)}>
+      <StateMessage
+        title="Vorlagen konnten nicht geladen werden"
+        text={adminErrorMessage(query.error)}
+      >
         <Button onClick={() => void query.refetch()}>Erneut versuchen</Button>
       </StateMessage>
     );
@@ -73,6 +80,34 @@ export function BuilderAdmin() {
   const open = (form: BuilderForm | null) => {
     action.clearError();
     setBlocked(null);
+    setScanning(false);
+    setScanNotice(null);
+    setEditing(form);
+    window.scrollTo(0, 0);
+  };
+  const acceptScan = (result: ScanResult) => {
+    const type: BuilderTemplateType =
+      result.kind === "chord" || result.kind === "solo" || result.kind === "lick"
+        ? result.kind
+        : "lick";
+    const form = emptyBuilderForm(items, type);
+    if (type === "chord") {
+      const mapped = chordFromScan(result);
+      form.chord = mapped.content;
+      form.title = mapped.content.originalKey
+        ? `Akkord ${mapped.content.originalKey}`
+        : "Gescannter Akkord";
+      setScanNotice(mapped.scan);
+    } else {
+      const mapped = lickFromScan(result, type);
+      form.lick = mapped.content;
+      form.title = type === "solo" ? "Gescanntes Solo" : "Gescanntes Lick";
+      setScanNotice(mapped.scan);
+    }
+    form.description = "Aus einem eigenen oder lizenzierten Screenshot übernommen. Bitte prüfen.";
+    action.clearError();
+    setBlocked(null);
+    setScanning(false);
     setEditing(form);
     window.scrollTo(0, 0);
   };
@@ -80,7 +115,10 @@ export function BuilderAdmin() {
     setBlocked(null);
     if (status === "published") {
       const messages = [
-        ...new Set([...item.issues, ...allErrors(validateBuilder({ ...builderForm(item), status }, items))]),
+        ...new Set([
+          ...item.issues,
+          ...allErrors(validateBuilder({ ...builderForm(item), status }, items)),
+        ]),
       ];
       if (messages.length > 0) {
         setBlocked({ title: `„${item.title}“ kann nicht veröffentlicht werden:`, messages });
@@ -94,6 +132,15 @@ export function BuilderAdmin() {
     <Notice title="Speichern ist noch gesperrt: In der Tabelle templates fehlen Spalten oder Typen. Bitte das vorbereitete SQL aus seed.sql ausführen." />
   );
 
+  if (scanning) {
+    return (
+      <div className="space-y-4">
+        {schemaNotice}
+        <TabScanner onCancel={() => setScanning(false)} onAccept={acceptScan} />
+      </div>
+    );
+  }
+
   if (editing) {
     return (
       <div className="space-y-4">
@@ -103,6 +150,7 @@ export function BuilderAdmin() {
           items={items}
           action={action}
           disabled={!writable}
+          scanNotice={scanNotice}
           onClose={() => open(null)}
         />
       </div>
@@ -128,6 +176,9 @@ export function BuilderAdmin() {
           {visible.length} von {items.length} Builder-Tabs
         </p>
         <div className="flex flex-wrap gap-2">
+          <Button className="h-11" variant="secondary" onClick={() => setScanning(true)}>
+            Screenshot scannen
+          </Button>
           {BUILDER_TEMPLATE_TYPES.map((type) => (
             <Button key={type} className="h-11" onClick={() => open(emptyBuilderForm(items, type))}>
               <Plus /> {BUILDER_TYPE_LABELS[type]} anlegen
@@ -148,7 +199,11 @@ export function BuilderAdmin() {
       {visible.length === 0 ? (
         <StateMessage
           title={items.length === 0 ? "Noch keine Builder-Vorlagen" : "Keine Treffer"}
-          text={items.length === 0 ? "Lege das erste Lick, Solo oder den ersten Akkord an." : "Passe Suche oder Filter an."}
+          text={
+            items.length === 0
+              ? "Lege das erste Lick, Solo oder den ersten Akkord an."
+              : "Passe Suche oder Filter an."
+          }
         />
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border bg-card/70">
@@ -167,7 +222,9 @@ export function BuilderAdmin() {
                   <p className="text-sm text-muted-foreground">
                     {BUILDER_TYPE_LABELS[item.type]} · Reihenfolge {item.sortOrder}
                   </p>
-                  {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
+                  {item.description && (
+                    <p className="text-sm text-muted-foreground">{item.description}</p>
+                  )}
                   <FieldErrors errors={item.issues} />
                 </div>
               </div>
@@ -204,12 +261,14 @@ function BuilderEditor({
   items,
   action,
   disabled,
+  scanNotice,
   onClose,
 }: {
   initial: BuilderForm;
   items: BuilderItem[];
   action: ReturnType<typeof useAdminAction>;
   disabled: boolean;
+  scanNotice?: ScanResult | null;
   onClose: () => void;
 }) {
   const [form, setForm] = useState(initial);
@@ -229,6 +288,16 @@ function BuilderEditor({
       form={
         <Panel title={form.originalId ? "Vorlage bearbeiten" : "Neue Vorlage"}>
           <div className="space-y-4">
+            {scanNotice && (
+              <Notice
+                title={`Scan prüfen: ${scanNotice.message}`}
+                messages={[
+                  `Sicherheit ${Math.round(scanNotice.confidence * 100)} %. Unsichere Stellen vor dem Speichern korrigieren.`,
+                  ...scanNotice.uncertain.map((entry) => `${entry.field}: ${entry.reason}`),
+                  ...scanNotice.warnings,
+                ]}
+              />
+            )}
             <SelectField
               label="Typ"
               value={form.type}
@@ -239,7 +308,12 @@ function BuilderEditor({
               }))}
               errors={errors["type"]}
             />
-            <TextField label="Titel" value={form.title} onChange={(title) => set({ title })} errors={errors["title"]} />
+            <TextField
+              label="Titel"
+              value={form.title}
+              onChange={(title) => set({ title })}
+              errors={errors["title"]}
+            />
             <TextField
               label="Beschreibung"
               multiline
@@ -280,7 +354,10 @@ function BuilderEditor({
         </Panel>
       }
       preview={
-        <Panel title="Vorschau" hint="Klicke Töne auf das Griffbrett. Tab, Lage und Tonart folgen denselben Events.">
+        <Panel
+          title="Vorschau"
+          hint="Klicke Töne auf das Griffbrett. Tab, Lage und Tonart folgen denselben Events."
+        >
           {form.type === "chord" ? (
             <ChordBuilder
               content={form.chord}

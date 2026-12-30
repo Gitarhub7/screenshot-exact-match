@@ -47,7 +47,7 @@ function AdminPage() {
     <>
       <PageHeader
         title="Admin"
-        lead="Akkordfolgen, Builder-Vorlagen und Übungen anlegen, prüfen und veröffentlichen."
+        lead="Akkordfolgen, Builder-Vorlagen und Übungen anlegen, prüfen und veröffentlichen. Tabs und Akkorddiagramme lassen sich aus eigenen oder lizenzierten Screenshots übernehmen."
       />
       <Tabs defaultValue="progressions">
         <TabsList className="h-auto rounded-lg border border-border bg-secondary">
