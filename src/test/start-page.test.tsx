@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
@@ -9,8 +9,13 @@ import { bundledExercises } from "@/lib/bundled-exercises";
 import { bundledTemplates } from "@/lib/bundled-templates";
 import { startTrialExercises } from "@/lib/start-exercises";
 import { rankExercises } from "@/lib/exercises";
+import type { PlaybackOptions } from "@/music/audio/engine";
 
 const navigate = vi.fn();
+const startPlayback = vi.hoisted(() =>
+  vi.fn(async (_options: PlaybackOptions) => ({ stop: vi.fn() })),
+);
+const unlockAudio = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/data", () => ({
   authUserQuery: { queryKey: ["auth-user"], queryFn: async () => null },
@@ -24,10 +29,18 @@ vi.mock("@tanstack/react-router", async (original) => ({
   useNavigate: () => navigate,
   Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
 }));
+vi.mock("@/music/audio/engine", async (original) => ({
+  ...(await original<typeof import("@/music/audio/engine")>()),
+  audioSupported: () => true,
+  unlockAudio,
+  startPlayback,
+}));
 
 afterEach(() => {
   cleanup();
   navigate.mockReset();
+  startPlayback.mockClear();
+  unlockAudio.mockClear();
   localStorage.clear();
   vi.unstubAllGlobals();
 });
@@ -212,6 +225,46 @@ describe("guest homepage", { timeout: 20000 }, () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Töne" }));
     expect(screen.getAllByTestId("example-marker")[0]).toHaveTextContent(/^A$/);
+  });
+
+  it("shows one short overlay sentence at a time in alternating corners", async () => {
+    renderStart();
+    expect(screen.queryByTestId("trial-overlay")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(startPlayback).toHaveBeenCalledTimes(1));
+    const playback = startPlayback.mock.calls[0]?.[0];
+    expect(playback?.onBeat).toBeTypeOf("function");
+
+    act(() => playback?.onBeat?.(-3));
+    const overlay = await screen.findByTestId("trial-overlay");
+    expect(overlay).toHaveAttribute("data-step", "0");
+    expect(overlay).toHaveAttribute("data-position", "nw");
+    expect(overlay).toHaveTextContent("Triff den Grundton.");
+    expect(overlay.querySelector("ol")).toBeNull();
+    expect(overlay).not.toHaveTextContent("Wechsle die Oktave.");
+    const box = overlay.querySelector("p");
+    expect(box).toHaveClass("h-14", "w-44", "overflow-hidden");
+
+    act(() => playback?.onBeat?.(6));
+    await waitFor(() => {
+      expect(screen.getByTestId("trial-overlay")).toHaveAttribute("data-step", "1");
+    });
+    expect(screen.getByTestId("trial-overlay")).toHaveAttribute("data-position", "se");
+    expect(screen.getByTestId("trial-overlay")).toHaveTextContent("Wechsle die Oktave.");
+    expect(screen.getByTestId("trial-overlay").querySelector("p")).toHaveClass("h-14", "w-44");
+
+    act(() => playback?.onBeat?.(12));
+    await waitFor(() => {
+      expect(screen.getByTestId("trial-overlay")).toHaveAttribute("data-step", "2");
+    });
+    expect(screen.getByTestId("trial-overlay")).toHaveAttribute("data-position", "ne");
+    expect(screen.getByTestId("trial-overlay")).toHaveTextContent("Vom Halbton darunter.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Stopp" }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("trial-overlay")).toBeNull();
+    });
   });
 
   it("sends Weitere Übungen to email signup", () => {

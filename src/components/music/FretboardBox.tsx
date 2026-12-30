@@ -211,7 +211,7 @@ export function FretboardBox({
       {toolbar}
       <div className={mobile ? "flex min-w-0 flex-col gap-2" : "flex min-w-0 items-start gap-3"}>
         {!mobile && <div className="w-[7.5rem] shrink-0 pt-1">{legend}</div>}
-        <div className="relative min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1 overflow-hidden">
           <Fretboard
             markers={markers}
             lowFret={lowFret}

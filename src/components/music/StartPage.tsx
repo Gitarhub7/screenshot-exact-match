@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { FretboardBox } from "@/components/music/FretboardBox";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { StartPracticeLink, StartSections } from "@/components/music/StartSections";
+import { TrialOverlay } from "@/components/music/TrialOverlay";
 import { DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
 import { exercisesQuery, templatesQuery } from "@/lib/data";
 import { loadCompletedExercises, persistCompletedExercises, rankExercises } from "@/lib/exercises";
@@ -22,6 +23,7 @@ import { usePageContent } from "@/hooks/use-page-content";
 import {
   startTrialExercises,
   startTrialLabel,
+  startTrialOverlaySteps,
   startTrialProgress,
   startTrialShort,
 } from "@/lib/start-exercises";
@@ -30,13 +32,6 @@ import type { RankedExercise } from "@/lib/exercise-catalog";
 import { keyFromPc, parseKeyId, type ChordToneRole } from "@/music/core/theory";
 import { DEFAULT_POSITION, realizeProgression } from "@/music/guitar/realize";
 import { chordFocus } from "@/music/guitar/tab";
-
-const ROLE_LABEL: Record<ChordToneRole, string> = {
-  root: "den Grundton",
-  third: "die Terz",
-  fifth: "die Quinte",
-  seventh: "die Septime",
-};
 
 function goSignup(navigate: ReturnType<typeof useNavigate>) {
   rememberReturnTo("/");
@@ -243,22 +238,12 @@ export function StartPage() {
             stageClassName="fretboard-stage-hero"
             overlay={
               showOverlay && active ? (
-                <div
-                  className="pointer-events-none absolute inset-x-2 top-2 z-10 rounded-lg border border-primary/50 bg-background/90 px-3 py-2 shadow-soft"
-                  data-testid="trial-overlay"
-                >
-                  <p className="text-xs font-semibold text-primary">{startTrialLabel(active)}</p>
-                  <p className="mt-1 text-sm leading-snug">
-                    {active.kind === "target_note"
-                      ? `Spiele bei jedem Akkordwechsel ${ROLE_LABEL[targetRole]}.`
-                      : startTrialShort(active)}
-                  </p>
-                  <ol className="mt-2 list-decimal space-y-0.5 pl-4 text-sm">
-                    {active.steps.map((step) => (
-                      <li key={step}>{step}</li>
-                    ))}
-                  </ol>
-                </div>
+                <TrialOverlay
+                  steps={startTrialOverlaySteps(active)}
+                  count={count}
+                  beat={beat}
+                  totalBeats={piece.totalBeats}
+                />
               ) : null
             }
           />
