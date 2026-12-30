@@ -45,6 +45,7 @@ import { SEED_EXERCISES, SEED_PROGRESSIONS } from "@/music/core/seed-templates";
 import { VARIANTS, clampBpm, MAX_BPM, MIN_BPM } from "@/music/core/progression";
 import {
   allKeys,
+  chordRolePc,
   chordSymbol,
   formatKey,
   formatNote,
@@ -157,6 +158,27 @@ describe("library and fretboard stay inside the maximum fret", () => {
       targetRole: "third",
     });
     expect(focus.targetLabel).toBe("4");
+  });
+
+  it("names the third of Am F C G as C A E B", () => {
+    const piece = realizeProgression(SEED_PROGRESSIONS[5]!.content, parseKeyId("Am")!, {
+      variant: "basis",
+      meter: "4/4",
+      barsPerChord: 1,
+      maxFret: 15,
+      position: 0,
+    });
+    expect(
+      piece.segments.map((segment) => ({
+        chord: chordSymbol(segment.resolved.root, segment.resolved.quality, "international"),
+        third: chordRolePc(segment.resolved.root, segment.resolved.quality, "third"),
+      })),
+    ).toEqual([
+      { chord: "Am", third: 0 },
+      { chord: "F", third: 9 },
+      { chord: "C", third: 4 },
+      { chord: "G", third: 11 },
+    ]);
   });
 });
 

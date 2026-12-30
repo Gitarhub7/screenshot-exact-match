@@ -33,7 +33,7 @@ import {
 import { FretboardBox, type TabContentMode } from "@/components/music/FretboardBox";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { UserBuilderDock } from "@/components/music/UserBuilderDock";
-import { exerciseBuilder, melodyTemplate } from "@/lib/builder-practice";
+import { exerciseBuilder } from "@/lib/builder-practice";
 import { APP_LEAD } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -246,28 +246,16 @@ export function Workspace({
   const practiceReady = !authPending && progressReady;
 
   const lickContent = useMemo(() => {
-    if (activeExercise?.kind === "lick") {
-      return exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)
-        .melody;
-    }
-    const unlocked = exercisePool.find(
-      (exercise) =>
-        exercise.kind === "lick" && melodyTemplate(templates, exercise.content.templateId),
-    );
-    return unlocked ? melodyTemplate(templates, unlocked.content.templateId) : null;
-  }, [activeExercise, exercisePool, templates]);
+    if (activeExercise?.kind !== "lick") return null;
+    return exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)
+      .melody;
+  }, [activeExercise, templates]);
 
   const soloContent = useMemo(() => {
-    if (activeExercise?.kind === "solo") {
-      return exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)
-        .melody;
-    }
-    const unlocked = exercisePool.find(
-      (exercise) =>
-        exercise.kind === "solo" && melodyTemplate(templates, exercise.content.templateId),
-    );
-    return unlocked ? melodyTemplate(templates, unlocked.content.templateId) : null;
-  }, [activeExercise, exercisePool, templates]);
+    if (activeExercise?.kind !== "solo") return null;
+    return exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)
+      .melody;
+  }, [activeExercise, templates]);
 
   const lickPiece = useMemo(() => {
     if (!lickContent) return null;
@@ -617,7 +605,7 @@ export function Workspace({
               layers={layers}
               onToggleLayer={(id) => setLayers((state) => ({ ...state, [id]: !state[id] }))}
               showTargetLayer={Boolean(activeTarget)}
-              targetPc={activeTarget ? focus.targetPc : null}
+              targetRole={activeTarget ? targetRole : null}
               lickPiece={lickPiece}
               soloPiece={soloPiece}
               tabMode={tabMode}

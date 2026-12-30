@@ -50,6 +50,18 @@ function trialCard(name: string) {
   return screen.getByRole("heading", { name }).closest("li")!;
 }
 
+function diagramTargetNotes(): Record<string, string[]> {
+  const notes: Record<string, string[]> = {};
+  for (const diagram of screen.getAllByTestId("chord-diagram")) {
+    const name = diagram.querySelector(".font-display")?.textContent ?? "";
+    const marked = [...diagram.querySelectorAll('[data-target="true"]')].map(
+      (node) => node.textContent?.trim() ?? "",
+    );
+    notes[name] = [...new Set(marked)];
+  }
+  return notes;
+}
+
 describe("guest homepage", { timeout: 20000 }, () => {
   it("shows the playable A-minor start with three trials and no fake proof", async () => {
     renderStart();
@@ -94,19 +106,21 @@ describe("guest homepage", { timeout: 20000 }, () => {
     });
   });
 
-  it("hides Lick and Solo tabs and marks target tones on the trial chord diagrams", async () => {
+  it("hides Lick and Solo tabs and marks each chord diagram with its own target tone", async () => {
     renderStart();
     expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Lick" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Solo" })).toBeNull();
     expect(screen.getByTestId("tab")).toBeInTheDocument();
     await waitFor(() => {
-      expect(
-        document.querySelector('[data-testid="chord-diagram"] [data-target="true"]'),
-      ).not.toBeNull();
+      expect(diagramTargetNotes()).toEqual({ Am: ["A"], F: ["F"], C: ["C"], G: ["G"] });
     });
+    fireEvent.click(within(trialCard("Terz")).getByRole("button", { name: "Übung starten" }));
+    expect(diagramTargetNotes()).toEqual({ Am: ["C"], F: ["A"], C: ["E"], G: ["B"] });
     fireEvent.click(within(trialCard("Drei Töne")).getByRole("button", { name: "Übung starten" }));
     expect(document.querySelector('[data-testid="chord-diagram"] [data-target="true"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lick" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Solo" })).toBeNull();
   });
 
   it("explains the concept below the trials in the intended order", () => {

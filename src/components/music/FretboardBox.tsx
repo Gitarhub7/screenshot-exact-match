@@ -7,7 +7,7 @@ import { TabLegend, TabView } from "@/components/music/TabView";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { FretboardLayers } from "@/lib/fretboard-layers";
 import { cn } from "@/lib/utils";
-import { chordSymbol, type Naming } from "@/music/core/theory";
+import { chordRolePc, chordSymbol, type ChordToneRole, type Naming } from "@/music/core/theory";
 import type { RealizedPiece, RealizedSegment } from "@/music/guitar/realize";
 import type { FretMarker } from "@/music/guitar/tab";
 
@@ -42,8 +42,8 @@ interface Props {
   layers?: FretboardLayers;
   onToggleLayer?: (id: keyof FretboardLayers) => void;
   showTargetLayer?: boolean;
-  /** When set, chord diagrams mark this pitch class as the exercise target. */
-  targetPc?: number | null;
+  /** When set, every chord diagram marks that chord's own target tone. */
+  targetRole?: ChordToneRole | null;
   lickPiece?: RealizedPiece | null;
   soloPiece?: RealizedPiece | null;
   tabMode?: TabContentMode;
@@ -77,7 +77,7 @@ export function FretboardBox({
   layers,
   onToggleLayer,
   showTargetLayer = false,
-  targetPc = null,
+  targetRole = null,
   lickPiece = null,
   soloPiece = null,
   tabMode = "akkordfolge",
@@ -106,10 +106,7 @@ export function FretboardBox({
   const tabPiece =
     activeTabMode === "lick" ? lickPiece : activeTabMode === "solo" ? soloPiece : piece;
   const tabBeat = beat;
-  const diagramTargetPc =
-    showTargetLayer && (layers ? layers.target : true) && targetPc !== null && targetPc >= 0
-      ? targetPc
-      : null;
+  const diagramTargetRole = showTargetLayer ? targetRole : null;
 
   const legend =
     layers && onToggleLayer ? (
@@ -144,7 +141,11 @@ export function FretboardBox({
               next={next}
               labels="notes"
               naming={naming}
-              targetPc={diagramTargetPc}
+              targetPc={
+                diagramTargetRole
+                  ? chordRolePc(segment.resolved.root, segment.resolved.quality, diagramTargetRole)
+                  : null
+              }
               {...(onSelectSegment ? { onClick: () => onSelectSegment(segment.index) } : {})}
             />
             {onEdit && editLabel && (

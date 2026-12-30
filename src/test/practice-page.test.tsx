@@ -70,6 +70,18 @@ function expectHiddenNoteNames() {
   for (const marker of markers) expect(marker.textContent).toBe("");
 }
 
+function diagramTargetNotes(): Record<string, string[]> {
+  const notes: Record<string, string[]> = {};
+  for (const diagram of screen.getAllByTestId("chord-diagram")) {
+    const name = diagram.querySelector(".font-display")?.textContent ?? "";
+    const marked = [...diagram.querySelectorAll('[data-target="true"]')].map(
+      (node) => node.textContent?.trim() ?? "",
+    );
+    notes[name] = [...new Set(marked)];
+  }
+  return notes;
+}
+
 describe("Übungen page", { timeout: 20000 }, () => {
   it("starts with the chord progression and switches between the three sections", () => {
     const section = renderPage();
@@ -113,9 +125,9 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByTestId("tab")).toBeInTheDocument();
     expect(screen.getByText("Aktuell")).toBeInTheDocument();
     expect(screen.getByText("Als Nächstes")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Tab-Inhalt" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Lick" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Solo" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lick" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Solo" })).toBeNull();
     expect(screen.queryByText(/Jede Lage zeigt/)).toBeNull();
     expect(screen.queryByText("Grundton des Akkords")).toBeNull();
     expect(screen.queryByText("weiterer Akkordton")).toBeNull();
@@ -209,7 +221,40 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByTestId("tab")).toBeInTheDocument();
   });
 
-  it("marks target tones on chord diagrams during a target-note exercise", async () => {
+  it("shows the Lick or Solo tab only while that exercise is running", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Alle Übungen" })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: "Lick" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Solo" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Alle Übungen" }));
+    const overview = within(screen.getByRole("dialog", { name: "Alle Übungen" }));
+    fireEvent.click(
+      overview
+        .getByText("4 · Ein-Takt-Lick in der Pentatonik")
+        .closest("li")!
+        .querySelector("button")!,
+    );
+    expect(screen.getByRole("group", { name: "Tab-Inhalt" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lick" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Solo" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
+    expect(screen.queryByRole("button", { name: "Lick" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Alle Übungen" }));
+    const again = within(screen.getByRole("dialog", { name: "Alle Übungen" }));
+    fireEvent.click(
+      again.getByText("7 · Kurzes Solo mit Tab").closest("li")!.querySelector("button")!,
+    );
+    expect(screen.getByRole("button", { name: "Solo" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Lick" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
+    expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
+  });
+
+  it("marks each chord diagram with that chord's own target tone", async () => {
     renderPage();
     expect(document.querySelector('[data-testid="chord-diagram"] [data-target="true"]')).toBeNull();
     await waitFor(() => {
@@ -218,11 +263,9 @@ describe("Übungen page", { timeout: 20000 }, () => {
     fireEvent.click(screen.getByRole("button", { name: "Alle Übungen" }));
     const overview = within(screen.getByRole("dialog", { name: "Alle Übungen" }));
     fireEvent.click(
-      overview.getByText("1 · Grundton als Anker").closest("li")!.querySelector("button")!,
+      overview.getByText("2 · Lande auf der Terz").closest("li")!.querySelector("button")!,
     );
-    expect(
-      document.querySelector('[data-testid="chord-diagram"] [data-target="true"]'),
-    ).not.toBeNull();
+    expect(diagramTargetNotes()).toEqual({ Am: ["C"], F: ["A"], C: ["E"], G: ["B"] });
     fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
     expect(document.querySelector('[data-testid="chord-diagram"] [data-target="true"]')).toBeNull();
   });

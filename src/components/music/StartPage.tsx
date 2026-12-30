@@ -238,7 +238,7 @@ export function StartPage() {
             nextIndex={nextSegment?.index ?? null}
             onSelectSegment={setSelectedSegment}
             showTargetLayer={Boolean(active?.kind === "target_note")}
-            targetPc={active?.kind === "target_note" ? focus.targetPc : null}
+            targetRole={active?.kind === "target_note" ? targetRole : null}
             emphasis
             stageClassName="fretboard-stage-hero"
             overlay={

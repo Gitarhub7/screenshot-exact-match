@@ -358,6 +358,11 @@ export function chordToneByRole(quality: ChordQuality, role: ChordToneRole): Int
   return byNumber([3]) ?? byNumber([4, 2]) ?? "1";
 }
 
+/** Pitch class of a chord-tone role, e.g. the third of Am is C. */
+export function chordRolePc(root: Note, quality: ChordQuality, role: ChordToneRole): number {
+  return mod(notePc(root) + interval(chordToneByRole(quality, role)).semitones, 12);
+}
+
 const ALIASES: Record<string, ChordQuality> = {
   "": "maj",
   maj: "maj",
