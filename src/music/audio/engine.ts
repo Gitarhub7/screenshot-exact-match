@@ -25,25 +25,50 @@ let master: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let electricCurve: Float32Array<ArrayBuffer> | null = null;
 
+type AudioContextConstructor = new () => AudioContext;
+
+function audioContextConstructor(): AudioContextConstructor | null {
+  if (typeof window === "undefined") return null;
+  const host = window as Window & { webkitAudioContext?: AudioContextConstructor };
+  return window.AudioContext ?? host.webkitAudioContext ?? null;
+}
+
 export function audioSupported(): boolean {
-  return typeof window !== "undefined" && typeof window.AudioContext !== "undefined";
+  return audioContextConstructor() !== null;
+}
+
+function createGraph(ctx: AudioContext): GainNode {
+  const gain = ctx.createGain();
+  gain.gain.value = 0.72;
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -18;
+  compressor.knee.value = 12;
+  compressor.ratio.value = 3.5;
+  compressor.attack.value = 0.004;
+  compressor.release.value = 0.18;
+  gain.connect(compressor).connect(ctx.destination);
+  return gain;
+}
+
+/** Creates and resumes the audio context during a tap, before any await. */
+export function unlockAudio(): void {
+  const Ctor = audioContextConstructor();
+  if (!Ctor) return;
+  if (!context) {
+    context = new Ctor();
+    master = createGraph(context);
+  }
+  if (context.state !== "running") void context.resume();
 }
 
 async function ensureContext(): Promise<AudioContext> {
   if (!audioSupported()) throw new Error("Dein Browser unterstützt keine Audio-Wiedergabe.");
-  if (!context) {
-    context = new AudioContext();
-    master = context.createGain();
-    master.gain.value = 0.72;
-    const compressor = context.createDynamicsCompressor();
-    compressor.threshold.value = -18;
-    compressor.knee.value = 12;
-    compressor.ratio.value = 3.5;
-    compressor.attack.value = 0.004;
-    compressor.release.value = 0.18;
-    master.connect(compressor).connect(context.destination);
-  }
+  unlockAudio();
+  if (!context) throw new Error("Dein Browser unterstützt keine Audio-Wiedergabe.");
   if (context.state !== "running") await context.resume();
+  if (context.state !== "running") {
+    throw new Error("Audio konnte nicht gestartet werden.");
+  }
   return context;
 }
 

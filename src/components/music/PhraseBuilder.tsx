@@ -82,7 +82,7 @@ export function MelodyBuilder({
   const [duration, setDuration] = useState(0.5);
   const [articulation, setArticulation] = useState<Articulation | "">("");
   const [beat, setBeat] = useState<number | null>(null);
-  const key = keyFromPc(pc, content.mode);
+  const key = useMemo(() => keyFromPc(pc, content.mode), [pc, content.mode]);
   const lage = clampPosition(position, maxFret);
   const piece = useMemo(() => {
     try {

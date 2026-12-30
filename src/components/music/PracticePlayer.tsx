@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { type Meter, METER_IDS, clampBpm } from "@/music/core/progression";
-import { type Playback, audioSupported, startPlayback } from "@/music/audio/engine";
+import { type Playback, audioSupported, startPlayback, unlockAudio } from "@/music/audio/engine";
 import { backingAudioEvents, guitarAudioEvents } from "@/music/audio/schedule";
 import type { GuitarType } from "@/music/guitar/fretboard";
 import type { RealizedPiece } from "@/music/guitar/realize";
@@ -42,6 +42,23 @@ export function formatDuration(seconds: number): string {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
+/** Stable identity of the music a loop should play, independent of object reuse. */
+function piecePlaybackKey(piece: RealizedPiece): string {
+  return [
+    piece.meter,
+    piece.totalBeats,
+    piece.beatsPerBar,
+    ...piece.segments.map(
+      (segment) =>
+        `${segment.start}:${segment.duration}:${segment.resolved.root}:${segment.resolved.quality}`,
+    ),
+    ...piece.notes.map(
+      (note) =>
+        `${note.start}:${note.duration}:${note.midi}:${note.string}:${note.articulation ?? ""}:${note.bendSemitones ?? ""}`,
+    ),
+  ].join("|");
+}
+
 /** Metronome and generated backing loop. Audio starts only on a tap. */
 export function PracticePlayer({
   piece,
@@ -70,6 +87,11 @@ export function PracticePlayer({
   onBeatRef.current = onBeat;
   const onElapsedRef = useRef(onElapsed);
   onElapsedRef.current = onElapsed;
+  const pieceRef = useRef(piece);
+  pieceRef.current = piece;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const playbackKey = `${piecePlaybackKey(piece)}|${settings.bpm}|${settings.meter}|${settings.countInBars}|${band}|${guitar}|${metronome}|${guitarType}`;
 
   const halt = useCallback(() => {
     playback.current?.stop();
@@ -89,16 +111,18 @@ export function PracticePlayer({
     setStarting(true);
     try {
       playback.current?.stop();
+      const currentPiece = pieceRef.current;
+      const currentSettings = settingsRef.current;
       const events = [
-        ...(guitar ? guitarAudioEvents(piece) : []),
-        ...(band ? backingAudioEvents(piece) : []),
+        ...(currentSettings.chords ? guitarAudioEvents(currentPiece) : []),
+        ...(currentSettings.beat ? backingAudioEvents(currentPiece) : []),
       ];
       playback.current = await startPlayback({
         events,
-        totalBeats: piece.totalBeats,
-        bpm: settings.bpm,
-        meter: settings.meter,
-        countInBars: settings.countInBars,
+        totalBeats: currentPiece.totalBeats,
+        bpm: currentSettings.bpm,
+        meter: currentSettings.meter,
+        countInBars: currentSettings.countInBars,
         metronome,
         loop: true,
         guitarType,
@@ -120,7 +144,7 @@ export function PracticePlayer({
     } finally {
       setStarting(false);
     }
-  }, [piece, settings.bpm, settings.meter, settings.countInBars, band, guitar, metronome, guitarType]);
+  }, [metronome, guitarType]);
 
   // Restart with the new music or settings while playing; never auto-start.
   const playingRef = useRef(false);
@@ -132,7 +156,7 @@ export function PracticePlayer({
       return;
     }
     if (playingRef.current) void launch();
-  }, [launch]);
+  }, [launch, playbackKey]);
 
   useEffect(() => {
     if (!playing) return;
@@ -150,6 +174,7 @@ export function PracticePlayer({
       halt();
       setPlaying(false);
     } else {
+      unlockAudio();
       void launch();
     }
   };

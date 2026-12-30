@@ -23,7 +23,6 @@ import type { RankedExercise } from "@/lib/exercise-catalog";
 import {
   chordSymbol,
   keyFromPc,
-  notePc,
   parseKeyId,
   type ChordToneRole,
 } from "@/music/core/theory";
@@ -53,8 +52,7 @@ export function StartPage() {
   const template =
     progressions.find((entry) => entry.template.id === DEFAULT_PROGRESSION_ID) ?? progressions[0];
   const content = template?.content ?? null;
-  const parsedKey = parseKeyId(DEFAULT_KEY_ID);
-  const key = parsedKey ? keyFromPc(notePc(parsedKey.tonic), "minor") : keyFromPc(9, "minor");
+  const key = useMemo(() => parseKeyId(DEFAULT_KEY_ID) ?? keyFromPc(9, "minor"), []);
   const naming = "international" as const;
   const maxFret = 15;
   const position = DEFAULT_POSITION.basis.western;
