@@ -187,3 +187,7 @@ export type BuilderTemplateType = (typeof BUILDER_TEMPLATE_TYPES)[number];
 export function isBuilderTemplateType(value: string): value is BuilderTemplateType {
   return (BUILDER_TEMPLATE_TYPES as readonly string[]).includes(value);
 }
+
+export function isProgressionTemplateType(value: string): value is "progression" {
+  return value === "progression";
+}

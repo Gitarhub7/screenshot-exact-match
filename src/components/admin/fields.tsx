@@ -161,6 +161,16 @@ export function CheckField({
   );
 }
 
+/** Says which kind of content an admin tab holds. */
+export function SectionIntro({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="space-y-1">
+      <h2 className="font-display text-xl font-semibold">{title}</h2>
+      <p className="max-w-3xl text-sm text-muted-foreground">{text}</p>
+    </div>
+  );
+}
+
 export function Notice({
   tone = "warning",
   title,

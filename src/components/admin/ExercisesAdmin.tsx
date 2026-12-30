@@ -11,6 +11,7 @@ import {
   LevelRing,
   Notice,
   RowActions,
+  SectionIntro,
   SelectField,
   StatusBadge,
   StatusField,
@@ -30,7 +31,7 @@ import {
   saveExercise,
   setExerciseStatus,
 } from "@/lib/admin/api";
-import { BUILDER_TYPE_LABELS } from "@/lib/admin/builder";
+import { BUILDER_TYPE_LABELS, type BuilderItem } from "@/lib/admin/builder";
 import {
   CATEGORY_LABELS,
   EXERCISE_POSITIONS,
@@ -59,14 +60,16 @@ import {
   hasErrors,
   isBundledSlug,
   kindLabel,
+  linkedBuilderId,
   scaleOptions,
   uniqueSlug,
   validateExercise,
   withCategory,
   withKind,
 } from "@/lib/admin/model";
+import { canLinkBuilderTab, linkableBuilderTypes } from "@/lib/builder-practice";
 import { EXERCISE_CATEGORIES, isExerciseCategory } from "@/lib/exercise-catalog";
-import type { ContentStatus } from "@/lib/template-status";
+import { type ContentStatus, STATUS_LABELS, isContentStatus } from "@/lib/template-status";
 import {
   CHORD_QUALITIES,
   CHORD_QUALITY_IDS,
@@ -155,6 +158,10 @@ export function ExercisesAdmin() {
 
   return (
     <div className="space-y-4">
+      <SectionIntro
+        title="Übungsaufgaben"
+        text="Aufgaben mit Anleitung, Schritten und Regeln, zum Beispiel für Zieltöne und Phrasierung. Festgelegte Licks, Solos und Akkordgriffe pflegst du im Builder und verknüpfst sie hier bei Bedarf."
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           {visible.length} von {items.length} Übungen
@@ -194,6 +201,11 @@ export function ExercisesAdmin() {
                       {item.isFree && (
                         <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold">
                           Free
+                        </span>
+                      )}
+                      {linkedBuilderId(item) && (
+                        <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold">
+                          Builder-Tab verknüpft
                         </span>
                       )}
                       {draftOnly && (
@@ -359,9 +371,19 @@ function ExerciseEditor({
                 rules={form.rules}
                 set={setRules}
                 errors={errors}
-                templates={templates}
               />
             </fieldset>
+            {canLinkBuilderTab(form.kind) && (
+              <fieldset className="min-w-0 space-y-3 rounded-lg border border-border p-3">
+                <legend className="px-1 text-sm font-semibold">Verknüpfter Builder-Tab</legend>
+                <TemplateField
+                  kind={form.kind}
+                  rules={form.rules}
+                  set={setRules}
+                  templates={templates}
+                />
+              </fieldset>
+            )}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <SelectField
                 label="Level"
@@ -480,19 +502,23 @@ function StepsField({
   );
 }
 
-function templateChoices(
-  kind: string,
-  templates: { id: string; type: string; title: string; status: string }[],
-) {
+type TemplateChoice = Pick<BuilderItem, "id" | "type" | "title" | "status">;
+
+function templateChoices(kind: string, templates: TemplateChoice[], linked: string) {
+  const types = linkableBuilderTypes(kind);
   return templates
-    .filter((item) => item.status !== "archived")
-    .filter((item) =>
-      kind === "chord_builder" ? item.type === "chord" : item.type === "lick" || item.type === "solo",
-    )
-    .map((item) => ({
-      value: item.id,
-      label: `${item.title} (${BUILDER_TYPE_LABELS[item.type as keyof typeof BUILDER_TYPE_LABELS] ?? item.type})`,
-    }));
+    .filter((item) => types.includes(item.type))
+    .filter((item) => item.status !== "archived" || item.id === linked)
+    .map((item) => {
+      const status =
+        item.status === "published"
+          ? ""
+          : `, ${isContentStatus(item.status) ? STATUS_LABELS[item.status] : item.status}`;
+      return {
+        value: item.id,
+        label: `${item.title} (${BUILDER_TYPE_LABELS[item.type]}${status})`,
+      };
+    });
 }
 
 function TemplateField({
@@ -504,16 +530,18 @@ function TemplateField({
   kind: string;
   rules: RulesForm;
   set: (patch: Partial<RulesForm>) => void;
-  templates: { id: string; type: string; title: string; status: string }[];
+  templates: TemplateChoice[];
 }) {
-  if (!["lick", "solo", "arpeggio", "chord_builder"].includes(kind)) return null;
   return (
     <SelectField
-      label="Vorlage"
+      label="Gespeicherter Builder-Tab"
       value={rules.templateId}
       onChange={(templateId) => set({ templateId })}
-      hint="Optional. Die Übung zeigt die festgelegte Melodie oder den Akkordgriff."
-      options={[{ value: "", label: "Keine Vorlage" }, ...templateChoices(kind, templates)]}
+      hint="Optional. Die Übung verweist nur auf diesen Tab. Töne und Griff bearbeitest du im Builder, und Nutzer sehen ihn erst nach der Veröffentlichung."
+      options={[
+        { value: "", label: "Kein Builder-Tab" },
+        ...templateChoices(kind, templates, rules.templateId),
+      ]}
     />
   );
 }
@@ -523,13 +551,11 @@ function RuleFields({
   rules,
   set,
   errors,
-  templates,
 }: {
   kind: string;
   rules: RulesForm;
   set: (patch: Partial<RulesForm>) => void;
   errors: Errors;
-  templates: { id: string; type: string; title: string; status: string }[];
 }) {
   const { naming } = useGuitar();
   const hideLabels = (
@@ -690,7 +716,6 @@ function RuleFields({
               errors={errors["pattern"]}
             />
           )}
-          <TemplateField kind={kind} rules={rules} set={set} templates={templates} />
         </div>
       );
     case "lick":
@@ -706,7 +731,6 @@ function RuleFields({
             errors={errors["bars"]}
           />
           <ScaleRuleFields rules={rules} set={set} errors={errors} rootField={rootField} />
-          <TemplateField kind={kind} rules={rules} set={set} templates={templates} />
         </div>
       );
     case "arpeggio":
@@ -731,7 +755,6 @@ function RuleFields({
           />
           {rootField("major")}
           <ScaleRuleFields rules={rules} set={set} errors={errors} rootField={rootField} />
-          <TemplateField kind={kind} rules={rules} set={set} templates={templates} />
         </div>
       );
     case "solo":
@@ -745,7 +768,6 @@ function RuleFields({
             hint="Leer lassen für eine freie Länge. Die Tab-Ansicht der Folge bleibt sichtbar."
             errors={errors["minBars"]}
           />
-          <TemplateField kind={kind} rules={rules} set={set} templates={templates} />
         </div>
       );
     case "free_improvisation":

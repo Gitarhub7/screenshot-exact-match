@@ -2,7 +2,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import { bundledTemplates, mergeBundledProgressions } from "@/lib/bundled-templates";
+import { bundledTemplates, mergeBundledTemplates } from "@/lib/bundled-templates";
 import {
   resolvePublishedExercises,
   type ExerciseRecord,
@@ -114,7 +114,7 @@ export const templatesQuery = queryOptions({
       .order("id");
     if (error) throw error;
     // Admins can read drafts too; practice pages only ever show published rows.
-    return data.length > 0 ? publicTemplates(mergeBundledProgressions(data)) : bundledTemplates();
+    return data.length > 0 ? publicTemplates(mergeBundledTemplates(data)) : bundledTemplates();
   },
   staleTime: 10 * 60_000,
 });
@@ -135,7 +135,7 @@ async function loadGuestTemplates(): Promise<Template[]> {
       EXERCISE_LOAD_TIMEOUT_MS,
     );
     if (error || !data) return bundled;
-    const published = publicTemplates(mergeBundledProgressions(data));
+    const published = publicTemplates(mergeBundledTemplates(data));
     if (published.length === 0) return bundled;
     return [
       ...published,

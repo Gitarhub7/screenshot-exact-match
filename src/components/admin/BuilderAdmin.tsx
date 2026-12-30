@@ -10,6 +10,7 @@ import {
   LevelRing,
   Notice,
   RowActions,
+  SectionIntro,
   SelectField,
   StatusBadge,
   TextField,
@@ -117,10 +118,14 @@ export function BuilderAdmin() {
 
   return (
     <div className="space-y-4">
+      <SectionIntro
+        title="Gespeicherte Builder-Tabs"
+        text="Festgelegte Licks, Solos und Akkordgriffe mit konkreten Tönen. Anleitungen, Schritte und Regeln für Übungsaufgaben pflegst du unter Übungen."
+      />
       {schemaNotice}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {visible.length} von {items.length} Vorlagen
+          {visible.length} von {items.length} Builder-Tabs
         </p>
         <div className="flex flex-wrap gap-2">
           {BUILDER_TEMPLATE_TYPES.map((type) => (

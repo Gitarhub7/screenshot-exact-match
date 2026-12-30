@@ -21,6 +21,8 @@ import {
   templateSortOrder,
   templateStatus,
 } from "@/lib/template-status";
+import { canLinkBuilderTab } from "@/lib/builder-practice";
+import { isProgressionTemplateType } from "@/music/core/content";
 import { romanNumeral, type ChordSpec, type ProgressionContent } from "@/music/core/progression";
 import {
   CHORD_QUALITY_IDS,
@@ -150,6 +152,11 @@ export function progressionFromRow(row: ManagedTemplate): ProgressionItem {
     raw: row.content,
     issues,
   };
+}
+
+/** Admin list of progressions. Other template types are dropped before any validation. */
+export function progressionsFromRows(rows: readonly ManagedTemplate[]): ProgressionItem[] {
+  return rows.filter((row) => isProgressionTemplateType(row.type)).map(progressionFromRow);
 }
 
 export function emptyProgressionForm(items: readonly ProgressionItem[]): ProgressionForm {
@@ -568,6 +575,8 @@ export function rulesContent(form: ExerciseForm): JsonObject {
   const sameKind = form.originalKind === form.kind;
   if (sameKind) {
     for (const [key, value] of Object.entries(form.rawContent)) {
+      // Builder tabs live in `templates`; an exercise only keeps a reference to one.
+      if (key === "templateId" || BUILDER_CONTENT_KEYS.has(key)) continue;
       // Fields this mechanic does not edit stay as they were.
       if (!EDITED_RULES[form.kind as ExerciseKind]?.includes(key)) content[key] = value;
     }
@@ -671,6 +680,16 @@ export function rulesContent(form: ExerciseForm): JsonObject {
       break;
   }
   return content;
+}
+
+/** Content that belongs to a saved builder tab and never to an exercise. */
+const BUILDER_CONTENT_KEYS = new Set(["events", "frets", "beats"]);
+
+/** Id of the builder tab an exercise links to, or null when it has none. */
+export function linkedBuilderId(item: Pick<ExerciseItem, "kind" | "content">): string | null {
+  if (!canLinkBuilderTab(item.kind)) return null;
+  const id = asObject(item.content)?.["templateId"];
+  return typeof id === "string" && id.trim() ? id.trim() : null;
 }
 
 const EDITED_RULES: Record<ExerciseKind, string[]> = {

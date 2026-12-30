@@ -16,18 +16,27 @@ import {
   type ProgressionItem,
   mergeBundledExercises,
   progressionContent,
-  progressionFromRow,
+  progressionsFromRows,
   rulesContent,
   toInt,
   uniqueSlug,
 } from "@/lib/admin/model";
-import { bundledTemplates, mergeBundledProgressions } from "@/lib/bundled-templates";
+import {
+  bundledTemplates,
+  mergeBundledBuilderTemplates,
+  mergeBundledProgressions,
+} from "@/lib/bundled-templates";
 import { errorMessage } from "@/lib/data";
 import {
   type ContentStatus,
   type ManagedTemplate,
   hasPublishingColumns,
 } from "@/lib/template-status";
+import {
+  BUILDER_TEMPLATE_TYPES,
+  isBuilderTemplateType,
+  isProgressionTemplateType,
+} from "@/music/core/content";
 
 export const ADMIN_QUERY_KEY = ["admin"] as const;
 
@@ -71,14 +80,14 @@ export const adminProgressionsQuery = queryOptions({
       .order("difficulty")
       .order("id");
     if (error) throw error;
-    const stored = data as ManagedTemplate[];
+    const stored = (data as ManagedTemplate[]).filter((row) => isProgressionTemplateType(row.type));
     const rows = mergeBundledProgressions(stored);
     let writable = stored[0] ? hasPublishingColumns(stored[0]) : false;
     if (stored.length === 0) {
       const probe = await templates().select("status, sort_order").limit(1);
       writable = !probe.error;
     }
-    return { items: rows.map(progressionFromRow), writable };
+    return { items: progressionsFromRows(rows), writable };
   },
 });
 
@@ -147,12 +156,14 @@ export const adminBuilderQuery = queryOptions({
   queryFn: async (): Promise<{ items: BuilderItem[]; writable: boolean }> => {
     const { data, error } = await templates()
       .select("*")
-      .in("type", ["lick", "solo", "chord"])
+      .in("type", [...BUILDER_TEMPLATE_TYPES])
       .order("difficulty")
       .order("id");
     if (error) throw error;
-    const stored = (data ?? []) as ManagedTemplate[];
-    const merged = mergeBundledProgressions(stored);
+    const stored = ((data ?? []) as ManagedTemplate[]).filter((row) =>
+      isBuilderTemplateType(row.type),
+    );
+    const merged = mergeBundledBuilderTemplates(stored);
     const items = merged
       .map(builderFromRow)
       .filter((item): item is BuilderItem => item !== null);
@@ -166,13 +177,13 @@ export const adminBuilderQuery = queryOptions({
 });
 
 async function storeBundledBuilder() {
-  const { data, error } = await templates().select("id").in("type", ["lick", "solo", "chord"]);
+  const { data, error } = await templates().select("id").in("type", [...BUILDER_TEMPLATE_TYPES]);
   if (error) throw error;
   const known = new Set((data ?? []).map((row: { id: string }) => row.id));
   const missing = bundledTemplates()
     .filter(
       (template) =>
-        (template.type === "lick" || template.type === "solo" || template.type === "chord") &&
+        isBuilderTemplateType(template.type) &&
         !known.has(template.id),
     )
     .map((template) => ({
@@ -192,6 +203,9 @@ async function storeBundledBuilder() {
 }
 
 export async function saveBuilder(form: BuilderForm, status: ContentStatus) {
+  if (!isBuilderTemplateType(form.type)) {
+    throw new Error("Im Builder lassen sich nur Licks, Solos und Akkorde speichern.");
+  }
   await storeBundledBuilder();
   const values = {
     title: form.title.trim(),
@@ -204,7 +218,7 @@ export async function saveBuilder(form: BuilderForm, status: ContentStatus) {
     type: form.type,
   };
   const request = form.originalId
-    ? templates().update(values).eq("id", form.originalId).in("type", ["lick", "solo", "chord"])
+    ? templates().update(values).eq("id", form.originalId).in("type", [...BUILDER_TEMPLATE_TYPES])
     : templates().insert({ ...values, id: form.id.trim().toLowerCase() });
   expectOne<unknown>(await request.select("id"));
 }
@@ -215,7 +229,7 @@ export async function setBuilderStatus(id: string, status: ContentStatus) {
     await templates()
       .update({ status, is_public: status === "published" })
       .eq("id", id)
-      .in("type", ["lick", "solo", "chord"])
+      .in("type", [...BUILDER_TEMPLATE_TYPES])
       .select("id"),
   );
 }
@@ -223,7 +237,7 @@ export async function setBuilderStatus(id: string, status: ContentStatus) {
 export async function deleteBuilder(id: string) {
   await storeBundledBuilder();
   expectOne<unknown>(
-    await templates().delete().eq("id", id).in("type", ["lick", "solo", "chord"]).select("id"),
+    await templates().delete().eq("id", id).in("type", [...BUILDER_TEMPLATE_TYPES]).select("id"),
   );
 }
 

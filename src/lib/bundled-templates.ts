@@ -1,5 +1,6 @@
 import type { Json, Tables } from "@/integrations/supabase/types";
 import { publicTemplates, templateSortOrder, type ManagedTemplate } from "@/lib/template-status";
+import { isBuilderTemplateType, isProgressionTemplateType } from "@/music/core/content";
 import { SEED_TEMPLATES } from "@/music/core/seed-templates";
 
 type Template = Tables<"templates">;
@@ -22,19 +23,20 @@ export function bundledTemplates(): Template[] {
   );
 }
 
-const BUNDLED_MERGE_TYPES = new Set(["progression", "lick", "solo", "chord"]);
-
 /**
- * Adds bundled progressions and builder templates the table still lacks and
+ * Adds bundled templates of the accepted types that the table still lacks and
  * fills the old default sort_order 0 from the seed, so the catalog stays
  * complete before SQL runs.
  */
-export function mergeBundledProgressions<T extends ManagedTemplate>(rows: readonly T[]): T[] {
-  const bundled = bundledTemplates().filter((template) => BUNDLED_MERGE_TYPES.has(template.type));
+function mergeBundled<T extends ManagedTemplate>(
+  rows: readonly T[],
+  accepts: (type: string) => boolean,
+): T[] {
+  const bundled = bundledTemplates().filter((template) => accepts(template.type));
   const seeds = new Map(bundled.map((template) => [template.id, template]));
   const merged: T[] = rows.map((row) => {
     const seed = seeds.get(row.id);
-    if (!seed || !BUNDLED_MERGE_TYPES.has(row.type)) return row;
+    if (!seed || !accepts(row.type)) return row;
     if (templateSortOrder(row) === 0 && seed.sort_order > 0) {
       return { ...row, sort_order: seed.sort_order };
     }
@@ -45,6 +47,30 @@ export function mergeBundledProgressions<T extends ManagedTemplate>(rows: readon
     if (!known.has(seed.id)) merged.push(seed as unknown as T);
   }
   return merged;
+}
+
+/** Only chord progressions, completed with the bundled ones. */
+export function mergeBundledProgressions<T extends ManagedTemplate>(rows: readonly T[]): T[] {
+  return mergeBundled(
+    rows.filter((row) => isProgressionTemplateType(row.type)),
+    isProgressionTemplateType,
+  );
+}
+
+/** Only saved builder tabs (lick, solo, chord), completed with the bundled ones. */
+export function mergeBundledBuilderTemplates<T extends ManagedTemplate>(rows: readonly T[]): T[] {
+  return mergeBundled(
+    rows.filter((row) => isBuilderTemplateType(row.type)),
+    isBuilderTemplateType,
+  );
+}
+
+/** The full catalog for practice pages; callers pick their type through `@/lib/templates`. */
+export function mergeBundledTemplates<T extends ManagedTemplate>(rows: readonly T[]): T[] {
+  return mergeBundled(
+    rows,
+    (type) => isProgressionTemplateType(type) || isBuilderTemplateType(type),
+  );
 }
 
 export const DEFAULT_PROGRESSION_ID = "00000000-0000-4000-8000-000000000006";

@@ -14,7 +14,7 @@ import { CompactSelect, Panel, SETTINGS_BAR, StateMessage } from "@/components/m
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { FretboardExerciseCard } from "@/components/music/FretboardExerciseCard";
 import { UserBuilderDock } from "@/components/music/UserBuilderDock";
-import { builderOffer, chordTemplate, melodyTemplate } from "@/lib/builder-practice";
+import { exerciseBuilder } from "@/lib/builder-practice";
 import { useGuitar } from "@/hooks/use-guitar";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
@@ -572,13 +572,11 @@ export function FretboardPractice({
             <div className="mt-4">
               {prompt && <p className="mb-3 text-sm font-medium">{prompt}</p>}
               <UserBuilderDock
-                offer={builderOffer(
+                {...exerciseBuilder(
+                  templates ?? bundledTemplates(),
                   active.kind,
-                  melodyTemplate(templates ?? bundledTemplates(), active.templateId),
-                  chordTemplate(templates ?? bundledTemplates(), active.templateId),
+                  active.templateId,
                 )}
-                melody={melodyTemplate(templates ?? bundledTemplates(), active.templateId)}
-                chord={chordTemplate(templates ?? bundledTemplates(), active.templateId)}
                 naming={naming}
                 maxFret={maxFret}
                 guitarType={guitarType}
@@ -633,13 +631,11 @@ export function FretboardPractice({
           {active && (
             <>
               <UserBuilderDock
-                offer={builderOffer(
+                {...exerciseBuilder(
+                  templates ?? bundledTemplates(),
                   active.kind,
-                  melodyTemplate(templates ?? bundledTemplates(), active.templateId),
-                  chordTemplate(templates ?? bundledTemplates(), active.templateId),
+                  active.templateId,
                 )}
-                melody={melodyTemplate(templates ?? bundledTemplates(), active.templateId)}
-                chord={chordTemplate(templates ?? bundledTemplates(), active.templateId)}
                 naming={naming}
                 maxFret={maxFret}
                 guitarType={guitarType}
