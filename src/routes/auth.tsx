@@ -52,7 +52,7 @@ const COPY: Record<AuthMode, { title: string; lead: string; action: string }> = 
   },
   signup: {
     title: "Konto erstellen",
-    lead: "In einer Minute bei deiner ersten Akkordfolge.",
+    lead: "Speichere deinen Fortschritt und öffne alle Übungen.",
     action: "Konto erstellen",
   },
   forgot: {
@@ -168,7 +168,7 @@ function AuthPage() {
       </Link>
       <p className="mt-3">
         <Link to="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-          Zurück zum Üben
+          Zur Startseite
         </Link>
       </p>
       <main className="mt-8 w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-soft">
@@ -237,7 +237,11 @@ function AuthPage() {
             <>
               <p>
                 Neu hier?{" "}
-                <Link to="/auth" search={modeSearch("signup")} className="font-semibold text-primary">
+                <Link
+                  to="/auth"
+                  search={modeSearch("signup")}
+                  className="font-semibold text-primary"
+                >
                   Konto erstellen
                 </Link>
               </p>

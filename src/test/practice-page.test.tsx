@@ -101,12 +101,17 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByRole("button", { name: "Grundton" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tonleiterton" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Grifftöne" })).toBeInTheDocument();
+    expect(params().queryByRole("combobox", { name: "Variante" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Variante" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Am anpassen" })).toBeInTheDocument();
+    expect(screen.queryByText(/Jede Lage zeigt/)).toBeNull();
     expect(screen.queryByText("Grundton des Akkords")).toBeNull();
     expect(screen.queryByText("weiterer Akkordton")).toBeNull();
     expect(screen.queryByText("Ton der Tonleiter")).toBeNull();
     expect(screen.queryByText("gespielter Griff")).toBeNull();
     const progressionSelect = params().getByRole("combobox", { name: "Wähle eine Akkordfolge" });
-    expect(progressionSelect).toHaveTextContent("Moll");
+    expect(progressionSelect).toHaveTextContent("Am – F – C – G");
+    expect(progressionSelect.textContent).not.toMatch(/Moll|Dur/);
     expect(progressionSelect.textContent).not.toMatch(/[ivxIVX]+ –/);
   });
 
@@ -196,7 +201,7 @@ describe("Übungen page", { timeout: 20000 }, () => {
     fireEvent.click(dialog.getByRole("button", { name: "Varianten zeigen" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("combobox", { name: "Wähle eine Akkordfolge" })).toHaveTextContent(
-      "Eigene Folge",
+      "D – A – Bm – G",
     );
   });
 });

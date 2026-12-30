@@ -1,18 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { PracticePage } from "@/components/music/PracticePage";
+import { StartPage } from "@/components/music/StartPage";
 import { StateMessage } from "@/components/music/controls";
-import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
-import { exercisesQuery, templatesQuery } from "@/lib/data";
+import { APP_DESCRIPTION, APP_NAME, APP_SLOGAN } from "@/config/app";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { authUserQuery, exercisesQuery, templatesQuery } from "@/lib/data";
 import { compact } from "@/lib/workspace-params";
 import { parseWorkspaceSearch, type WorkspaceSearch } from "@/lib/workspace-search";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): WorkspaceSearch => parseWorkspaceSearch(search),
+  validateSearch: (search: Record<string, unknown>): WorkspaceSearch =>
+    parseWorkspaceSearch(search),
   head: () => ({
     meta: [
-      { title: `Übungen – ${APP_NAME}` },
+      { title: `${APP_NAME} – ${APP_SLOGAN}` },
       { name: "description", content: APP_DESCRIPTION },
-      { property: "og:title", content: `${APP_NAME} – Akkordfolge üben` },
+      { property: "og:title", content: `${APP_NAME} – ${APP_SLOGAN}` },
       { property: "og:description", content: APP_DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -26,7 +30,7 @@ export const Route = createFileRoute("/")({
   component: HomeWorkspace,
   errorComponent: () => (
     <StateMessage
-      title="Die Übung konnte nicht geladen werden"
+      title="Die Seite konnte nicht geladen werden"
       text="Prüfe deine Verbindung und lade die Seite neu."
     />
   ),
@@ -35,16 +39,24 @@ export const Route = createFileRoute("/")({
 function HomeWorkspace() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  return (
-    <PracticePage
-      search={search}
-      onSearch={(patch) =>
-        void navigate({
-          search: (prev: WorkspaceSearch) => compact({ ...prev, ...patch }),
-          replace: true,
-          resetScroll: false,
-        })
-      }
-    />
-  );
+  const hydrated = useHydrated();
+  const { data: user, isPending } = useQuery(authUserQuery);
+  const authPending = !hydrated || isPending;
+
+  if (!authPending && user) {
+    return (
+      <PracticePage
+        search={search}
+        onSearch={(patch) =>
+          void navigate({
+            search: (prev: WorkspaceSearch) => compact({ ...prev, ...patch }),
+            replace: true,
+            resetScroll: false,
+          })
+        }
+      />
+    );
+  }
+
+  return <StartPage />;
 }

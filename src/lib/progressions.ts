@@ -19,14 +19,14 @@ export function progressionOptionLabel(content: ProgressionContent, title?: stri
   return custom ? `${custom} · ${mode}` : mode;
 }
 
-/** Closed practice-dropdown text: title if any, mode, then chords in the current key. */
+/** Closed practice-dropdown text: only the concrete chords in the current key. */
 export function progressionClosedLabel(
   content: ProgressionContent,
   key: Key,
   naming: Naming,
   title?: string,
 ): string {
-  return `${progressionOptionLabel(content, title)} · ${progressionChordLine(content, key, naming)}`;
+  return progressionChordLine(content, key, naming);
 }
 
 /** Chord names of a progression in the current tonic, using the progression's own mode. */

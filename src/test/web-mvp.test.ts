@@ -287,7 +287,7 @@ describe("guest workspace defaults and practice rules", () => {
     ).toBe("Em – C – G – D");
   });
 
-  it("puts title, mode and key-specific chords in the closed practice dropdown", () => {
+  it("puts only the concrete chords in the closed practice dropdown", () => {
     expect(progressionOptionLabel(SEED_PROGRESSIONS[6]!.content, SEED_PROGRESSIONS[6]!.title)).toBe(
       "Moll",
     );
@@ -298,7 +298,7 @@ describe("guest workspace defaults and practice rules", () => {
         "international",
         SEED_PROGRESSIONS[6]!.title,
       ),
-    ).toBe("Moll · Am – Dm – E – E");
+    ).toBe("Am – Dm – E – E");
     expect(
       progressionClosedLabel(
         SEED_PROGRESSIONS[6]!.content,
@@ -306,7 +306,7 @@ describe("guest workspace defaults and practice rules", () => {
         "international",
         SEED_PROGRESSIONS[6]!.title,
       ),
-    ).toBe("Moll · Em – Am – B – B");
+    ).toBe("Em – Am – B – B");
     expect(
       progressionClosedLabel(
         SEED_PROGRESSIONS[13]!.content,
@@ -314,7 +314,7 @@ describe("guest workspace defaults and practice rules", () => {
         "international",
         SEED_PROGRESSIONS[13]!.title,
       ),
-    ).toBe("Helle Doppelschleife · Dur · C – G – Am – F – C – G – F – G");
+    ).toBe("C – G – Am – F – C – G – F – G");
   });
 
   it("updates realized chords, diagrams and fretboard limits when control-bar values change", () => {

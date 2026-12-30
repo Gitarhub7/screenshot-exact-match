@@ -361,15 +361,19 @@ describe("practice page Lage dropdown", () => {
       expect(row).toHaveClass("xl:flex-nowrap");
       const bar = within(row);
       expect(bar.queryByText("Takt")).toBeNull();
-      for (const name of ["Wähle eine Akkordfolge", "Tonart", "Lage", "Variante", "Taktart"]) {
+      for (const name of ["Wähle eine Akkordfolge", "Tonart", "Lage", "Taktart"]) {
         expect(bar.getByRole("combobox", { name })).toBeInTheDocument();
       }
+      expect(bar.queryByRole("combobox", { name: "Variante" })).toBeNull();
       expect(screen.queryByRole("combobox", { name: "Anzeige" })).toBeNull();
+      expect(screen.queryByText(/Jede Lage zeigt/)).toBeNull();
       expect(row.compareDocumentPosition(stage()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-      fireEvent.change(bar.getByRole("combobox", { name: "Variante" }), {
-        target: { value: "aufgepeppt" },
-      });
+      const variants = screen.getByRole("group", { name: "Variante" });
+      expect(
+        stage().compareDocumentPosition(variants) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      fireEvent.click(within(variants).getByRole("button", { name: "Aufgepeppt" }));
       expect(onSearch).toHaveBeenCalledWith({ v: "aufgepeppt", p: undefined });
       expect(bar.getByRole("button", { name: "Loop starten" })).toBeEnabled();
       fireEvent.click(bar.getByRole("button", { name: "Tempo erhöhen" }));

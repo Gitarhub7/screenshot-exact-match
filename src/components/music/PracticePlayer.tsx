@@ -33,6 +33,8 @@ interface Props {
   leading?: ReactNode;
   /** Accessible name of the whole bar. */
   label?: string;
+  /** Homepage: show Beat and Backing switches next to Play. */
+  backingToggles?: boolean;
 }
 
 export function formatDuration(seconds: number): string {
@@ -51,6 +53,7 @@ export function PracticePlayer({
   onElapsed,
   leading,
   label = "Begleitloop",
+  backingToggles = false,
 }: Props) {
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -168,7 +171,7 @@ export function PracticePlayer({
           <div
             role="group"
             aria-label="Begleitloop"
-            className="col-span-2 mt-1 flex min-w-0 flex-wrap items-end justify-between gap-x-3 gap-y-2 border-t border-border pt-2.5 sm:mt-0 sm:justify-start sm:border-t-0 sm:pt-0 xl:shrink-0 xl:flex-nowrap xl:gap-x-2 xl:border-l xl:pl-2"
+            className="col-span-2 mt-1 flex min-w-0 flex-wrap items-end justify-start gap-x-3 gap-y-2 border-t border-border pt-2.5 sm:mt-0 sm:border-t-0 sm:pt-0 xl:shrink-0 xl:flex-nowrap xl:gap-x-2 xl:border-l xl:pl-2"
           >
             <div className="flex shrink-0 items-end gap-2">
               <Button
@@ -235,6 +238,36 @@ export function PracticePlayer({
                 <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
               </div>
             </div>
+            {backingToggles && (
+              <>
+                <div className="flex shrink-0 flex-col items-center gap-1">
+                  <Label htmlFor="layer-beat" className={`${SETTINGS_LABEL} leading-4`}>
+                    Puls
+                  </Label>
+                  <div className="flex h-10 items-center">
+                    <Switch
+                      id="layer-beat"
+                      aria-label="Puls"
+                      checked={settings.beat}
+                      onCheckedChange={(beat) => onSettings({ beat })}
+                    />
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-center gap-1">
+                  <Label htmlFor="layer-backing" className={`${SETTINGS_LABEL} leading-4`}>
+                    Backing
+                  </Label>
+                  <div className="flex h-10 items-center">
+                    <Switch
+                      id="layer-backing"
+                      aria-label="Backing"
+                      checked={settings.chords}
+                      onCheckedChange={(chords) => onSettings({ chords })}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>

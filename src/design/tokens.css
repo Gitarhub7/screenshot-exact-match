@@ -48,4 +48,7 @@
   --fretboard-tilt: 15deg;
   --fretboard-tilt-mobile: 7deg;
   --fretboard-tilt-reduced: 3deg;
+  --fretboard-hero-tilt: 32deg;
+  --fretboard-hero-tilt-mobile: 18deg;
+  --fretboard-hero-tilt-reduced: 4deg;
 }

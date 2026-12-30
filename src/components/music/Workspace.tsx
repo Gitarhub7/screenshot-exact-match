@@ -28,6 +28,7 @@ import {
   Panel,
   SETTINGS_BAR,
   SETTINGS_LABEL,
+  Segmented,
   StateMessage,
 } from "@/components/music/controls";
 import { Fretboard } from "@/components/music/Fretboard";
@@ -77,7 +78,7 @@ import {
   persistProgression,
   type SavedProgression,
 } from "@/lib/saved-progressions";
-import { LAGE_SPAN, lageOptionLabel, lageWindow } from "@/lib/neck-view";
+import { lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { readLoopSettings } from "@/lib/loop-settings";
 import { progressionTemplates } from "@/lib/templates";
 import {
@@ -355,14 +356,9 @@ export function Workspace({
     }
   };
 
-  const practiceChords = progressionChordLine(content, key, naming);
-  const progressionLabel = savedMatch
-    ? savedMatch.title
-    : search.c && !search.t
-      ? `Eigene Folge · ${practiceChords}`
-      : content
-        ? progressionClosedLabel(content, key, naming, template?.template.title)
-        : "Akkordfolge wählen";
+  const progressionLabel = content
+    ? progressionClosedLabel(content, key, naming, template?.template.title)
+    : "Akkordfolge wählen";
   const currentChordName = focusSegment
     ? chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)
     : "";
@@ -500,7 +496,6 @@ export function Workspace({
                 className="col-span-2 sm:w-56 xl:w-[13rem] xl:shrink-0"
                 label="Lage"
                 groupLabel="Handpositionen (sichtbarer Ausschnitt)"
-                describedBy="lage-hint"
                 value={wholeBoard ? -1 : position}
                 onChange={(next) => {
                   onSearch({ p: next });
@@ -513,17 +508,6 @@ export function Workspace({
                   })),
                   { value: -1, label: lageOptionLabel(null, maxFret) },
                 ]}
-              />
-              <CompactSelect
-                toolbar
-                className="-order-1 sm:order-none sm:w-32 xl:w-[7.5rem] xl:shrink-0"
-                label="Variante"
-                value={variant}
-                onChange={(next) => {
-                  onSearch({ v: next, p: undefined });
-                  setBoardReset((value) => value + 1);
-                }}
-                options={VARIANTS.map((entry) => ({ value: entry.id, label: entry.label }))}
               />
             </>
           }
@@ -557,13 +541,6 @@ export function Workspace({
               </div>
             )}
           </div>
-          <p
-            id="lage-hint"
-            className="text-[13px] leading-snug text-muted-foreground lg:max-w-md lg:text-right"
-          >
-            Jede Lage zeigt {LAGE_SPAN} Bünde. Die typischen Handpositionen liegen 2–3 Bünde
-            auseinander und überlappen sich.
-          </p>
         </div>
         <div
           className={
@@ -658,7 +635,8 @@ export function Workspace({
               )}
               {activeExercise.kind === "lick" && (
                 <p className="mt-2 text-sm font-medium">
-                  Spiele das Lick über {activeExercise.content.bars === 1 ? "einen Takt" : "ein bis zwei Takte"}.
+                  Spiele das Lick über{" "}
+                  {activeExercise.content.bars === 1 ? "einen Takt" : "ein bis zwei Takte"}.
                 </p>
               )}
               {activeExercise.kind === "free_improvisation" && (
@@ -737,39 +715,53 @@ export function Workspace({
       </Panel>
 
       <Panel title="Griffbilder" className="min-w-0 p-3 sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <Segmented
+            variant="switch"
+            label="Variante"
+            value={variant}
+            onChange={(next) => {
+              onSearch({ v: next, p: undefined });
+              setBoardReset((value) => value + 1);
+            }}
+            options={VARIANTS.map((entry) => ({
+              value: entry.id,
+              label: entry.label,
+              hint: entry.hint,
+            }))}
+          />
+        </div>
         <div className="flex max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-2">
           {piece.segments.map((segment) => {
             const current = segment.index === focusIndex;
             const next = nextSegment?.index === segment.index && !current;
+            const chordName = chordSymbol(segment.resolved.root, segment.resolved.quality, naming);
             return (
-              <ChordDiagram
-                key={segment.index}
-                voicing={segment.voicing}
-                root={segment.resolved.root}
-                quality={segment.resolved.quality}
-                name={chordSymbol(segment.resolved.root, segment.resolved.quality, naming)}
-                caption={romanNumeral(segment.chord, mode)}
-                active={current}
-                next={next}
-                labels="notes"
-                naming={naming}
-                onClick={() => setSelectedSegment(segment.index)}
-              />
+              <div key={segment.index} className="flex shrink-0 flex-col items-center gap-1">
+                <ChordDiagram
+                  voicing={segment.voicing}
+                  root={segment.resolved.root}
+                  quality={segment.resolved.quality}
+                  name={chordName}
+                  caption={romanNumeral(segment.chord, mode)}
+                  active={current}
+                  next={next}
+                  labels="notes"
+                  naming={naming}
+                  onClick={() => setSelectedSegment(segment.index)}
+                />
+                <Button
+                  variant="link"
+                  className="h-auto p-0 text-xs"
+                  onClick={() => setEditChord(segment.chordIndex)}
+                >
+                  {chordName} anpassen
+                </Button>
+              </div>
             );
           })}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          {focusSegment && (
-            <Button
-              variant="link"
-              className="h-auto p-0"
-              onClick={() => setEditChord(focusSegment.chordIndex)}
-            >
-              Akkordtyp von{" "}
-              {chordSymbol(focusSegment.resolved.root, focusSegment.resolved.quality, naming)}{" "}
-              ändern
-            </Button>
-          )}
           {chordChanged && (
             <Button
               className="h-9"

@@ -96,6 +96,10 @@ interface Props {
   resetKey?: string | number;
   allowWholeLage?: boolean;
   onLageChange?: (lage: number | null) => void;
+  /** Extra class on the perspective stage, e.g. the stronger homepage tilt. */
+  stageClassName?: string;
+  /** Larger note dots so names stay readable on a strongly tilted board. */
+  emphasis?: boolean;
 }
 
 /** Dark wooden fretboard, low E at the bottom. Everything shown comes from the marker list. */
@@ -115,6 +119,8 @@ export function Fretboard({
   resetKey,
   allowWholeLage = false,
   onLageChange,
+  stageClassName,
+  emphasis = false,
 }: Props) {
   const reduced = useReducedMotion();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -157,7 +163,7 @@ export function Fretboard({
 
   /** Keeps the visible slice inside the neck without rounding to whole frets. */
   const fit = (next: NeckView): NeckView => {
-    const { visible } = neckLayout(available, next.span);
+    const { visible } = neckLayout(available, next.span, { hero: emphasis });
     return { start: clamp(next.start, neckLow, neckEnd - visible), span: next.span };
   };
   const view = fit(manual?.view ?? base);
@@ -227,11 +233,14 @@ export function Fretboard({
     lageTimer.current = window.setTimeout(() => gesture.current.settle(), 180);
   };
 
-  const layout = neckLayout(available, view.span);
-  const { cell, gap, radius, ring, fretX, wireX, slotX, stringY, boardTop, boardBottom } = layout;
+  const layout = neckLayout(available, view.span, { hero: emphasis });
+  const { cell, gap, fretX, wireX, slotX, stringY, boardTop, boardBottom } = layout;
+  const radius = emphasis ? Math.min(layout.radius * 1.12, 22) : layout.radius;
+  const ring = emphasis ? radius + 4 : layout.ring;
+  const noteSize = emphasis ? Math.min(layout.fontSize * 1.12, 20) : layout.fontSize;
   const pannable = interactive || layout.clipped;
 
-  const slotPixels = () => neckLayout(available, currentView().span).cell;
+  const slotPixels = () => neckLayout(available, currentView().span, { hero: emphasis }).cell;
 
   const moveTo = (start: number) => updateView({ ...currentView(), start });
 
@@ -292,11 +301,13 @@ export function Fretboard({
   };
 
   const zoom = (from: NeckView, factor: number, anchor = 0.5) => {
-    const shown = neckLayout(available, from.span).visible;
+    const shown = neckLayout(available, from.span, { hero: emphasis }).visible;
     const zoomed = zoomNeckView({ start: from.start, span: shown }, neckMax, factor, anchor);
     // Zooming out past what fits legibly means the whole neck.
-    const span = neckLayout(available, zoomed.span).clipped ? neckMax + 1 : zoomed.span;
-    const visible = neckLayout(available, span).visible;
+    const span = neckLayout(available, zoomed.span, { hero: emphasis }).clipped
+      ? neckMax + 1
+      : zoomed.span;
+    const visible = neckLayout(available, span, { hero: emphasis }).visible;
     const focus = from.start + shown * anchor;
     updateView({ start: focus - visible * anchor, span });
   };
@@ -547,7 +558,7 @@ export function Fretboard({
                     <text
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fontSize={marker.label.length > 2 ? layout.fontSize * 0.8 : layout.fontSize}
+                      fontSize={marker.label.length > 2 ? noteSize * 0.8 : noteSize}
                       className={`${text} font-bold`}
                     >
                       {marker.label}
@@ -575,12 +586,16 @@ export function Fretboard({
     revealed,
     pickAny,
     selectable,
+    emphasis,
+    noteSize,
+    radius,
+    ring,
   ]);
 
   return (
     <div
       ref={stageRef}
-      className="fretboard-stage w-full max-w-full overscroll-x-contain"
+      className={`fretboard-stage w-full max-w-full overscroll-x-contain${stageClassName ? ` ${stageClassName}` : ""}`}
       data-testid="fretboard"
       data-low-fret={low}
       data-high-fret={high}

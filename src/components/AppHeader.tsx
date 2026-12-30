@@ -43,7 +43,13 @@ export function headerAuthState(input: {
   };
 }
 
-export function AppHeader({ compact = false }: { compact?: boolean }) {
+export function AppHeader({
+  compact = false,
+  hideSlogan = false,
+}: {
+  compact?: boolean;
+  hideSlogan?: boolean;
+}) {
   const hydrated = useHydrated();
   const { data: user, isPending: authPending } = useQuery(authUserQuery);
   const navigate = useNavigate();
@@ -82,9 +88,11 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
           <Link to="/" aria-label="Zur Startseite" className="shrink-0">
             <Logo />
           </Link>
-          <p className="hidden min-w-0 flex-1 truncate font-display text-sm text-muted-foreground lg:block">
-            {APP_SLOGAN}
-          </p>
+          {!hideSlogan && (
+            <p className="hidden min-w-0 flex-1 truncate font-display text-sm text-muted-foreground lg:block">
+              {APP_SLOGAN}
+            </p>
+          )}
           {!compact && (
             <nav aria-label="Hauptnavigation" className="ml-auto hidden items-center gap-1 md:flex">
               {NAV.map((item) => (
@@ -96,14 +104,21 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
                 >
                   {item.label}
                   {auth.showLoginHints && LOGIN_PATHS.has(item.to) ? (
-                    <span className="ml-1 text-[11px] font-normal text-muted-foreground">Login</span>
+                    <span className="ml-1 text-[11px] font-normal text-muted-foreground">
+                      Login
+                    </span>
                   ) : null}
                 </Link>
               ))}
             </nav>
           )}
           {auth.showLogout ? (
-            <Button variant="ghost" size="sm" onClick={signOut} className="ml-auto shrink-0 md:ml-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={signOut}
+              className="ml-auto shrink-0 md:ml-0"
+            >
               <LogOut /> Abmelden
             </Button>
           ) : auth.showLogin ? (
@@ -123,9 +138,11 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
             />
           )}
         </div>
-        <p className="truncate border-t border-border/70 px-4 py-1.5 font-display text-xs text-muted-foreground lg:hidden">
-          {APP_SLOGAN}
-        </p>
+        {!hideSlogan && (
+          <p className="truncate border-t border-border/70 px-4 py-1.5 font-display text-xs text-muted-foreground lg:hidden">
+            {APP_SLOGAN}
+          </p>
+        )}
       </header>
       {!compact && (
         <nav

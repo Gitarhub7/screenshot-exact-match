@@ -55,5 +55,7 @@ export function signupLeadForPath(path: string | null | undefined): string {
   if (isFretboardPractice(path)) return "Erstelle ein Konto, um die Griffbrettübungen zu öffnen.";
   if (pathname.startsWith("/profil")) return "Erstelle ein Konto, um dein Profil zu öffnen.";
   if (pathname.startsWith("/dashboard")) return "Erstelle ein Konto, um Heute zu öffnen.";
+  if (pathname === "/")
+    return "Erstelle ein Konto, um deinen Fortschritt zu speichern und alle Übungen zu öffnen.";
   return "In einer Minute bei deiner ersten Akkordfolge.";
 }

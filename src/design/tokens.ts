@@ -9,7 +9,7 @@ export const brand = {
   wordmark: "gitarhub",
   wordmarkSuffix: "",
   slogan: "Du kennst die Akkorde. Jetzt mach Musik daraus.",
-  lead: "Wähle eine Akkordfolge, sieh die passenden Töne auf dem Griffbrett und starte direkt mit der nächsten Übung.",
+  lead: "Lerne über echte Akkordfolgen welche Töne wann passen bis du frei in jeder Tonart und Lage spielst.",
 } as const;
 
 /** Open ring with an amber dot. No instrument in the mark. */
@@ -149,6 +149,9 @@ export const motion = {
   tilt: "15deg",
   tiltMobile: "7deg",
   tiltReduced: "3deg",
+  heroTilt: "32deg",
+  heroTiltMobile: "18deg",
+  heroTiltReduced: "4deg",
 } as const;
 
 export const tokens = {

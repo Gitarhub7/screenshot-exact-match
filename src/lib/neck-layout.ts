@@ -39,26 +39,32 @@ export interface NeckLayout {
  * Pixel layout of a neck showing `span` fret slots. A Lage keeps the compact
  * proportions of a real neck; wider views grow into the available space and,
  * once notes would get too small, show a pannable part of it.
+ * The homepage hero uses the full width so the wooden neck is the body of the page.
  */
-export function neckLayout(available: number, span: number): NeckLayout {
+export function neckLayout(
+  available: number,
+  span: number,
+  options?: { hero?: boolean },
+): NeckLayout {
+  const hero = options?.hero === true;
   const compact = available < 560;
   const gutter = compact ? 24 : 34;
   const room = Math.max(160, available - gutter);
-  const gap = compact ? 36 : 38;
-  const maxRadius = compact ? 14 : 16;
+  const gap = hero ? (compact ? 40 : 48) : compact ? 36 : 38;
+  const maxRadius = hero ? (compact ? 17 : 22) : compact ? 14 : 16;
 
   const preferred = Math.round(gap * 2.63);
   const base = Math.min(room, BASE_SLOTS * preferred);
   // Wider views may use the full width before their fret spaces shrink below this.
   const roomy = Math.round(gap * 1.6);
-  const width = Math.min(room, Math.max(base, span * roomy));
+  const width = hero ? room : Math.min(room, Math.max(base, span * roomy));
 
   const capacity = Math.max(1, Math.floor(room / MIN_CELL));
   const clipped = span > capacity + 1e-6;
   const visible = clipped ? capacity : Math.max(1, span);
   const cell = width / visible;
 
-  const radius = Math.min(maxRadius, cell * 0.42);
+  const radius = Math.min(maxRadius, cell * (hero ? 0.38 : 0.42));
   const ring = radius + (compact ? 3 : 3.5);
   const outer = Math.ceil(ring * 1.16 + 1.5);
   const margin = Math.ceil(radius + 3);
@@ -80,7 +86,7 @@ export function neckLayout(available: number, span: number): NeckLayout {
     cell,
     radius,
     ring,
-    fontSize: clamp(radius, 11, 16),
+    fontSize: clamp(radius, 11, hero ? 20 : 16),
     numberSize,
     boardTop,
     boardBottom,
