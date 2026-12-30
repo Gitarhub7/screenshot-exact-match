@@ -130,7 +130,7 @@ export function PracticePlayer({
       const currentPiece = pieceRef.current;
       const currentSettings = settingsRef.current;
       const events = [
-        ...((startMode || currentSettings.chords) ? guitarAudioEvents(currentPiece) : []),
+        ...(startMode || currentSettings.chords ? guitarAudioEvents(currentPiece) : []),
         ...(!startMode && currentSettings.beat ? backingAudioEvents(currentPiece) : []),
       ];
       playback.current = await startPlayback({
@@ -199,6 +199,31 @@ export function PracticePlayer({
       void launch();
     }
   };
+
+  const toggleRef = useRef(toggle);
+  toggleRef.current = toggle;
+  const startingRef = useRef(starting);
+  startingRef.current = starting;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space" && event.key !== " ") return;
+      if (event.repeat) return;
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) {
+          return;
+        }
+      }
+      if (document.querySelector("[role='dialog']")) return;
+      event.preventDefault();
+      if (startingRef.current) return;
+      toggleRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const cancel = () => {
     halt();
@@ -278,15 +303,15 @@ export function PracticePlayer({
                   </Button>
                 )
               ) : (
-              <Button
-                type="button"
-                onClick={toggle}
-                disabled={starting}
-                className="h-10 w-10 shrink-0 rounded-full p-0 [&_svg]:size-4"
-                aria-label={playing ? "Stopp" : "Loop starten"}
-              >
-                {playing ? <Square /> : <Play />}
-              </Button>
+                <Button
+                  type="button"
+                  onClick={toggle}
+                  disabled={starting}
+                  className="h-10 w-10 shrink-0 rounded-full p-0 [&_svg]:size-4"
+                  aria-label={playing ? "Stopp" : "Loop starten"}
+                >
+                  {playing ? <Square /> : <Play />}
+                </Button>
               )}
               <div className="flex flex-col gap-1">
                 <span aria-hidden className={`${SETTINGS_LABEL} text-center`}>
@@ -341,14 +366,14 @@ export function PracticePlayer({
               </p>
             )}
             {!startMode && (
-            <div className="flex shrink-0 flex-col items-center gap-1">
-              <Label htmlFor="layer-metronome" className={`${SETTINGS_LABEL} leading-4`}>
-                Metronom
-              </Label>
-              <div className="flex h-10 items-center">
-                <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
+              <div className="flex shrink-0 flex-col items-center gap-1">
+                <Label htmlFor="layer-metronome" className={`${SETTINGS_LABEL} leading-4`}>
+                  Metronom
+                </Label>
+                <div className="flex h-10 items-center">
+                  <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
+                </div>
               </div>
-            </div>
             )}
             {backingToggles && !startMode && (
               <>

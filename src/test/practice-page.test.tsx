@@ -7,6 +7,7 @@ import { PracticePage } from "@/components/music/PracticePage";
 import { bundledExercises } from "@/lib/bundled-exercises";
 import { bundledTemplates } from "@/lib/bundled-templates";
 import type { WorkspaceSearch } from "@/lib/workspace-search";
+import { SEED_PROGRESSIONS } from "@/music/core/seed-templates";
 
 vi.mock("@/lib/data", () => ({
   authUserQuery: { queryKey: ["auth-user"], queryFn: async () => null },
@@ -23,7 +24,10 @@ vi.mock("@tanstack/react-router", async (original) => ({
   useNavigate: () => async () => {},
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 function renderPage(user: { id: string } | null = { id: "test-user" }) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
@@ -110,6 +114,8 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByText("Aktuell")).toBeInTheDocument();
     expect(screen.getByText("Als Nächstes")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Tab-Inhalt" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lick" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Solo" })).toBeInTheDocument();
     expect(screen.queryByText(/Jede Lage zeigt/)).toBeNull();
     expect(screen.queryByText("Grundton des Akkords")).toBeNull();
     expect(screen.queryByText("weiterer Akkordton")).toBeNull();
@@ -195,6 +201,32 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByText("Saiten vorwärts benennen")).toBeInTheDocument();
   });
 
+  it("hides Lick and Solo tabs for guests until a matching exercise is unlocked", () => {
+    renderPage(null);
+    expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lick" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Solo" })).toBeNull();
+    expect(screen.getByTestId("tab")).toBeInTheDocument();
+  });
+
+  it("marks target tones on chord diagrams during a target-note exercise", async () => {
+    renderPage();
+    expect(document.querySelector('[data-testid="chord-diagram"] [data-target="true"]')).toBeNull();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Alle Übungen" })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Alle Übungen" }));
+    const overview = within(screen.getByRole("dialog", { name: "Alle Übungen" }));
+    fireEvent.click(
+      overview.getByText("1 · Grundton als Anker").closest("li")!.querySelector("button")!,
+    );
+    expect(
+      document.querySelector('[data-testid="chord-diagram"] [data-target="true"]'),
+    ).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
+    expect(document.querySelector('[data-testid="chord-diagram"] [data-target="true"]')).toBeNull();
+  });
+
   it("opens all chord progressions in a dialog and applies the choice", () => {
     renderPage(null);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -209,5 +241,42 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByRole("combobox", { name: "Wähle eine Akkordfolge" })).toHaveTextContent(
       "D – A – Bm – G",
     );
+  });
+
+  it("edits and deletes a saved chord progression", async () => {
+    localStorage.setItem(
+      "gitarhub.savedProgressions.guest",
+      JSON.stringify([
+        {
+          id: "saved-1",
+          title: "Meine Folge",
+          content: SEED_PROGRESSIONS[0]!.content,
+          keyId: "Am",
+          createdAt: "2026-12-30T00:00:00.000Z",
+        },
+      ]),
+    );
+    renderPage(null);
+    fireEvent.click(screen.getByRole("button", { name: "Alle Akkordfolgen" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Alle Akkordfolgen" }));
+    await waitFor(() => {
+      expect(dialog.getByText("Meine Folge")).toBeInTheDocument();
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Bearbeiten" }));
+    const edit = within(screen.getByRole("dialog", { name: "Akkordfolge bearbeiten" }));
+    fireEvent.change(edit.getByLabelText("Name"), { target: { value: "Neue Folge" } });
+    fireEvent.change(edit.getByLabelText("Akkorde"), { target: { value: "Am F C G" } });
+    fireEvent.click(edit.getByRole("button", { name: "Speichern" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Akkordfolge bearbeiten" })).toBeNull();
+      expect(screen.getByText("Neue Folge")).toBeInTheDocument();
+    });
+    const again = within(screen.getByRole("dialog", { name: "Alle Akkordfolgen" }));
+    fireEvent.click(again.getByRole("button", { name: "Löschen" }));
+    const confirm = within(screen.getByRole("dialog", { name: "Akkordfolge löschen" }));
+    fireEvent.click(confirm.getByRole("button", { name: "Löschen" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Neue Folge")).toBeNull();
+    });
   });
 });

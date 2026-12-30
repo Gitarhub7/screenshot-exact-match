@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { FretboardBox, type TabContentMode } from "@/components/music/FretboardBox";
+import { FretboardBox } from "@/components/music/FretboardBox";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { StartPracticeLink, StartSections } from "@/components/music/StartSections";
 import { DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
@@ -25,10 +25,10 @@ import {
   startTrialProgress,
   startTrialShort,
 } from "@/lib/start-exercises";
-import { lickTemplates, progressionTemplates, soloTemplates } from "@/lib/templates";
+import { progressionTemplates } from "@/lib/templates";
 import type { RankedExercise } from "@/lib/exercise-catalog";
 import { keyFromPc, parseKeyId, type ChordToneRole } from "@/music/core/theory";
-import { DEFAULT_POSITION, realizeLick, realizeProgression } from "@/music/guitar/realize";
+import { DEFAULT_POSITION, realizeProgression } from "@/music/guitar/realize";
 import { chordFocus } from "@/music/guitar/tab";
 
 const ROLE_LABEL: Record<ChordToneRole, string> = {
@@ -65,7 +65,6 @@ export function StartPage() {
   const [playing, setPlaying] = useState(false);
   const [completed, setCompleted] = useState<string[]>([]);
   const [active, setActive] = useState<RankedExercise | null>(null);
-  const [tabMode, setTabMode] = useState<TabContentMode>("akkordfolge");
   const [player, setPlayer] = useState<PlayerSettings>({
     bpm: 100,
     meter: "4/4",
@@ -102,26 +101,6 @@ export function StartPage() {
         : null,
     [content, key, player.barsPerChord, position],
   );
-
-  const lickPiece = useMemo(() => {
-    const lick = lickTemplates(templates)[0];
-    if (!lick) return null;
-    try {
-      return realizeLick(lick.content, key, { maxFret, position });
-    } catch {
-      return null;
-    }
-  }, [templates, key, position]);
-
-  const soloPiece = useMemo(() => {
-    const solo = soloTemplates(templates)[0];
-    if (!solo) return null;
-    try {
-      return realizeLick(solo.content, key, { maxFret, position });
-    } catch {
-      return null;
-    }
-  }, [templates, key, position]);
 
   if (!content || !piece) {
     return (
@@ -259,10 +238,7 @@ export function StartPage() {
             nextIndex={nextSegment?.index ?? null}
             onSelectSegment={setSelectedSegment}
             showTargetLayer={Boolean(active?.kind === "target_note")}
-            lickPiece={lickPiece}
-            soloPiece={soloPiece}
-            tabMode={tabMode}
-            onTabMode={setTabMode}
+            targetPc={active?.kind === "target_note" ? focus.targetPc : null}
             emphasis
             stageClassName="fretboard-stage-hero"
             overlay={
@@ -294,7 +270,13 @@ export function StartPage() {
               settings={player}
               startMode
               onSettings={(patch) =>
-                setPlayer((state) => ({ ...state, ...patch, meter: "4/4", beat: false, chords: true }))
+                setPlayer((state) => ({
+                  ...state,
+                  ...patch,
+                  meter: "4/4",
+                  beat: false,
+                  chords: true,
+                }))
               }
               onBeat={onBeat}
               onCount={setCount}

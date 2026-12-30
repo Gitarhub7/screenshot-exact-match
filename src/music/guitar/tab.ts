@@ -146,6 +146,8 @@ export interface ChordFocus {
   highFret: number;
   targetLabel: string;
   targetNote: string;
+  /** Pitch class of the target tone for the next chord, or -1 when none. */
+  targetPc: number;
 }
 
 /**
@@ -165,7 +167,9 @@ export function chordFocus(
   },
 ): ChordFocus {
   const segment = piece.segments[segmentIndex] ?? piece.segments[0];
-  if (!segment) return { markers: [], lowFret: 0, highFret: 4, targetLabel: "", targetNote: "" };
+  if (!segment) {
+    return { markers: [], lowFret: 0, highFret: 4, targetLabel: "", targetNote: "", targetPc: -1 };
+  }
   const played = new Map<string, PlayedNote>();
   for (const note of piece.notes) {
     if (note.segment === segment.index) played.set(`${note.string}:${note.fret}`, note);
@@ -236,6 +240,7 @@ export function chordFocus(
     highFret,
     targetLabel: targetTone,
     targetNote: formatNote(spellPc(targetPc, piece.key, next.resolved), options.naming),
+    targetPc,
   };
 }
 

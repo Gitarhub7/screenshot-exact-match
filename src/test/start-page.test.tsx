@@ -73,7 +73,9 @@ describe("guest homepage", { timeout: 20000 }, () => {
     expect(screen.queryByRole("switch", { name: "Metronom" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Beat" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Akkorde" })).toBeNull();
-    expect(screen.getByText("A-Moll · 100 BPM · Taktart 4/4 · mit Akkordbegleitung")).toBeInTheDocument();
+    expect(
+      screen.getByText("A-Moll · 100 BPM · Taktart 4/4 · mit Akkordbegleitung"),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("fretboard")).toHaveClass("fretboard-stage-hero");
     expect(screen.getAllByTestId("fret-marker").length).toBeGreaterThan(0);
     expect(screen.getAllByTestId("chord-diagram").length).toBeGreaterThan(0);
@@ -92,21 +94,19 @@ describe("guest homepage", { timeout: 20000 }, () => {
     });
   });
 
-  it("switches the tab between Akkordfolge, Lick and Solo", () => {
+  it("hides Lick and Solo tabs and marks target tones on the trial chord diagrams", async () => {
     renderStart();
-    const tabs = screen.getByRole("group", { name: "Tab-Inhalt" });
-    expect(within(tabs).getByRole("button", { name: "Akkordfolge" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    fireEvent.click(within(tabs).getByRole("button", { name: "Lick" }));
-    expect(within(tabs).getByRole("button", { name: "Lick" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Zurück" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Zurück" }));
-    expect(within(tabs).getByRole("button", { name: "Akkordfolge" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lick" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Solo" })).toBeNull();
+    expect(screen.getByTestId("tab")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-testid="chord-diagram"] [data-target="true"]'),
+      ).not.toBeNull();
+    });
+    fireEvent.click(within(trialCard("Drei Töne")).getByRole("button", { name: "Übung starten" }));
+    expect(document.querySelector('[data-testid="chord-diagram"] [data-target="true"]')).toBeNull();
   });
 
   it("explains the concept below the trials in the intended order", () => {

@@ -21,8 +21,10 @@ import { lageFromView, panNeckView, viewForLage, zoomNeckView } from "@/lib/neck
 import { DEFAULT_LOOP_SETTINGS, readLoopSettings, writeLoopSettings } from "@/lib/loop-settings";
 import {
   contentWithQualities,
+  deleteProgression,
   saveProgression,
   readSavedProgressions,
+  updateProgression,
 } from "@/lib/saved-progressions";
 import {
   FRETBOARD_EXERCISES,
@@ -623,6 +625,11 @@ describe("login return path and consistent dashboard keys", () => {
     });
     expect(readSavedProgressions(owner)[0]?.id).toBe(saved.id);
     expect(readSavedProgressions(owner)[0]?.content.chords[0]?.quality).toBe("m7");
+    const renamed = updateProgression(owner, saved.id, { title: "Am7 neu" });
+    expect(renamed.title).toBe("Am7 neu");
+    expect(readSavedProgressions(owner)[0]?.title).toBe("Am7 neu");
+    deleteProgression(owner, saved.id);
+    expect(readSavedProgressions(owner)).toEqual([]);
   });
 
   it("keeps backing-loop defaults until the profile stores other values", () => {

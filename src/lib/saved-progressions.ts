@@ -167,6 +167,102 @@ export async function persistProgression(
   }
 }
 
+export interface SavedProgressionPatch {
+  title?: string;
+  content?: ProgressionContent;
+  keyId?: string;
+}
+
+export function updateProgression(
+  ownerId: string,
+  id: string,
+  patch: SavedProgressionPatch,
+): SavedProgression {
+  const existing = readSavedProgressions(ownerId);
+  const current = existing.find((entry) => entry.id === id);
+  if (!current) throw new Error("Diese Akkordfolge gibt es nicht mehr.");
+  const updated: SavedProgression = {
+    ...current,
+    title: patch.title?.trim() || current.title,
+    content: patch.content ?? current.content,
+    keyId: patch.keyId ?? current.keyId,
+  };
+  writeSavedProgressions(
+    ownerId,
+    existing.map((entry) => (entry.id === id ? updated : entry)),
+  );
+  return updated;
+}
+
+export function deleteProgression(ownerId: string, id: string): void {
+  writeSavedProgressions(
+    ownerId,
+    readSavedProgressions(ownerId).filter((entry) => entry.id !== id),
+  );
+}
+
+async function updateRemoteProgression(
+  id: string,
+  patch: SavedProgressionPatch,
+): Promise<SavedProgression> {
+  const payload: { title?: string; key?: string; content?: NonNullable<Json> } = {};
+  if (patch.title?.trim()) payload.title = patch.title.trim();
+  if (patch.keyId) payload.key = patch.keyId;
+  if (patch.content) payload.content = patch.content as unknown as NonNullable<Json>;
+  const { data, error } = await supabase
+    .from("saved_progressions")
+    .update(payload)
+    .eq("id", id)
+    .select("id, title, key, content, created_at")
+    .single();
+  if (error) throw error;
+  const saved = fromRow(data);
+  if (!saved) throw new Error("Die Akkordfolge konnte nicht geändert werden.");
+  return saved;
+}
+
+async function deleteRemoteProgression(id: string): Promise<void> {
+  const { error } = await supabase.from("saved_progressions").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function persistUpdateProgression(
+  userId: string | undefined,
+  id: string,
+  patch: SavedProgressionPatch,
+): Promise<SavedProgression> {
+  if (!userId) return updateProgression(progressionOwnerId(undefined), id, patch);
+  try {
+    const updated = await updateRemoteProgression(id, patch);
+    const local = readSavedProgressions(userId);
+    if (local.some((entry) => entry.id === id)) {
+      writeSavedProgressions(
+        userId,
+        local.map((entry) => (entry.id === id ? updated : entry)),
+      );
+    }
+    return updated;
+  } catch {
+    return updateProgression(userId, id, patch);
+  }
+}
+
+export async function persistDeleteProgression(
+  userId: string | undefined,
+  id: string,
+): Promise<void> {
+  if (!userId) {
+    deleteProgression(progressionOwnerId(undefined), id);
+    return;
+  }
+  try {
+    await deleteRemoteProgression(id);
+  } catch {
+    // Keep the local copy in sync even when the remote delete is unavailable.
+  }
+  deleteProgression(userId, id);
+}
+
 export function findSavedProgression(
   items: readonly SavedProgression[],
   encoded: string | undefined,

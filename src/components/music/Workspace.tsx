@@ -33,7 +33,7 @@ import {
 import { FretboardBox, type TabContentMode } from "@/components/music/FretboardBox";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { UserBuilderDock } from "@/components/music/UserBuilderDock";
-import { exerciseBuilder } from "@/lib/builder-practice";
+import { exerciseBuilder, melodyTemplate } from "@/lib/builder-practice";
 import { APP_LEAD } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -72,13 +72,15 @@ import {
   contentWithQualities,
   findSavedProgression,
   loadSavedProgressions,
+  persistDeleteProgression,
   persistProgression,
+  persistUpdateProgression,
   type SavedProgression,
 } from "@/lib/saved-progressions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { readLoopSettings } from "@/lib/loop-settings";
-import { lickTemplates, progressionTemplates, soloTemplates } from "@/lib/templates";
+import { progressionTemplates } from "@/lib/templates";
 import {
   decodeOverrides,
   decodeProgression,
@@ -243,39 +245,62 @@ export function Workspace({
   const nextExercise = nextOpenExercise(exercisePool, completedSet, true);
   const practiceReady = !authPending && progressReady;
 
+  const lickContent = useMemo(() => {
+    if (activeExercise?.kind === "lick") {
+      return exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)
+        .melody;
+    }
+    const unlocked = exercisePool.find(
+      (exercise) =>
+        exercise.kind === "lick" && melodyTemplate(templates, exercise.content.templateId),
+    );
+    return unlocked ? melodyTemplate(templates, unlocked.content.templateId) : null;
+  }, [activeExercise, exercisePool, templates]);
+
+  const soloContent = useMemo(() => {
+    if (activeExercise?.kind === "solo") {
+      return exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)
+        .melody;
+    }
+    const unlocked = exercisePool.find(
+      (exercise) =>
+        exercise.kind === "solo" && melodyTemplate(templates, exercise.content.templateId),
+    );
+    return unlocked ? melodyTemplate(templates, unlocked.content.templateId) : null;
+  }, [activeExercise, exercisePool, templates]);
+
   const lickPiece = useMemo(() => {
-    const linked =
-      activeExercise?.kind === "lick"
-        ? exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId).melody
-        : null;
-    const lick = linked ?? lickTemplates(templates)[0]?.content ?? null;
-    if (!lick) return null;
+    if (!lickContent) return null;
     try {
-      return realizeLick(lick, key, { maxFret, position });
+      return realizeLick(lickContent, key, { maxFret, position });
     } catch {
       return null;
     }
-  }, [activeExercise, templates, key, maxFret, position]);
+  }, [lickContent, key, maxFret, position]);
 
   const soloPiece = useMemo(() => {
-    const linked =
-      activeExercise?.kind === "solo"
-        ? exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId).melody
-        : null;
-    const solo = linked ?? soloTemplates(templates)[0]?.content ?? null;
-    if (!solo) return null;
+    if (!soloContent) return null;
     try {
-      return realizeLick(solo, key, { maxFret, position });
+      return realizeLick(soloContent, key, { maxFret, position });
     } catch {
       return null;
     }
-  }, [activeExercise, templates, key, maxFret, position]);
+  }, [soloContent, key, maxFret, position]);
+
+  const availableTabModes = useMemo(() => {
+    const modes: TabContentMode[] = ["akkordfolge"];
+    if (lickPiece) modes.push("lick");
+    if (soloPiece) modes.push("solo");
+    return modes;
+  }, [lickPiece, soloPiece]);
 
   useEffect(() => {
-    if (activeExercise?.kind === "lick") setTabMode("lick");
-    else if (activeExercise?.kind === "solo") setTabMode("solo");
-    else setTabMode("akkordfolge");
-  }, [activeExercise?.kind]);
+    if (activeExercise?.kind === "lick" && lickPiece) setTabMode("lick");
+    else if (activeExercise?.kind === "solo" && soloPiece) setTabMode("solo");
+    else {
+      setTabMode((current) => (availableTabModes.includes(current) ? current : "akkordfolge"));
+    }
+  }, [activeExercise?.kind, lickPiece, soloPiece, availableTabModes]);
 
   const piece = useMemo(
     () =>
@@ -303,12 +328,32 @@ export function Workspace({
     ],
   );
 
+  const openSaved = findSavedProgression(savedProgressions, search.c);
   const overview = (
     <AllProgressions
       open={search.alle === 1}
       onOpenChange={(open) => onSearch({ alle: open ? 1 : undefined })}
       saved={savedProgressions}
       naming={naming}
+      onEdit={async (entry, patch) => {
+        const updated = await persistUpdateProgression(user?.id, entry.id, patch);
+        setSavedProgressions(await loadSavedProgressions(user?.id));
+        if (openSaved?.id === entry.id) {
+          onSearch({
+            t: undefined,
+            c: encodeProgression(updated.content),
+            k: updated.keyId,
+            ov: undefined,
+          });
+        }
+      }}
+      onDelete={async (entry) => {
+        await persistDeleteProgression(user?.id, entry.id);
+        setSavedProgressions(await loadSavedProgressions(user?.id));
+        if (openSaved?.id === entry.id) {
+          onSearch({ t: undefined, c: undefined, k: undefined, ov: undefined });
+        }
+      }}
       onPick={(choice) => {
         setSelectedSegment(0);
         setBoardReset((value) => value + 1);
@@ -372,9 +417,8 @@ export function Workspace({
     piece.segments.find((segment) => segment.chordIndex !== piece.segments[focusIndex]?.chordIndex);
   const positions = availablePositions(maxFret);
   const [boardLow, boardHigh] = lageWindow(wholeBoard ? null : position, maxFret);
-  const savedMatch = findSavedProgression(savedProgressions, search.c);
   const chordChanged = Object.keys(overrides).length > 0;
-  const selectValue = savedMatch ? `saved:${savedMatch.id}` : (template?.template.id ?? "");
+  const selectValue = openSaved ? `saved:${openSaved.id}` : (template?.template.id ?? "");
   const editing = editChord === null ? undefined : content.chords[editChord];
 
   const markDone = async (exercise: RankedExercise) => {
@@ -538,10 +582,7 @@ export function Workspace({
           }
         />
       </div>
-      <section
-        ref={boardSectionRef}
-        className="scroll-mt-24"
-      >
+      <section ref={boardSectionRef} className="scroll-mt-24">
         <div
           className={
             activeExercise ? "flex flex-col gap-4 xl:flex-row xl:items-stretch" : undefined
@@ -558,7 +599,11 @@ export function Workspace({
               piece={piece}
               beat={beat}
               diagrams={piece.segments.map((segment) => {
-                const chordName = chordSymbol(segment.resolved.root, segment.resolved.quality, naming);
+                const chordName = chordSymbol(
+                  segment.resolved.root,
+                  segment.resolved.quality,
+                  naming,
+                );
                 return {
                   segment,
                   caption: romanNumeral(segment.chord, mode),
@@ -572,10 +617,12 @@ export function Workspace({
               layers={layers}
               onToggleLayer={(id) => setLayers((state) => ({ ...state, [id]: !state[id] }))}
               showTargetLayer={Boolean(activeTarget)}
+              targetPc={activeTarget ? focus.targetPc : null}
               lickPiece={lickPiece}
               soloPiece={soloPiece}
               tabMode={tabMode}
               onTabMode={setTabMode}
+              availableTabModes={availableTabModes}
               resetKey={`${boardReset}:${maxFret}`}
               allowWholeLage
               onLageChange={(next) => {

@@ -42,10 +42,14 @@ interface Props {
   layers?: FretboardLayers;
   onToggleLayer?: (id: keyof FretboardLayers) => void;
   showTargetLayer?: boolean;
+  /** When set, chord diagrams mark this pitch class as the exercise target. */
+  targetPc?: number | null;
   lickPiece?: RealizedPiece | null;
   soloPiece?: RealizedPiece | null;
-  tabMode: TabContentMode;
-  onTabMode: (mode: TabContentMode) => void;
+  tabMode?: TabContentMode;
+  onTabMode?: (mode: TabContentMode) => void;
+  /** Tabs the player may switch to. Lick/Solo stay hidden until an exercise unlocks them. */
+  availableTabModes?: readonly TabContentMode[];
   overlay?: ReactNode;
   toolbar?: ReactNode;
   stageClassName?: string;
@@ -73,10 +77,12 @@ export function FretboardBox({
   layers,
   onToggleLayer,
   showTargetLayer = false,
+  targetPc = null,
   lickPiece = null,
   soloPiece = null,
-  tabMode,
+  tabMode = "akkordfolge",
   onTabMode,
+  availableTabModes = ["akkordfolge"],
   overlay,
   toolbar,
   stageClassName,
@@ -89,30 +95,39 @@ export function FretboardBox({
   const mobile = useIsMobile();
   const [mobilePane, setMobilePane] = useState<"diagrams" | "tab">("diagrams");
 
+  const tabModes = TAB_MODES.filter((mode) => availableTabModes.includes(mode.value));
+  const showTabSwitch = tabModes.length > 1;
+  const activeTabMode = availableTabModes.includes(tabMode) ? tabMode : "akkordfolge";
+
   useEffect(() => {
-    if (tabMode !== "akkordfolge") setMobilePane("tab");
-  }, [tabMode]);
+    if (activeTabMode !== "akkordfolge") setMobilePane("tab");
+  }, [activeTabMode]);
 
   const tabPiece =
-    tabMode === "lick" ? lickPiece : tabMode === "solo" ? soloPiece : piece;
+    activeTabMode === "lick" ? lickPiece : activeTabMode === "solo" ? soloPiece : piece;
   const tabBeat = beat;
+  const diagramTargetPc =
+    showTargetLayer && (layers ? layers.target : true) && targetPc !== null && targetPc >= 0
+      ? targetPc
+      : null;
 
-  const legend = layers && onToggleLayer ? (
-    <LayerLegend
-      layers={layers}
-      onToggle={onToggleLayer}
-      showTarget={showTargetLayer}
-      layout={mobile ? "row" : "stack"}
-    />
-  ) : (
-    <FretboardLegend
-      withTarget={showTargetLayer}
-      layout={mobile ? "row" : "stack"}
-    />
-  );
+  const legend =
+    layers && onToggleLayer ? (
+      <LayerLegend
+        layers={layers}
+        onToggle={onToggleLayer}
+        showTarget={showTargetLayer}
+        layout={mobile ? "row" : "stack"}
+      />
+    ) : (
+      <FretboardLegend withTarget={showTargetLayer} layout={mobile ? "row" : "stack"} />
+    );
 
   const diagramsRow = (
-    <div className="flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1" data-testid="chord-diagrams">
+    <div
+      className="flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1"
+      data-testid="chord-diagrams"
+    >
       {diagrams.map(({ segment, caption, editLabel, onEdit }) => {
         const current = segment.index === focusIndex;
         const next = nextIndex === segment.index && !current;
@@ -129,6 +144,7 @@ export function FretboardBox({
               next={next}
               labels="notes"
               naming={naming}
+              targetPc={diagramTargetPc}
               {...(onSelectSegment ? { onClick: () => onSelectSegment(segment.index) } : {})}
             />
             {onEdit && editLabel && (
@@ -144,31 +160,33 @@ export function FretboardBox({
 
   const tabArea = (
     <div className="min-w-0" data-testid="tab-area">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Tab-Inhalt" className="flex flex-wrap gap-1">
-          {TAB_MODES.map((mode) => (
-            <button
-              key={mode.value}
-              type="button"
-              aria-pressed={tabMode === mode.value}
-              onClick={() => onTabMode(mode.value)}
-              className={cn(
-                "min-h-9 rounded-lg border px-3 text-sm font-semibold",
-                tabMode === mode.value
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-secondary",
-              )}
-            >
-              {mode.label}
-            </button>
-          ))}
+      {showTabSwitch && (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Tab-Inhalt" className="flex flex-wrap gap-1">
+            {tabModes.map((mode) => (
+              <button
+                key={mode.value}
+                type="button"
+                aria-pressed={activeTabMode === mode.value}
+                onClick={() => onTabMode?.(mode.value)}
+                className={cn(
+                  "min-h-9 rounded-lg border px-3 text-sm font-semibold",
+                  activeTabMode === mode.value
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-secondary",
+                )}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
+          {activeTabMode !== "akkordfolge" && (
+            <Button variant="outline" className="h-9" onClick={() => onTabMode?.("akkordfolge")}>
+              Zurück
+            </Button>
+          )}
         </div>
-        {tabMode !== "akkordfolge" && (
-          <Button variant="outline" className="h-9" onClick={() => onTabMode("akkordfolge")}>
-            Zurück
-          </Button>
-        )}
-      </div>
+      )}
       {tabPiece ? (
         <>
           <TabView piece={tabPiece} naming={naming} beat={tabBeat} />
@@ -178,7 +196,7 @@ export function FretboardBox({
         </>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {tabMode === "lick" ? "Kein Lick hinterlegt." : "Kein Solo hinterlegt."}
+          {activeTabMode === "lick" ? "Kein Lick hinterlegt." : "Kein Solo hinterlegt."}
         </p>
       )}
     </div>
@@ -190,13 +208,7 @@ export function FretboardBox({
       data-testid="fretboard-box"
     >
       {toolbar}
-      <div
-        className={
-          mobile
-            ? "flex min-w-0 flex-col gap-2"
-            : "flex min-w-0 items-start gap-3"
-        }
-      >
+      <div className={mobile ? "flex min-w-0 flex-col gap-2" : "flex min-w-0 items-start gap-3"}>
         {!mobile && <div className="w-[7.5rem] shrink-0 pt-1">{legend}</div>}
         <div className="relative min-w-0 flex-1">
           <Fretboard
@@ -285,7 +297,9 @@ function LayerLegend({
       aria-label="Ebenen auf dem Griffbrett"
       data-testid="fretboard-legend"
       data-layout={layout}
-      className={layout === "stack" ? "flex flex-col gap-1" : "flex flex-nowrap gap-1 overflow-x-auto"}
+      className={
+        layout === "stack" ? "flex flex-col gap-1" : "flex flex-nowrap gap-1 overflow-x-auto"
+      }
     >
       {items.map(([id, label, swatch]) => (
         <button

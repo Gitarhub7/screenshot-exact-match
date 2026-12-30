@@ -23,6 +23,8 @@ interface Props {
   labels?: LabelMode;
   naming?: Naming;
   onClick?: () => void;
+  /** Pitch class of a fixed exercise target tone; matching grip notes are marked. */
+  targetPc?: number | null;
 }
 
 function markerLabel(
@@ -51,6 +53,7 @@ export function ChordDiagram({
   labels = "notes",
   naming = DEFAULT_NAMING,
   onClick,
+  targetPc = null,
 }: Props) {
   const base = voicing.highFret <= 4 ? 1 : voicing.lowFret;
   const rows = 4;
@@ -91,7 +94,12 @@ export function ChordDiagram({
         width={width}
         height={height}
         role="img"
-        aria-label={`Griffbild ${name}`}
+        aria-label={
+          targetPc !== null &&
+          voicing.frets.some((fret, string) => fret !== null && pcAt(string, fret) === targetPc)
+            ? `Griffbild ${name} mit Zielton`
+            : `Griffbild ${name}`
+        }
       >
         {base === 1 ? (
           <rect x={left - 1} y={top - 3} width={5 * gapX + 2} height={4} className="fill-tone" />
@@ -151,26 +159,47 @@ export function ChordDiagram({
               </text>
             );
           }
-          const func = functionOverChord(root, quality, pcAt(string, fret));
+          const pc = pcAt(string, fret);
+          const func = functionOverChord(root, quality, pc);
           const label = markerLabel(string, fret, root, quality, labels, naming);
           const isRoot = func === "1";
+          const isTarget = targetPc !== null && pc === targetPc;
           const fontSize = label.length > 1 ? 8 : 10;
           if (fret === 0) {
             return (
-              <text
-                key={string}
-                x={x(string)}
-                y={top - 9}
-                textAnchor="middle"
-                className={`font-semibold ${isRoot ? "fill-primary" : "fill-foreground"}`}
-                fontSize={fontSize}
-              >
-                {label}
-              </text>
+              <g key={string} data-target={isTarget ? "true" : undefined}>
+                {isTarget && (
+                  <circle
+                    cx={x(string)}
+                    cy={top - 12}
+                    r={8}
+                    className="target-pulse fill-none stroke-target"
+                    strokeWidth={2}
+                  />
+                )}
+                <text
+                  x={x(string)}
+                  y={top - 9}
+                  textAnchor="middle"
+                  className={`font-semibold ${isRoot ? "fill-primary" : "fill-foreground"}`}
+                  fontSize={fontSize}
+                >
+                  {label}
+                </text>
+              </g>
             );
           }
           return (
-            <g key={string}>
+            <g key={string} data-target={isTarget ? "true" : undefined}>
+              {isTarget && (
+                <circle
+                  cx={x(string)}
+                  cy={y(fret)}
+                  r={11.5}
+                  className="target-pulse fill-none stroke-target"
+                  strokeWidth={2.2}
+                />
+              )}
               <circle
                 cx={x(string)}
                 cy={y(fret)}
