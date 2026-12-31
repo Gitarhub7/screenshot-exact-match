@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { FretMarker } from "@/music/guitar/tab";
 import { STRING_COUNT, pitchAt, stringName } from "@/music/guitar/fretboard";
 import type { Naming } from "@/music/core/theory";
@@ -103,7 +112,7 @@ interface Props {
 }
 
 /** Dark wooden fretboard, low E at the bottom. Everything shown comes from the marker list. */
-export function Fretboard({
+export const Fretboard = memo(function Fretboard({
   markers,
   lowFret,
   highFret,
@@ -813,7 +822,7 @@ export function Fretboard({
       )}
     </div>
   );
-}
+});
 
 export function FretboardLegend({
   withTarget = true,

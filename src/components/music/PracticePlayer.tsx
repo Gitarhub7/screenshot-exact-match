@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { type Meter, METER_IDS, clampBpm } from "@/music/core/progression";
+import { publishPlaybackBeat } from "@/music/audio/clock";
 import { type Playback, audioSupported, startPlayback, unlockAudio } from "@/music/audio/engine";
 import { backingAudioEvents, guitarAudioEvents } from "@/music/audio/schedule";
 import type { GuitarType } from "@/music/guitar/fretboard";
@@ -119,6 +120,7 @@ export function PracticePlayer({
     onElapsedRef.current?.(banked.current);
     setCount(null);
     onCountRef.current?.(null);
+    publishPlaybackBeat(null);
     onBeatRef.current?.(null);
   }, []);
 
@@ -143,13 +145,14 @@ export function PracticePlayer({
         loop: true,
         guitarType,
         onBeat: (nextBeat) => {
+          publishPlaybackBeat(nextBeat);
           if (nextBeat < 0) {
             const nextCount = Math.ceil(-nextBeat);
-            setCount(nextCount);
+            setCount((prev) => (prev === nextCount ? prev : nextCount));
             onCountRef.current?.(nextCount);
             onBeatRef.current?.(null);
           } else {
-            setCount(null);
+            setCount((prev) => (prev === null ? prev : null));
             onCountRef.current?.(null);
             onBeatRef.current?.(nextBeat);
           }

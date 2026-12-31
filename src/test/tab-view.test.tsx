@@ -5,6 +5,7 @@ import { parseKeyId } from "@/music/core/theory";
 import { SEED_PROGRESSIONS } from "@/music/core/seed-templates";
 import { realizeProgression } from "@/music/guitar/realize";
 import { TAB_PLAYHEAD_X } from "@/lib/tab-scroll";
+import { publishPlaybackBeat } from "@/music/audio/clock";
 
 const piece = realizeProgression(SEED_PROGRESSIONS[5]!.content, parseKeyId("Am")!, {
   variant: "basis",
@@ -16,6 +17,7 @@ const piece = realizeProgression(SEED_PROGRESSIONS[5]!.content, parseKeyId("Am")
 
 afterEach(() => {
   cleanup();
+  publishPlaybackBeat(null);
   window.innerWidth = 1024;
 });
 
@@ -41,6 +43,8 @@ describe("tab view", () => {
     expect(screen.getByTestId("tab-viewport").className).toContain("overflow-hidden");
     expect(Number(tab.getAttribute("data-scroll-offset"))).toBeGreaterThan(0);
     expect(screen.getByTestId("tab-playhead").style.left).toBe(`${TAB_PLAYHEAD_X}px`);
-    expect(screen.getByTestId("tab-strip").style.transform).toContain("translateX(");
+    expect(screen.getByTestId("tab-strip").style.transform).toContain("translate3d(");
+    expect(screen.getAllByTestId("tab-bar")).toHaveLength(8);
+    expect(screen.getByTestId("tab-strip").querySelector("[data-loop-copy='1']")).toBeTruthy();
   });
 });

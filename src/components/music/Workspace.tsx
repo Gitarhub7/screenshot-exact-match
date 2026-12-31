@@ -294,6 +294,65 @@ export function Workspace({
     [piece, melodyContent, keyId(key), maxFret, position, activeExercise, wholeBoard],
   );
 
+  const activeTarget = activeExercise?.kind === "target_note" ? activeExercise : undefined;
+  const targetRole: ChordToneRole = activeTarget?.content.tone ?? "third";
+  const focusTable = useMemo(
+    () =>
+      piece
+        ? piece.segments.map((_, index) =>
+            chordFocus(piece, index, {
+              labels: "notes",
+              naming,
+              targetRole,
+              fullNeck: true,
+            }),
+          )
+        : [],
+    [piece, naming, targetRole],
+  );
+  const playingSegment =
+    !piece || beat === null
+      ? null
+      : piece.segments.find((s) => beat >= s.start && beat < s.start + s.duration);
+  const focusIndex = piece
+    ? playingSegment
+      ? playingSegment.index
+      : Math.min(selectedSegment, piece.segments.length - 1)
+    : 0;
+  const nextSegment = piece
+    ? (piece.segments.find(
+        (segment) =>
+          segment.index > focusIndex &&
+          segment.chordIndex !== piece.segments[focusIndex]?.chordIndex,
+      ) ??
+      piece.segments.find(
+        (segment) => segment.chordIndex !== piece.segments[focusIndex]?.chordIndex,
+      ))
+    : undefined;
+  const fretMarkers = useMemo(() => {
+    const focus = focusTable[focusIndex];
+    if (!focus) return [];
+    return filterFretMarkers(focus.markers, {
+      ...layers,
+      target: layers.target && Boolean(activeTarget),
+    });
+  }, [focusTable, focusIndex, layers, activeTarget]);
+  const diagrams = useMemo(
+    () =>
+      piece
+        ? piece.segments.map((segment) => {
+            const chordName = chordSymbol(segment.resolved.root, segment.resolved.quality, naming);
+            return {
+              segment,
+              caption: romanNumeral(segment.chord, mode),
+              editLabel: `${chordName} anpassen`,
+              onEdit: () => setEditChord(segment.chordIndex),
+            };
+          })
+        : [],
+    [piece, naming, mode],
+  );
+
   const openSaved = findSavedProgression(savedProgressions, search.c);
   const overview = (
     <AllProgressions
@@ -356,31 +415,7 @@ export function Workspace({
     );
   }
 
-  const playingSegment =
-    beat === null
-      ? null
-      : piece.segments.find((s) => beat >= s.start && beat < s.start + s.duration);
-  const focusIndex = playingSegment
-    ? playingSegment.index
-    : Math.min(selectedSegment, piece.segments.length - 1);
-  const activeTarget = activeExercise?.kind === "target_note" ? activeExercise : undefined;
-  const targetRole: ChordToneRole = activeTarget?.content.tone ?? "third";
-  const focus = chordFocus(piece, focusIndex, {
-    labels: "notes",
-    naming,
-    targetRole,
-    fullNeck: true,
-  });
-  const fretMarkers = filterFretMarkers(focus.markers, {
-    ...layers,
-    target: layers.target && Boolean(activeTarget),
-  });
-  const nextSegment =
-    piece.segments.find(
-      (segment) =>
-        segment.index > focusIndex && segment.chordIndex !== piece.segments[focusIndex]?.chordIndex,
-    ) ??
-    piece.segments.find((segment) => segment.chordIndex !== piece.segments[focusIndex]?.chordIndex);
+  const focus = focusTable[focusIndex] ?? focusTable[0]!;
   const positions = availablePositions(maxFret);
   const [boardLow, boardHigh] = lageWindow(wholeBoard ? null : position, maxFret);
   const chordChanged = Object.keys(overrides).length > 0;
@@ -565,19 +600,7 @@ export function Workspace({
               piece={piece}
               beat={beat}
               bpm={player.bpm}
-              diagrams={piece.segments.map((segment) => {
-                const chordName = chordSymbol(
-                  segment.resolved.root,
-                  segment.resolved.quality,
-                  naming,
-                );
-                return {
-                  segment,
-                  caption: romanNumeral(segment.chord, mode),
-                  editLabel: `${chordName} anpassen`,
-                  onEdit: () => setEditChord(segment.chordIndex),
-                };
-              })}
+              diagrams={diagrams}
               focusIndex={focusIndex}
               nextIndex={nextSegment?.index ?? null}
               onSelectSegment={setSelectedSegment}

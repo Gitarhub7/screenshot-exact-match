@@ -2,13 +2,15 @@ import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import {
-  TAB_PLAYHEAD_X,
-  interpolateTabBeat,
   tabBeatX,
   tabFitScale,
   tabLayoutMode,
-  tabScrollOffset,
+  tabLoopPlayheadX,
+  tabLoopScrollOffset,
+  tabStripTransform,
+  unwrapLoopBeat,
 } from "@/lib/tab-scroll";
+import { readPlaybackBeat } from "@/music/audio/clock";
 import type { Naming } from "@/music/core/theory";
 import { chordSymbol } from "@/music/core/theory";
 import { STRING_COUNT, stringName } from "@/music/guitar/fretboard";
@@ -20,7 +22,6 @@ interface Props {
   naming: Naming;
   /** Current beat while playing, for the play cursor. */
   beat?: number | null;
-  /** Tempo used to interpolate between beat samples. */
   bpm?: number;
   /** Static preview that still fits every bar, for saved builder lists. */
   compact?: boolean;
@@ -148,11 +149,18 @@ function playheadAt(
   scale: number,
 ): number {
   if (layout === "fit") return tabBeatX(beat, pxPerBeat) * scale;
-  return Math.min(TAB_PLAYHEAD_X, tabBeatX(beat, pxPerBeat));
+  return tabLoopPlayheadX(beat, pxPerBeat);
+}
+
+function liveBeat(fallback: number | null | undefined): number | null {
+  const clock = readPlaybackBeat();
+  if (clock !== null && clock >= 0) return clock;
+  if (fallback === null || fallback === undefined) return null;
+  return fallback;
 }
 
 /** Fit every bar on wide screens; phones keep a continuous strip and a fixed playhead. */
-export function TabView({ piece, naming, beat, bpm = 90, compact = false }: Props) {
+export const TabView = memo(function TabView({ piece, naming, beat, compact = false }: Props) {
   const mobile = useIsMobile();
   const reducedMotion = useReducedMotion();
   const bars = useMemo(() => buildTab(piece), [piece]);
@@ -163,13 +171,22 @@ export function TabView({ piece, naming, beat, bpm = 90, compact = false }: Prop
   const pxPerBeat = barWidth / piece.beatsPerBar;
   const totalWidth = Math.max(barWidth, bars.length * barWidth);
   const layout = tabLayoutMode(mobile, compact);
-  const playing = !compact && beat !== null && beat !== undefined && beat >= 0;
+  const doubled = layout === "continuous";
+  const sampled = liveBeat(beat);
+  const playing = !compact && sampled !== null && sampled >= 0;
   const viewportRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
-  const sampleRef = useRef({ beat: beat ?? 0, at: 0 });
-  const visualBeatRef = useRef<number | null>(playing ? (beat ?? 0) : null);
-  const visualRef = useRef({ layout, pxPerBeat, scale: 1 });
+  const beatRef = useRef(beat);
+  beatRef.current = beat;
+  const unwrappedRef = useRef(playing ? (sampled ?? 0) : 0);
+  const visualRef = useRef({
+    layout,
+    pxPerBeat,
+    scale: 1,
+    loopWidth: totalWidth,
+    totalBeats: piece.totalBeats,
+  });
   const [viewport, setViewport] = useState(0);
 
   useLayoutEffect(() => {
@@ -187,55 +204,76 @@ export function TabView({ piece, naming, beat, bpm = 90, compact = false }: Prop
   }, [layout]);
 
   const scale = layout === "fit" ? tabFitScale(totalWidth, viewport || totalWidth) : 1;
-  visualRef.current = { layout, pxPerBeat, scale };
-  const shownBeat = playing ? (visualBeatRef.current ?? beat ?? 0) : 0;
-  const offset = layout === "continuous" ? tabScrollOffset(playing ? shownBeat : 0, pxPerBeat) : 0;
-  const playheadX = playing ? playheadAt(layout, shownBeat, pxPerBeat, scale) : null;
+  visualRef.current = {
+    layout,
+    pxPerBeat,
+    scale,
+    loopWidth: totalWidth,
+    totalBeats: piece.totalBeats,
+  };
+  const shownBeat = playing ? unwrappedRef.current : 0;
+  const offset =
+    layout === "continuous"
+      ? tabLoopScrollOffset(playing ? shownBeat : 0, pxPerBeat, totalWidth)
+      : 0;
+  const playheadX = playing
+    ? playheadAt(layout, layout === "continuous" ? shownBeat : (sampled ?? 0), pxPerBeat, scale)
+    : null;
   const frameHeight = layout === "fit" ? height * scale : height;
 
   const applyVisual = (nextBeat: number) => {
-    visualBeatRef.current = nextBeat;
+    const current = visualRef.current;
+    const unwrapped =
+      current.layout === "continuous"
+        ? unwrapLoopBeat(unwrappedRef.current, nextBeat, current.totalBeats)
+        : nextBeat;
+    unwrappedRef.current = unwrapped;
     const strip = stripRef.current;
     const head = playheadRef.current;
-    const current = visualRef.current;
-    if (current.layout === "continuous") {
-      const nextOffset = tabScrollOffset(nextBeat, current.pxPerBeat);
-      if (strip) strip.style.transform = `translateX(${-nextOffset}px)`;
-      if (head) head.style.left = `${playheadAt(current.layout, nextBeat, current.pxPerBeat, 1)}px`;
-      return;
+    const nextOffset =
+      current.layout === "continuous"
+        ? tabLoopScrollOffset(unwrapped, current.pxPerBeat, current.loopWidth)
+        : 0;
+    if (strip) {
+      strip.style.transform = tabStripTransform(current.layout, nextOffset, current.scale);
     }
-    if (strip) strip.style.transform = `scale(${current.scale})`;
     if (head) {
-      head.style.left = `${playheadAt(current.layout, nextBeat, current.pxPerBeat, current.scale)}px`;
+      head.style.left = `${playheadAt(
+        current.layout,
+        current.layout === "continuous" ? unwrapped : nextBeat,
+        current.pxPerBeat,
+        current.scale,
+      )}px`;
+    }
+    const tab = strip?.closest("[data-testid='tab']");
+    if (tab instanceof HTMLElement) {
+      tab.setAttribute("data-scroll-offset", String(Math.round(nextOffset * 100) / 100));
     }
   };
   const applyVisualRef = useRef(applyVisual);
   applyVisualRef.current = applyVisual;
 
   useLayoutEffect(() => {
-    sampleRef.current = { beat: beat ?? 0, at: performance.now() };
-    visualBeatRef.current = playing ? (beat ?? 0) : null;
-    if (playing) applyVisualRef.current(beat ?? 0);
-  }, [beat, playing, layout, pxPerBeat, scale]);
+    const next = liveBeat(beatRef.current);
+    if (next !== null && next >= 0) {
+      if (!playing) unwrappedRef.current = next;
+      applyVisualRef.current(next);
+    } else {
+      unwrappedRef.current = 0;
+    }
+  }, [beat, playing, layout, pxPerBeat, scale, totalWidth]);
 
   useLayoutEffect(() => {
     if (!playing || reducedMotion) return;
     let frame = 0;
-    const tick = (now: number) => {
-      const sample = sampleRef.current;
-      const next = interpolateTabBeat(
-        sample.beat,
-        now - sample.at,
-        bpm,
-        piece.meter,
-        piece.totalBeats,
-      );
-      applyVisualRef.current(next);
+    const tick = () => {
+      const next = liveBeat(beatRef.current);
+      if (next !== null && next >= 0) applyVisualRef.current(next);
       frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [playing, reducedMotion, bpm, piece.meter, piece.totalBeats, layout, pxPerBeat, scale]);
+  }, [playing, reducedMotion, piece.totalBeats, layout, pxPerBeat, scale]);
 
   return (
     <div
@@ -283,25 +321,39 @@ export function TabView({ piece, naming, beat, bpm = 90, compact = false }: Prop
           ref={stripRef}
           className="relative origin-top-left will-change-transform"
           style={{
-            width: totalWidth,
+            width: doubled ? totalWidth * 2 : totalWidth,
             height,
-            transform:
-              layout === "fit"
-                ? `scale(${scale})`
-                : playing
-                  ? `translateX(${-offset}px)`
-                  : undefined,
+            transform: tabStripTransform(layout, playing ? offset : 0, scale),
           }}
           data-testid="tab-strip"
         >
-          <TabStrip
-            bars={bars}
-            piece={piece}
-            naming={naming}
-            barWidth={barWidth}
-            totalWidth={totalWidth}
-            height={height}
-          />
+          <div data-loop-copy="0">
+            <TabStrip
+              bars={bars}
+              piece={piece}
+              naming={naming}
+              barWidth={barWidth}
+              totalWidth={totalWidth}
+              height={height}
+            />
+          </div>
+          {doubled && (
+            <div
+              className="absolute top-0"
+              style={{ left: totalWidth }}
+              data-loop-copy="1"
+              aria-hidden
+            >
+              <TabStrip
+                bars={bars}
+                piece={piece}
+                naming={naming}
+                barWidth={barWidth}
+                totalWidth={totalWidth}
+                height={height}
+              />
+            </div>
+          )}
         </div>
         {playheadX !== null && (
           <div
@@ -315,7 +367,7 @@ export function TabView({ piece, naming, beat, bpm = 90, compact = false }: Prop
       </div>
     </div>
   );
-}
+});
 
 export function TabLegend() {
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { TabLegend, TabView } from "@/components/music/TabView";
 import { cn } from "@/lib/utils";
 import type { Naming } from "@/music/core/theory";
@@ -20,7 +20,13 @@ interface Props {
 }
 
 /** Übungstab first when practice notes exist; otherwise the backing tab. */
-export function PracticeTabs({ tabs, naming, beat = null, bpm = 90, onRoleChange }: Props) {
+export const PracticeTabs = memo(function PracticeTabs({
+  tabs,
+  naming,
+  beat = null,
+  bpm = 90,
+  onRoleChange,
+}: Props) {
   const roles = practiceTabRoles(tabs);
   const fallback = defaultPracticeTabRole(tabs);
   const [role, setRole] = useState<PracticeTabRole | null>(fallback);
@@ -69,4 +75,4 @@ export function PracticeTabs({ tabs, naming, beat = null, bpm = 90, onRoleChange
       </div>
     </div>
   );
-}
+});

@@ -98,6 +98,60 @@ export function StartPage() {
     [content, key, player.barsPerChord, position],
   );
 
+  const targetRole: ChordToneRole =
+    active?.kind === "target_note" ? (active.content.tone ?? "third") : "third";
+  const focusTable = useMemo(
+    () =>
+      piece
+        ? piece.segments.map((_, index) =>
+            chordFocus(piece, index, {
+              labels: "notes",
+              naming,
+              targetRole,
+              fullNeck: true,
+            }),
+          )
+        : [],
+    [piece, naming, targetRole],
+  );
+  const layers = useMemo(
+    () => ({
+      ...DEFAULT_FRETBOARD_LAYERS,
+      target: Boolean(active?.kind === "target_note"),
+    }),
+    [active?.kind],
+  );
+  const playingSegment =
+    !piece || beat === null
+      ? null
+      : piece.segments.find(
+          (segment) => beat >= segment.start && beat < segment.start + segment.duration,
+        );
+  const focusIndex = piece
+    ? playingSegment
+      ? playingSegment.index
+      : Math.min(selectedSegment, piece.segments.length - 1)
+    : 0;
+  const fretMarkers = useMemo(() => {
+    const focus = focusTable[focusIndex];
+    if (!focus) return [];
+    return filterFretMarkers(focus.markers, layers);
+  }, [focusTable, focusIndex, layers]);
+  const diagrams = useMemo(
+    () => (piece ? piece.segments.map((segment) => ({ segment })) : []),
+    [piece],
+  );
+  const nextSegment = piece
+    ? (piece.segments.find(
+        (segment) =>
+          segment.index > focusIndex &&
+          segment.chordIndex !== piece.segments[focusIndex]?.chordIndex,
+      ) ??
+      piece.segments.find(
+        (segment) => segment.chordIndex !== piece.segments[focusIndex]?.chordIndex,
+      ))
+    : undefined;
+
   if (!content || !piece) {
     return (
       <div className="min-h-screen">
@@ -110,34 +164,6 @@ export function StartPage() {
     );
   }
 
-  const playingSegment =
-    beat === null
-      ? null
-      : piece.segments.find(
-          (segment) => beat >= segment.start && beat < segment.start + segment.duration,
-        );
-  const focusIndex = playingSegment
-    ? playingSegment.index
-    : Math.min(selectedSegment, piece.segments.length - 1);
-  const targetRole: ChordToneRole =
-    active?.kind === "target_note" ? (active.content.tone ?? "third") : "third";
-  const focus = chordFocus(piece, focusIndex, {
-    labels: "notes",
-    naming,
-    targetRole,
-    fullNeck: true,
-  });
-  const layers = {
-    ...DEFAULT_FRETBOARD_LAYERS,
-    target: Boolean(active?.kind === "target_note"),
-  };
-  const fretMarkers = filterFretMarkers(focus.markers, layers);
-  const nextSegment =
-    piece.segments.find(
-      (segment) =>
-        segment.index > focusIndex && segment.chordIndex !== piece.segments[focusIndex]?.chordIndex,
-    ) ??
-    piece.segments.find((segment) => segment.chordIndex !== piece.segments[focusIndex]?.chordIndex);
   const [boardLow, boardHigh] = lageWindow(position, maxFret);
   const completedSet = new Set(completed);
   const progress = startTrialProgress(trials, completedSet);
@@ -230,7 +256,7 @@ export function StartPage() {
             piece={piece}
             beat={beat}
             bpm={player.bpm}
-            diagrams={piece.segments.map((segment) => ({ segment }))}
+            diagrams={diagrams}
             focusIndex={focusIndex}
             nextIndex={nextSegment?.index ?? null}
             onSelectSegment={setSelectedSegment}

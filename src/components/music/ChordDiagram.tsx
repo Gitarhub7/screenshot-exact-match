@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   type ChordQuality,
   DEFAULT_NAMING,
@@ -42,7 +43,7 @@ function markerLabel(
 }
 
 /** Chord box, low E on the left. Dots carry note names or intervals. */
-export function ChordDiagram({
+export const ChordDiagram = memo(function ChordDiagram({
   voicing,
   root,
   quality,
@@ -221,4 +222,4 @@ export function ChordDiagram({
       </svg>
     </Tag>
   );
-}
+});

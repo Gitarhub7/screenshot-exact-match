@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   TAB_PLAYHEAD_X,
-  interpolateTabBeat,
   tabFitScale,
   tabLayoutMode,
+  tabLoopPlayheadX,
+  tabLoopScrollOffset,
   tabScrollOffset,
+  tabStripTransform,
   uiBeatChanged,
+  unwrapLoopBeat,
 } from "@/lib/tab-scroll";
 
 describe("tab layout", () => {
@@ -23,9 +26,16 @@ describe("tab layout", () => {
     expect(tabFitScale(400, 800)).toBe(1);
   });
 
-  it("interpolates beat from elapsed time and wraps the loop", () => {
-    expect(interpolateTabBeat(0, 500, 120, "4/4", 16)).toBeCloseTo(1);
-    expect(interpolateTabBeat(15.5, 500, 120, "4/4", 16)).toBeCloseTo(0.5);
+  it("unwraps the loop and scrolls the doubled strip by modulo", () => {
+    expect(unwrapLoopBeat(15.5, 0.5, 16)).toBeCloseTo(16.5);
+    expect(tabLoopPlayheadX(0, 30)).toBe(0);
+    expect(tabLoopPlayheadX(16.5, 30)).toBe(TAB_PLAYHEAD_X);
+    const loopWidth = 16 * 30;
+    expect(tabLoopScrollOffset(4, 30, loopWidth)).toBe(4 * 30 - TAB_PLAYHEAD_X);
+    expect(tabLoopScrollOffset(16.5, 30, loopWidth)).toBeCloseTo(
+      (16.5 * 30 - TAB_PLAYHEAD_X) % loopWidth,
+    );
+    expect(tabStripTransform("continuous", 12, 1)).toBe("translate3d(-12px, 0, 0)");
     expect(uiBeatChanged(null, 0)).toBe(true);
     expect(uiBeatChanged(1.01, 1.2)).toBe(false);
     expect(uiBeatChanged(1.2, 1.26)).toBe(true);

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
@@ -8,10 +8,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import type { FretboardLayers } from "@/lib/fretboard-layers";
 import { cn } from "@/lib/utils";
 import { chordRolePc, chordSymbol, type ChordToneRole, type Naming } from "@/music/core/theory";
-import {
-  defaultPracticeTabRole,
-  type PracticeTabSet,
-} from "@/music/guitar/practice-tabs";
+import { defaultPracticeTabRole, type PracticeTabSet } from "@/music/guitar/practice-tabs";
 import type { RealizedPiece, RealizedSegment } from "@/music/guitar/realize";
 import type { FretMarker } from "@/music/guitar/tab";
 
@@ -54,7 +51,7 @@ interface Props {
 }
 
 /** Compact practice box: fretboard, diagrams, tab, current/next on the diagrams. */
-export function FretboardBox({
+export const FretboardBox = memo(function FretboardBox({
   markers,
   lowFret,
   highFret,
@@ -85,7 +82,10 @@ export function FretboardBox({
   const mobile = useIsMobile();
   const [mobilePane, setMobilePane] = useState<"diagrams" | "tab">("diagrams");
 
-  const tabs: PracticeTabSet = { uebung: uebungPiece, backing: piece };
+  const tabs: PracticeTabSet = useMemo(
+    () => ({ uebung: uebungPiece, backing: piece }),
+    [uebungPiece, piece],
+  );
   const defaultRole = defaultPracticeTabRole(tabs);
 
   useEffect(() => {
@@ -93,6 +93,15 @@ export function FretboardBox({
   }, [defaultRole]);
 
   const diagramTargetRole = showTargetLayer ? targetRole : null;
+  const diagramTargets = useMemo(
+    () =>
+      diagrams.map(({ segment }) =>
+        diagramTargetRole
+          ? chordRolePc(segment.resolved.root, segment.resolved.quality, diagramTargetRole)
+          : null,
+      ),
+    [diagrams, diagramTargetRole],
+  );
 
   const legend =
     layers && onToggleLayer ? (
@@ -111,7 +120,7 @@ export function FretboardBox({
       className="flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1"
       data-testid="chord-diagrams"
     >
-      {diagrams.map(({ segment, caption, editLabel, onEdit }) => {
+      {diagrams.map(({ segment, caption, editLabel, onEdit }, diagramIndex) => {
         const current = segment.index === focusIndex;
         const next = nextIndex === segment.index && !current;
         const chordName = chordSymbol(segment.resolved.root, segment.resolved.quality, naming);
@@ -127,11 +136,7 @@ export function FretboardBox({
               next={next}
               labels="notes"
               naming={naming}
-              targetPc={
-                diagramTargetRole
-                  ? chordRolePc(segment.resolved.root, segment.resolved.quality, diagramTargetRole)
-                  : null
-              }
+              targetPc={diagramTargets[diagramIndex] ?? null}
               {...(onSelectSegment ? { onClick: () => onSelectSegment(segment.index) } : {})}
             />
             {onEdit && editLabel && (
@@ -215,7 +220,7 @@ export function FretboardBox({
       )}
     </div>
   );
-}
+});
 
 function LayerLegend({
   layers,
