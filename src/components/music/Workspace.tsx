@@ -599,7 +599,6 @@ export function Workspace({
               boardLabel="Griffbrett mit Akkordtönen und Zielton"
               piece={piece}
               beat={beat}
-              bpm={player.bpm}
               diagrams={diagrams}
               focusIndex={focusIndex}
               nextIndex={nextSegment?.index ?? null}

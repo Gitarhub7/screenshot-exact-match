@@ -28,7 +28,6 @@ interface Props {
   boardLabel: string;
   piece: RealizedPiece;
   beat: number | null;
-  bpm?: number;
   diagrams: DiagramItem[];
   focusIndex: number;
   nextIndex: number | null;
@@ -60,7 +59,6 @@ export const FretboardBox = memo(function FretboardBox({
   boardLabel,
   piece,
   beat,
-  bpm = 90,
   diagrams,
   focusIndex,
   nextIndex,
@@ -150,7 +148,7 @@ export const FretboardBox = memo(function FretboardBox({
     </div>
   );
 
-  const tabArea = <PracticeTabs tabs={tabs} naming={naming} beat={beat} bpm={bpm} />;
+  const tabArea = <PracticeTabs tabs={tabs} naming={naming} beat={beat} />;
 
   return (
     <div

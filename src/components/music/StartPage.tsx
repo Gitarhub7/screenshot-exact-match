@@ -255,7 +255,6 @@ export function StartPage() {
             boardLabel="Holzgriffbrett mit Akkordtönen der Folge Am – F – C – G"
             piece={piece}
             beat={beat}
-            bpm={player.bpm}
             diagrams={diagrams}
             focusIndex={focusIndex}
             nextIndex={nextSegment?.index ?? null}

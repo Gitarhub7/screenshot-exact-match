@@ -15,7 +15,6 @@ interface Props {
   tabs: PracticeTabSet;
   naming: Naming;
   beat?: number | null;
-  bpm?: number;
   onRoleChange?: (role: PracticeTabRole) => void;
 }
 
@@ -24,7 +23,6 @@ export const PracticeTabs = memo(function PracticeTabs({
   tabs,
   naming,
   beat = null,
-  bpm = 90,
   onRoleChange,
 }: Props) {
   const roles = practiceTabRoles(tabs);
@@ -69,7 +67,7 @@ export const PracticeTabs = memo(function PracticeTabs({
           </div>
         </div>
       )}
-      <TabView piece={piece} naming={naming} beat={beat} bpm={bpm} />
+      <TabView piece={piece} naming={naming} beat={beat} />
       <div className="mt-2">
         <TabLegend />
       </div>

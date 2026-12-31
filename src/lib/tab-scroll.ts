@@ -1,4 +1,4 @@
-/** Fixed playhead on the continuous mobile strip. */
+/** Fixed playhead on the continuous strip. */
 export const TAB_PLAYHEAD_X = 56;
 
 export type TabLayoutMode = "fit" | "continuous";
@@ -17,15 +17,35 @@ export function tabScrollOffset(
   return Math.max(0, tabBeatX(beat, pxPerBeat) - playheadX);
 }
 
-/** Desktop and compact previews fit every bar; phones keep a continuous strip. */
-export function tabLayoutMode(mobile: boolean, compact = false): TabLayoutMode {
-  return compact || !mobile ? "fit" : "continuous";
+/** Compact previews fit every bar; live tabs stay full size and pan when they overflow. */
+export function tabLayoutMode(
+  compact: boolean,
+  totalWidth: number,
+  viewportWidth: number,
+): TabLayoutMode {
+  if (compact) return "fit";
+  if (viewportWidth <= 0) return "continuous";
+  return totalWidth > viewportWidth ? "continuous" : "fit";
 }
 
 /** Scale so the whole tab sits inside the measured viewport. */
 export function tabFitScale(totalWidth: number, viewportWidth: number): number {
   if (totalWidth <= 0 || viewportWidth <= 0) return 1;
   return Math.min(1, viewportWidth / totalWidth);
+}
+
+/** How far a hand or mouse can slide the strip before the last bar meets the edge. */
+export function tabMaxOffset(totalWidth: number, viewportWidth: number): number {
+  if (totalWidth <= 0 || viewportWidth <= 0) return 0;
+  return Math.max(0, totalWidth - viewportWidth);
+}
+
+export function clampTabOffset(
+  offset: number,
+  totalWidth: number,
+  viewportWidth: number,
+): number {
+  return Math.min(tabMaxOffset(totalWidth, viewportWidth), Math.max(0, offset));
 }
 
 /** Sixteenth-note UI updates are enough for chords and overlays; the tab follows the audio clock. */

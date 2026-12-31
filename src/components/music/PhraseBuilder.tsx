@@ -195,7 +195,7 @@ export function MelodyBuilder({
       />
       {piece && (
         <>
-          <TabView piece={piece} naming={naming} beat={beat} bpm={player.bpm} />
+          <TabView piece={piece} naming={naming} beat={beat} />
           <TabLegend />
           <PracticePlayer
             piece={piece}

@@ -1,12 +1,13 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import {
+  clampTabOffset,
   tabBeatX,
   tabFitScale,
   tabLayoutMode,
   tabLoopPlayheadX,
   tabLoopScrollOffset,
+  tabMaxOffset,
   tabStripTransform,
   unwrapLoopBeat,
 } from "@/lib/tab-scroll";
@@ -22,7 +23,6 @@ interface Props {
   naming: Naming;
   /** Current beat while playing, for the play cursor. */
   beat?: number | null;
-  bpm?: number;
   /** Static preview that still fits every bar, for saved builder lists. */
   compact?: boolean;
 }
@@ -32,6 +32,7 @@ const ROW = 18;
 const GUTTER = 22;
 const TOP = 26;
 const BAR_PAD = 8;
+const DRAG_THRESHOLD = 6;
 
 const TabStrip = memo(function TabStrip({
   bars,
@@ -159,9 +160,16 @@ function liveBeat(fallback: number | null | undefined): number | null {
   return fallback;
 }
 
-/** Fit every bar on wide screens; phones keep a continuous strip and a fixed playhead. */
+interface Drag {
+  id: number;
+  x: number;
+  y: number;
+  start: number;
+  moved: boolean;
+}
+
+/** Readable tab strip: pan later bars by hand or mouse, Play returns to the start playhead. */
 export const TabView = memo(function TabView({ piece, naming, beat, compact = false }: Props) {
-  const mobile = useIsMobile();
   const reducedMotion = useReducedMotion();
   const bars = useMemo(() => buildTab(piece), [piece]);
   const height = TOP + (STRING_COUNT - 1) * ROW + 34;
@@ -170,8 +178,6 @@ export const TabView = memo(function TabView({ piece, naming, beat, compact = fa
   const barWidth = columns * COL + BAR_PAD;
   const pxPerBeat = barWidth / piece.beatsPerBar;
   const totalWidth = Math.max(barWidth, bars.length * barWidth);
-  const layout = tabLayoutMode(mobile, compact);
-  const doubled = layout === "continuous";
   const sampled = liveBeat(beat);
   const playing = !compact && sampled !== null && sampled >= 0;
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -180,14 +186,22 @@ export const TabView = memo(function TabView({ piece, naming, beat, compact = fa
   const beatRef = useRef(beat);
   beatRef.current = beat;
   const unwrappedRef = useRef(playing ? (sampled ?? 0) : 0);
+  const panRef = useRef(0);
+  const drag = useRef<Drag | null>(null);
   const visualRef = useRef({
-    layout,
+    layout: "continuous" as "fit" | "continuous",
     pxPerBeat,
     scale: 1,
     loopWidth: totalWidth,
     totalBeats: piece.totalBeats,
+    viewport: 0,
+    playing,
+    compact,
   });
   const [viewport, setViewport] = useState(0);
+  const layout = tabLayoutMode(compact, totalWidth, viewport);
+  const pannable = !compact && !playing && tabMaxOffset(totalWidth, viewport) > 0;
+  const doubled = layout === "continuous" && playing;
 
   useLayoutEffect(() => {
     const node = viewportRef.current;
@@ -210,16 +224,39 @@ export const TabView = memo(function TabView({ piece, naming, beat, compact = fa
     scale,
     loopWidth: totalWidth,
     totalBeats: piece.totalBeats,
+    viewport,
+    playing,
+    compact,
   };
   const shownBeat = playing ? unwrappedRef.current : 0;
-  const offset =
-    layout === "continuous"
-      ? tabLoopScrollOffset(playing ? shownBeat : 0, pxPerBeat, totalWidth)
+  const followOffset =
+    layout === "continuous" && playing
+      ? tabLoopScrollOffset(shownBeat, pxPerBeat, totalWidth)
       : 0;
+  const idleOffset = pannable ? clampTabOffset(panRef.current, totalWidth, viewport) : 0;
+  const offset = playing ? followOffset : idleOffset;
   const playheadX = playing
     ? playheadAt(layout, layout === "continuous" ? shownBeat : (sampled ?? 0), pxPerBeat, scale)
     : null;
   const frameHeight = layout === "fit" ? height * scale : height;
+
+  const writeOffset = (nextOffset: number) => {
+    const tab = stripRef.current?.closest("[data-testid='tab']");
+    if (tab instanceof HTMLElement) {
+      tab.setAttribute("data-scroll-offset", String(Math.round(nextOffset * 100) / 100));
+    }
+  };
+
+  const applyPan = (nextPan: number) => {
+    const current = visualRef.current;
+    const clamped = clampTabOffset(nextPan, current.loopWidth, current.viewport);
+    panRef.current = clamped;
+    const strip = stripRef.current;
+    if (strip && current.layout === "continuous" && !current.playing) {
+      strip.style.transform = tabStripTransform("continuous", clamped, 1);
+    }
+    writeOffset(clamped);
+  };
 
   const applyVisual = (nextBeat: number) => {
     const current = visualRef.current;
@@ -245,23 +282,25 @@ export const TabView = memo(function TabView({ piece, naming, beat, compact = fa
         current.scale,
       )}px`;
     }
-    const tab = strip?.closest("[data-testid='tab']");
-    if (tab instanceof HTMLElement) {
-      tab.setAttribute("data-scroll-offset", String(Math.round(nextOffset * 100) / 100));
-    }
+    writeOffset(nextOffset);
   };
   const applyVisualRef = useRef(applyVisual);
   applyVisualRef.current = applyVisual;
+  const applyPanRef = useRef(applyPan);
+  applyPanRef.current = applyPan;
 
   useLayoutEffect(() => {
-    const next = liveBeat(beatRef.current);
-    if (next !== null && next >= 0) {
-      if (!playing) unwrappedRef.current = next;
-      applyVisualRef.current(next);
-    } else {
-      unwrappedRef.current = 0;
+    if (playing) {
+      panRef.current = 0;
+      drag.current = null;
+      const next = liveBeat(beatRef.current);
+      if (next !== null && next >= 0) applyVisualRef.current(next);
+      return;
     }
-  }, [beat, playing, layout, pxPerBeat, scale, totalWidth]);
+    unwrappedRef.current = 0;
+    panRef.current = clampTabOffset(panRef.current, totalWidth, viewport);
+    applyPanRef.current(panRef.current);
+  }, [beat, playing, layout, pxPerBeat, scale, totalWidth, viewport]);
 
   useLayoutEffect(() => {
     if (!playing || reducedMotion) return;
@@ -275,12 +314,17 @@ export const TabView = memo(function TabView({ piece, naming, beat, compact = fa
     return () => window.cancelAnimationFrame(frame);
   }, [playing, reducedMotion, piece.totalBeats, layout, pxPerBeat, scale]);
 
+  const endDrag = () => {
+    drag.current = null;
+  };
+
   return (
     <div
       className="flex min-w-0 max-w-full overflow-hidden font-mono"
       data-testid="tab"
       data-playing={playing ? "true" : "false"}
       data-layout={layout}
+      data-pannable={pannable ? "true" : "false"}
       data-scroll-offset={Math.round(offset * 100) / 100}
       data-scale={Math.round(scale * 1000) / 1000}
     >
@@ -313,9 +357,68 @@ export const TabView = memo(function TabView({ piece, naming, beat, compact = fa
       </div>
       <div
         ref={viewportRef}
-        className="relative min-w-0 flex-1 overflow-hidden"
-        style={{ height: frameHeight }}
+        className={`relative min-w-0 flex-1 overflow-hidden${pannable ? " cursor-grab active:cursor-grabbing" : ""}`}
+        style={{ height: frameHeight, touchAction: pannable ? "pan-y" : "auto" }}
         data-testid="tab-viewport"
+        tabIndex={pannable ? 0 : undefined}
+        role={pannable ? "group" : undefined}
+        aria-label={pannable ? "Tabulatur. Mit Hand oder Maus nach links und rechts schieben." : undefined}
+        onKeyDown={
+          pannable
+            ? (event) => {
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                event.preventDefault();
+                applyPan(panRef.current + (event.key === "ArrowRight" ? barWidth : -barWidth));
+              }
+            : undefined
+        }
+        onPointerDown={
+          pannable
+            ? (event) => {
+                if (event.pointerType === "mouse" && event.button !== 0) return;
+                if (event.pointerType === "touch" && event.isPrimary === false) return;
+                drag.current = {
+                  id: event.pointerId,
+                  x: event.clientX,
+                  y: event.clientY,
+                  start: panRef.current,
+                  moved: false,
+                };
+              }
+            : undefined
+        }
+        onPointerMove={
+          pannable
+            ? (event) => {
+                const current = drag.current;
+                if (!current || current.id !== event.pointerId) return;
+                if (event.pointerType === "mouse" && (event.buttons & 1) === 0) {
+                  endDrag();
+                  return;
+                }
+                const dx = event.clientX - current.x;
+                const dy = event.clientY - current.y;
+                if (!current.moved) {
+                  if (Math.abs(dx) <= DRAG_THRESHOLD) return;
+                  if (event.pointerType === "touch" && Math.abs(dy) > Math.abs(dx)) return;
+                  current.moved = true;
+                  event.currentTarget.setPointerCapture?.(event.pointerId);
+                }
+                applyPan(current.start - dx);
+              }
+            : undefined
+        }
+        onPointerUp={pannable ? () => endDrag() : undefined}
+        onPointerCancel={pannable ? () => endDrag() : undefined}
+        onPointerLeave={
+          pannable
+            ? (event) => {
+                if (event.pointerType === "mouse" && drag.current && !drag.current.moved) {
+                  endDrag();
+                }
+              }
+            : undefined
+        }
       >
         <div
           ref={stripRef}
@@ -323,7 +426,7 @@ export const TabView = memo(function TabView({ piece, naming, beat, compact = fa
           style={{
             width: doubled ? totalWidth * 2 : totalWidth,
             height,
-            transform: tabStripTransform(layout, playing ? offset : 0, scale),
+            transform: tabStripTransform(layout, offset, scale),
           }}
           data-testid="tab-strip"
         >

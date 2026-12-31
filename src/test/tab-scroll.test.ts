@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   TAB_PLAYHEAD_X,
+  clampTabOffset,
   tabFitScale,
   tabLayoutMode,
   tabLoopPlayheadX,
   tabLoopScrollOffset,
+  tabMaxOffset,
   tabScrollOffset,
   tabStripTransform,
   uiBeatChanged,
@@ -18,12 +20,16 @@ describe("tab layout", () => {
     expect(tabScrollOffset(4, 30)).toBe(4 * 30 - TAB_PLAYHEAD_X);
   });
 
-  it("fits every bar on desktop and keeps phones continuous", () => {
-    expect(tabLayoutMode(false)).toBe("fit");
-    expect(tabLayoutMode(true)).toBe("continuous");
-    expect(tabLayoutMode(true, true)).toBe("fit");
+  it("fits compact previews and short tabs, and keeps overflowing tabs continuous", () => {
+    expect(tabLayoutMode(true, 800, 400)).toBe("fit");
+    expect(tabLayoutMode(false, 400, 800)).toBe("fit");
+    expect(tabLayoutMode(false, 800, 400)).toBe("continuous");
+    expect(tabLayoutMode(false, 800, 0)).toBe("continuous");
     expect(tabFitScale(800, 400)).toBe(0.5);
     expect(tabFitScale(400, 800)).toBe(1);
+    expect(tabMaxOffset(800, 400)).toBe(400);
+    expect(clampTabOffset(-20, 800, 400)).toBe(0);
+    expect(clampTabOffset(900, 800, 400)).toBe(400);
   });
 
   it("unwraps the loop and scrolls the doubled strip by modulo", () => {

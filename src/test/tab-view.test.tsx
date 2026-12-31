@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TabView } from "@/components/music/TabView";
 import { parseKeyId } from "@/music/core/theory";
@@ -15,29 +15,80 @@ const piece = realizeProgression(SEED_PROGRESSIONS[5]!.content, parseKeyId("Am")
   position: 5,
 });
 
+const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+
+function mockViewport(width: number) {
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get() {
+      return (this as HTMLElement).dataset["testid"] === "tab-viewport" ? width : 0;
+    },
+  });
+}
+
+function pointer(type: string, clientX: number, pointerType = "mouse") {
+  const event = new MouseEvent(type, { bubbles: true, clientX, button: 0, buttons: 1 });
+  Object.assign(event, { pointerType, isPrimary: true, pointerId: 1 });
+  fireEvent(screen.getByTestId("tab-viewport"), event);
+}
+
 afterEach(() => {
   cleanup();
   publishPlaybackBeat(null);
   window.innerWidth = 1024;
+  if (originalClientWidth) {
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", originalClientWidth);
+  }
 });
 
 describe("tab view", () => {
-  it("fits every bar on a wide screen without a horizontal scrollbar", () => {
-    window.innerWidth = 1024;
-    render(<TabView piece={piece} naming="international" beat={4} bpm={120} />);
+  it("fits every bar when the strip is narrower than the viewport", async () => {
+    mockViewport(1200);
+    render(<TabView piece={piece} naming="international" beat={4} />);
     const tab = screen.getByTestId("tab");
-    expect(tab).toHaveAttribute("data-layout", "fit");
+    await waitFor(() => expect(tab).toHaveAttribute("data-layout", "fit"));
     expect(tab.className).toContain("overflow-hidden");
     expect(screen.getByTestId("tab-viewport").className).toContain("overflow-hidden");
-    expect(screen.getByTestId("tab-viewport").className).not.toContain("overflow-x-auto");
     expect(screen.getAllByTestId("tab-bar")).toHaveLength(4);
     expect(screen.getByTestId("tab-playhead")).toBeInTheDocument();
     expect(screen.getByTestId("tab-strip").style.transform).toContain("scale(");
+    expect(tab).toHaveAttribute("data-pannable", "false");
   });
 
-  it("keeps a continuous strip and a fixed playhead on a phone", async () => {
-    window.innerWidth = 390;
-    render(<TabView piece={piece} naming="international" beat={8} bpm={120} />);
+  it("lets hand and mouse slide later bars into view like the fretboard", async () => {
+    mockViewport(320);
+    render(<TabView piece={piece} naming="international" />);
+    const tab = screen.getByTestId("tab");
+    await waitFor(() => expect(tab).toHaveAttribute("data-pannable", "true"));
+    expect(tab).toHaveAttribute("data-layout", "continuous");
+    expect(screen.getByTestId("tab-viewport").className).toContain("cursor-grab");
+    expect(Number(tab.getAttribute("data-scroll-offset"))).toBe(0);
+    pointer("pointerdown", 200);
+    pointer("pointermove", 80);
+    pointer("pointerup", 80);
+    expect(Number(tab.getAttribute("data-scroll-offset"))).toBeGreaterThan(0);
+    expect(screen.getByTestId("tab-strip").style.transform).toContain("translate3d(");
+    expect(screen.getAllByTestId("tab-bar").length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("jumps the playhead back to the start when Play begins", async () => {
+    mockViewport(320);
+    const view = render(<TabView piece={piece} naming="international" />);
+    const tab = screen.getByTestId("tab");
+    await waitFor(() => expect(tab).toHaveAttribute("data-pannable", "true"));
+    pointer("pointerdown", 200);
+    pointer("pointermove", 40);
+    pointer("pointerup", 40);
+    expect(Number(tab.getAttribute("data-scroll-offset"))).toBeGreaterThan(0);
+    view.rerender(<TabView piece={piece} naming="international" beat={0} />);
+    await waitFor(() => expect(tab).toHaveAttribute("data-playing", "true"));
+    expect(Number(tab.getAttribute("data-scroll-offset"))).toBe(0);
+    expect(screen.getByTestId("tab-playhead").style.left).toBe("0px");
+  });
+
+  it("keeps a continuous strip and a fixed playhead while a long tab plays", async () => {
+    mockViewport(320);
+    render(<TabView piece={piece} naming="international" beat={8} />);
     const tab = screen.getByTestId("tab");
     await waitFor(() => expect(tab).toHaveAttribute("data-layout", "continuous"));
     expect(screen.getByTestId("tab-viewport").className).toContain("overflow-hidden");
@@ -46,5 +97,15 @@ describe("tab view", () => {
     expect(screen.getByTestId("tab-strip").style.transform).toContain("translate3d(");
     expect(screen.getAllByTestId("tab-bar")).toHaveLength(8);
     expect(screen.getByTestId("tab-strip").querySelector("[data-loop-copy='1']")).toBeTruthy();
+    expect(tab).toHaveAttribute("data-pannable", "false");
+  });
+
+  it("still fits every bar in a compact builder preview", async () => {
+    mockViewport(280);
+    render(<TabView piece={piece} naming="international" compact />);
+    const tab = screen.getByTestId("tab");
+    await waitFor(() => expect(tab).toHaveAttribute("data-layout", "fit"));
+    expect(screen.getAllByTestId("tab-bar")).toHaveLength(4);
+    expect(tab).toHaveAttribute("data-pannable", "false");
   });
 });
