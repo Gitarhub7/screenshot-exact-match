@@ -18,7 +18,7 @@ interface Props {
   onRoleChange?: (role: PracticeTabRole) => void;
 }
 
-/** Übungstab first when fixed notes exist; otherwise the backing tab. */
+/** Übungstab first when practice notes exist; otherwise the backing tab. */
 export function PracticeTabs({ tabs, naming, beat = null, onRoleChange }: Props) {
   const roles = practiceTabRoles(tabs);
   const fallback = defaultPracticeTabRole(tabs);

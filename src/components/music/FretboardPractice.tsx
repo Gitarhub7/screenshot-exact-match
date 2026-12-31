@@ -287,6 +287,7 @@ export function FretboardPractice({
       wholeNeck: position === null,
       kind: active?.kind ?? null,
       melody: linkedBuilder.melody,
+      bars: active?.bars ?? 1,
     });
   }, [
     view,
@@ -298,6 +299,7 @@ export function FretboardPractice({
     maxFret,
     position,
     active?.kind,
+    active?.bars,
     linkedBuilder.chord,
     linkedBuilder.melody,
     scaleKey,
@@ -626,9 +628,7 @@ export function FretboardPractice({
                 naming={naming}
                 maxFret={maxFret}
                 guitarType={guitarType}
-                keyPc={keyPc}
                 mode={mode}
-                position={position ?? 0}
               />
               <Button variant="secondary" className="mt-4 h-11" onClick={() => setActive(null)}>
                 Übung beenden
@@ -688,9 +688,7 @@ export function FretboardPractice({
                 naming={naming}
                 maxFret={maxFret}
                 guitarType={guitarType}
-                keyPc={keyPc}
                 mode={mode}
-                position={position ?? 0}
               />
               <Button variant="secondary" className="mt-4 h-11" onClick={() => setActive(null)}>
                 Übung beenden

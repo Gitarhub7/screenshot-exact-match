@@ -2,10 +2,15 @@
  * Chooses the practice tab and the backing tab from realized engine pieces.
  * UI only displays the result; it does not invent notes.
  */
-import { hasFixedMelody } from "../core/builder";
 import type { ChordContent, LickContent } from "../core/content";
 import type { ChordQuality, Key, ScaleId } from "../core/theory";
 import type { Voicing } from "./voicings";
+import {
+  type PracticeExerciseSpec,
+  findingHidesPracticeTab,
+  realizeProgressionExerciseTab,
+  realizeScaleExampleTab,
+} from "./exercise-tab";
 import {
   type GuitarSetup,
   type RealizedPiece,
@@ -15,6 +20,7 @@ import {
   realizeTonicBacking,
   realizeVoicingTab,
 } from "./realize";
+import { hasFixedMelody } from "../core/builder";
 
 export type PracticeTabRole = "uebung" | "backing";
 
@@ -28,8 +34,6 @@ export interface PracticeTabSet {
   backing: RealizedPiece | null;
 }
 
-const FINDING_KINDS = new Set(["strings", "random", "intervals"]);
-
 export function pieceHasFixedNotes(piece: RealizedPiece | null | undefined): boolean {
   return Boolean(piece && piece.notes.length > 0);
 }
@@ -41,7 +45,7 @@ export function practiceTabRoles(tabs: PracticeTabSet): PracticeTabRole[] {
   return roles;
 }
 
-/** Übungstab wins when fixed notes exist; otherwise the backing tab. */
+/** Übungstab wins when practice notes exist; otherwise the backing tab. */
 export function defaultPracticeTabRole(tabs: PracticeTabSet): PracticeTabRole | null {
   return practiceTabRoles(tabs)[0] ?? null;
 }
@@ -76,34 +80,71 @@ function melodyPiece(
   return safePiece(() => realizeLick(melody, key, setup));
 }
 
-/** Akkordfolge: backing is the progression; Übungstab only for a fixed melody. */
+/**
+ * Akkordfolge: backing is the progression.
+ * Übungstab appears for a running exercise, generated from key, Lage and the rules.
+ */
 export function progressionPracticeTabs(input: {
   backing: RealizedPiece | null;
   melody: LickContent | null;
   key: Key;
   setup: GuitarSetup;
+  exercise?: PracticeExerciseSpec | null;
+  wholeNeck?: boolean | undefined;
 }): PracticeTabSet {
+  const backing = pieceHasFixedNotes(input.backing) ? input.backing : null;
+  if (!backing) return { uebung: null, backing: null };
+  if (input.exercise) {
+    return {
+      uebung: safePiece(() =>
+        realizeProgressionExerciseTab({
+          backing,
+          exercise: input.exercise ?? null,
+          melody: input.melody,
+          setup: input.setup,
+          wholeNeck: input.wholeNeck === true,
+        }),
+      ),
+      backing,
+    };
+  }
   return {
     uebung: melodyPiece(input.melody, input.key, input.setup),
-    backing: pieceHasFixedNotes(input.backing) ? input.backing : null,
+    backing,
   };
 }
 
-/** Skala: scale or linked lick as Übungstab, tonic chord as backing. */
+/** Skala: scale or example lick as Übungstab, tonic chord as backing. */
 export function scalePracticeTabs(input: {
   key: Key;
   scale: ScaleId;
   setup: GuitarSetup;
-  wholeNeck?: boolean;
-  kind?: string | null;
-  melody?: LickContent | null;
+  wholeNeck?: boolean | undefined;
+  kind?: string | null | undefined;
+  melody?: LickContent | null | undefined;
+  bars?: number | undefined;
 }): PracticeTabSet {
   const backing = safePiece(() => realizeTonicBacking(input.key, input.setup));
-  if (input.kind && FINDING_KINDS.has(input.kind)) {
+  if (findingHidesPracticeTab(input.kind)) {
     return { uebung: null, backing };
   }
   const linked = melodyPiece(input.melody ?? null, input.key, input.setup);
   if (linked) return { uebung: linked, backing };
+  if (input.kind === "lick" || input.kind === "call_response" || input.kind === "free_improvisation") {
+    const example = backing
+      ? safePiece(() =>
+          realizeScaleExampleTab({
+            key: input.key,
+            scale: input.scale,
+            setup: input.setup,
+            wholeNeck: input.wholeNeck === true,
+            bars: input.bars ?? 1,
+            backing,
+          }),
+        )
+      : null;
+    if (example) return { uebung: example, backing };
+  }
   return {
     uebung: safePiece(() =>
       realizeScale(input.key, input.scale, input.setup, { wholeNeck: input.wholeNeck === true }),
@@ -118,13 +159,16 @@ export function chordPracticeTabs(input: {
   quality: ChordQuality;
   voicing: Voicing | null;
   setup: GuitarSetup;
-  kind?: string | null;
-  chord?: ChordContent | null;
+  kind?: string | null | undefined;
+  chord?: ChordContent | null | undefined;
 }): PracticeTabSet {
   const root = input.key.tonic;
   const backing = input.voicing
     ? safePiece(() => realizeVoicingTab(input.voicing!, root, input.quality, input.key, input.setup))
     : null;
+  if (findingHidesPracticeTab(input.kind)) {
+    return { uebung: null, backing };
+  }
   const linked = input.chord
     ? safePiece(() =>
         realizeChordContent(input.chord!, input.key, input.setup, {

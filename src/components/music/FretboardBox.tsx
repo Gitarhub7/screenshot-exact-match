@@ -40,7 +40,7 @@ interface Props {
   showTargetLayer?: boolean;
   /** When set, every chord diagram marks that chord's own target tone. */
   targetRole?: ChordToneRole | null;
-  /** Fixed exercise notes. When present, the Übungstab is the default. */
+  /** Practice notes. When present, the Übungstab is the default. */
   uebungPiece?: RealizedPiece | null;
   overlay?: ReactNode;
   toolbar?: ReactNode;

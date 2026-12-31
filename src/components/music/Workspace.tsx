@@ -285,10 +285,12 @@ export function Workspace({
         melody: melodyContent,
         key,
         setup: { maxFret, position },
+        exercise: activeExercise,
+        wholeNeck: wholeBoard,
       }),
     // key is derived from its id
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [piece, melodyContent, keyId(key), maxFret, position],
+    [piece, melodyContent, keyId(key), maxFret, position, activeExercise, wholeBoard],
   );
 
   const openSaved = findSavedProgression(savedProgressions, search.c);
@@ -659,13 +661,21 @@ export function Workspace({
               )}
               {activeExercise.kind === "solo" && (
                 <p className="mt-2 text-sm font-medium">
-                  Der Übungstab zeigt die festen Töne. Der Backingtab bleibt die Akkordfolge.
+                  Der Übungstab zeigt das Solo-Beispiel. Der Backingtab bleibt die Akkordfolge. Eine
+                  eigene Idee setzt du im Builder.
                 </p>
               )}
               {activeExercise.kind === "lick" && (
                 <p className="mt-2 text-sm font-medium">
-                  Spiele das Lick über{" "}
-                  {activeExercise.content.bars === 1 ? "einen Takt" : "ein bis zwei Takte"}.
+                  Der Übungstab zeigt ein Beispiel über{" "}
+                  {activeExercise.content.bars === 1 ? "einen Takt" : "ein bis zwei Takte"}. Der
+                  Backingtab bleibt die Akkordfolge. Eine eigene Idee setzt du im Builder.
+                </p>
+              )}
+              {activeExercise.kind !== "lick" && activeExercise.kind !== "solo" && (
+                <p className="mt-2 text-sm font-medium">
+                  Der Übungstab folgt Tonart, Akkordfolge und Lage. Moll und Dur kommen aus dem
+                  jeweiligen Akkord.
                 </p>
               )}
               {activeExercise.kind === "free_improvisation" && (
@@ -710,9 +720,7 @@ export function Workspace({
             naming={naming}
             maxFret={maxFret}
             guitarType={guitarType}
-            keyPc={notePc(key.tonic)}
             mode={mode}
-            position={position}
           />
         )}
       </section>

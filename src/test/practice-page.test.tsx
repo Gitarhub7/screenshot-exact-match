@@ -204,7 +204,7 @@ describe("Übungen page", { timeout: 20000 }, () => {
         .querySelector("button")!,
     );
     expect(screen.getByRole("button", { name: "Lick anpassen" })).toBeInTheDocument();
-    expect(screen.getByText("Festgelegte Melodie")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Lick anpassen" }));
     expect(screen.getByLabelText("Griffbrett des Builders")).toBeInTheDocument();
   });
@@ -219,12 +219,28 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByText("Saiten vorwärts benennen")).toBeInTheDocument();
   });
 
-  it("keeps the backing tab on the chord progression until fixed exercise notes exist", () => {
+  it("keeps the backing tab on the chord progression until an exercise starts", () => {
     renderPage(null);
     expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
     expect(screen.getByTestId("tab")).toBeInTheDocument();
     expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "backing");
+  });
+
+  it("shows a dynamic Übungstab for the root exercise and keeps the backing switch", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Alle Übungen" })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Alle Übungen" }));
+    const overview = within(screen.getByRole("dialog", { name: "Alle Übungen" }));
+    fireEvent.click(
+      overview.getByText("1 · Grundton als Anker").closest("li")!.querySelector("button")!,
+    );
+    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Backingtab" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
+    expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
   });
 
   it("shows the Übungstab first for a lick or solo and still allows the backing tab", async () => {
