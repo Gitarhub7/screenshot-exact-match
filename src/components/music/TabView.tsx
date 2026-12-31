@@ -17,6 +17,8 @@ interface Props {
   naming: Naming;
   /** Current beat while playing, for the play cursor. */
   beat?: number | null;
+  /** Static preview without playhead measurement, for saved builder lists. */
+  compact?: boolean;
 }
 
 const COL = 30;
@@ -26,7 +28,7 @@ const TOP = 26;
 const BAR_PAD = 8;
 
 /** Continuous tablature: fixed playhead, two bars of lookahead, no jump while playing. */
-export function TabView({ piece, naming, beat }: Props) {
+export function TabView({ piece, naming, beat, compact = false }: Props) {
   const bars = buildTab(piece);
   const height = TOP + (STRING_COUNT - 1) * ROW + 34;
   const y = (string: number) => TOP + (STRING_COUNT - 1 - string) * ROW;
@@ -34,13 +36,14 @@ export function TabView({ piece, naming, beat }: Props) {
   const barWidth = columns * COL + BAR_PAD;
   const pxPerBeat = barWidth / piece.beatsPerBar;
   const totalWidth = Math.max(barWidth, bars.length * barWidth);
-  const playing = beat !== null && beat !== undefined && beat >= 0;
+  const playing = !compact && beat !== null && beat !== undefined && beat >= 0;
   const offset = tabScrollOffset(playing ? beat : 0, pxPerBeat);
   const playheadX = playing ? Math.min(TAB_PLAYHEAD_X, tabBeatX(beat ?? 0, pxPerBeat)) : null;
   const viewportRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState(tabViewportMinWidth(barWidth));
 
   useLayoutEffect(() => {
+    if (compact) return;
     const node = viewportRef.current;
     if (!node) return;
     const measure = () => {
@@ -52,7 +55,7 @@ export function TabView({ piece, naming, beat }: Props) {
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [compact]);
 
   const minWidth = tabViewportMinWidth(barWidth);
   const shownWidth = Math.max(viewport, minWidth);

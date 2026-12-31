@@ -13,6 +13,7 @@ import { ChordDiagram } from "@/components/music/ChordDiagram";
 import { CompactSelect, Panel, SETTINGS_BAR, StateMessage } from "@/components/music/controls";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { FretboardExerciseCard } from "@/components/music/FretboardExerciseCard";
+import { PracticeTabs } from "@/components/music/PracticeTabs";
 import { UserBuilderDock } from "@/components/music/UserBuilderDock";
 import { exerciseBuilder } from "@/lib/builder-practice";
 import { useGuitar } from "@/hooks/use-guitar";
@@ -69,6 +70,7 @@ import {
   stringName,
 } from "@/music/guitar/fretboard";
 import { voicingFor, voicingsAcrossNeck } from "@/music/guitar/voicings";
+import { chordPracticeTabs, scalePracticeTabs } from "@/music/guitar/practice-tabs";
 import { lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { intervalTargets, scaleMarkers, type FretMarker } from "@/music/guitar/tab";
 
@@ -262,6 +264,45 @@ export function FretboardPractice({
   }, [chordKey.tonic, quality, maxFret]);
   const showIntervals = view === "scales" && !active && intervalName !== "off";
   const intervalLabel = intervalName === "off" ? "" : INTERVAL_LABELS[intervalName];
+  const linkedBuilder = active
+    ? exerciseBuilder(templates ?? bundledTemplates(), active.kind, active.templateId)
+    : { melody: null, chord: null };
+  const chordVoicing = voicings[0] ?? fallback?.voicing ?? null;
+  const practiceTabs = useMemo(() => {
+    const setup = { maxFret, position: position ?? 0 };
+    if (view === "chords") {
+      return chordPracticeTabs({
+        key: chordKey,
+        quality: fallback && voicings.length === 0 ? fallback.quality : quality,
+        voicing: chordVoicing,
+        setup,
+        kind: active?.kind ?? null,
+        chord: linkedBuilder.chord,
+      });
+    }
+    return scalePracticeTabs({
+      key: scaleKey,
+      scale,
+      setup,
+      wholeNeck: position === null,
+      kind: active?.kind ?? null,
+      melody: linkedBuilder.melody,
+    });
+  }, [
+    view,
+    chordKey,
+    quality,
+    fallback,
+    voicings.length,
+    chordVoicing,
+    maxFret,
+    position,
+    active?.kind,
+    linkedBuilder.chord,
+    linkedBuilder.melody,
+    scaleKey,
+    scale,
+  ]);
 
   const startExercise = (exercise: FretboardExercise) => {
     setActive(exercise);
@@ -570,6 +611,9 @@ export function FretboardPractice({
               text="Erhöhe den höchsten Bund im Profil oder wähle einen anderen Akkord."
             />
           )}
+          <div className="mt-3">
+            <PracticeTabs tabs={practiceTabs} naming={naming} />
+          </div>
           {active && viewOf(active) === "chords" && (
             <div className="mt-4">
               {prompt && <p className="mb-3 text-sm font-medium">{prompt}</p>}
@@ -629,6 +673,9 @@ export function FretboardPractice({
           />
           <div className="mt-3">
             <FretboardLegend scaleOnly withTarget={Boolean(active) || showIntervals} />
+          </div>
+          <div className="mt-3">
+            <PracticeTabs tabs={practiceTabs} naming={naming} />
           </div>
           {active && (
             <>

@@ -50,7 +50,7 @@ import {
   pcAt,
   pitchAt,
 } from "@/music/guitar/fretboard";
-import { realizeLick } from "@/music/guitar/realize";
+import { realizeChordContent, realizeLick } from "@/music/guitar/realize";
 import { scaleMarkers, type FretMarker } from "@/music/guitar/tab";
 import { voicingFromFrets } from "@/music/guitar/voicings";
 import { lageWindow } from "@/lib/neck-view";
@@ -297,6 +297,9 @@ export function ChordBuilder({
   const voicing = voicingFromFrets(content.frets);
   const lage = clampPosition(content.position ?? 0, maxFret);
   const [low, high] = lageWindow(lage, maxFret);
+  const piece = voicing
+    ? realizeChordContent(content, key, { maxFret, position: lage })
+    : null;
   const markers: FretMarker[] = [];
   for (let string = 0; string < 6; string++) {
     for (let fret = low; fret <= high; fret++) {
@@ -352,6 +355,14 @@ export function ChordBuilder({
           name={chordSymbol(root.tonic, content.quality, naming)}
           naming={naming}
         />
+      )}
+      {piece && (
+        <>
+          <div className="max-w-full overflow-x-auto">
+            <TabView piece={piece} naming={naming} />
+          </div>
+          <TabLegend />
+        </>
       )}
       <p className="text-sm">
         {check.ok

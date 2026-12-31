@@ -24,8 +24,11 @@ import {
   MelodyProperties,
 } from "@/components/music/PhraseBuilder";
 import { Panel, StateMessage } from "@/components/music/controls";
+import { TabView } from "@/components/music/TabView";
 import { Button } from "@/components/ui/button";
 import { useGuitar } from "@/hooks/use-guitar";
+import { originalKeyOf } from "@/music/core/builder";
+import { realizeChordContent, realizeLick } from "@/music/guitar/realize";
 import {
   adminBuilderQuery,
   adminErrorMessage,
@@ -225,6 +228,7 @@ export function BuilderAdmin() {
                   {item.description && (
                     <p className="text-sm text-muted-foreground">{item.description}</p>
                   )}
+                  <BuilderTabPreview item={item} />
                   <FieldErrors errors={item.issues} />
                 </div>
               </div>
@@ -252,6 +256,32 @@ export function BuilderAdmin() {
           if (deleting) void action.run(() => deleteBuilder(deleting.id), "Gelöscht.");
         }}
       />
+    </div>
+  );
+}
+
+function BuilderTabPreview({ item }: { item: BuilderItem }) {
+  const { maxFret, naming } = useGuitar();
+  let piece = null;
+  try {
+    if (item.lick) {
+      piece = realizeLick(item.lick, originalKeyOf(item.lick), {
+        maxFret,
+        position: item.lick.position ?? 5,
+      });
+    } else if (item.chord) {
+      piece = realizeChordContent(item.chord, originalKeyOf(item.chord), {
+        maxFret,
+        position: item.chord.position ?? 0,
+      });
+    }
+  } catch {
+    piece = null;
+  }
+  if (!piece) return null;
+  return (
+    <div className="max-w-full overflow-x-auto pt-1" data-testid="builder-tab-preview">
+      <TabView piece={piece} naming={naming} compact />
     </div>
   );
 }

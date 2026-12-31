@@ -3,21 +3,17 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
-import { TabLegend, TabView } from "@/components/music/TabView";
+import { PracticeTabs } from "@/components/music/PracticeTabs";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { FretboardLayers } from "@/lib/fretboard-layers";
 import { cn } from "@/lib/utils";
 import { chordRolePc, chordSymbol, type ChordToneRole, type Naming } from "@/music/core/theory";
+import {
+  defaultPracticeTabRole,
+  type PracticeTabSet,
+} from "@/music/guitar/practice-tabs";
 import type { RealizedPiece, RealizedSegment } from "@/music/guitar/realize";
 import type { FretMarker } from "@/music/guitar/tab";
-
-export type TabContentMode = "akkordfolge" | "lick" | "solo";
-
-const TAB_MODES: { value: TabContentMode; label: string }[] = [
-  { value: "akkordfolge", label: "Akkordfolge" },
-  { value: "lick", label: "Lick" },
-  { value: "solo", label: "Solo" },
-];
 
 interface DiagramItem {
   segment: RealizedSegment;
@@ -44,12 +40,8 @@ interface Props {
   showTargetLayer?: boolean;
   /** When set, every chord diagram marks that chord's own target tone. */
   targetRole?: ChordToneRole | null;
-  lickPiece?: RealizedPiece | null;
-  soloPiece?: RealizedPiece | null;
-  tabMode?: TabContentMode;
-  onTabMode?: (mode: TabContentMode) => void;
-  /** Tabs the player may switch to. Lick/Solo stay hidden until an exercise unlocks them. */
-  availableTabModes?: readonly TabContentMode[];
+  /** Fixed exercise notes. When present, the Übungstab is the default. */
+  uebungPiece?: RealizedPiece | null;
   overlay?: ReactNode;
   toolbar?: ReactNode;
   stageClassName?: string;
@@ -78,11 +70,7 @@ export function FretboardBox({
   onToggleLayer,
   showTargetLayer = false,
   targetRole = null,
-  lickPiece = null,
-  soloPiece = null,
-  tabMode = "akkordfolge",
-  onTabMode,
-  availableTabModes = ["akkordfolge"],
+  uebungPiece = null,
   overlay,
   toolbar,
   stageClassName,
@@ -95,17 +83,13 @@ export function FretboardBox({
   const mobile = useIsMobile();
   const [mobilePane, setMobilePane] = useState<"diagrams" | "tab">("diagrams");
 
-  const tabModes = TAB_MODES.filter((mode) => availableTabModes.includes(mode.value));
-  const showTabSwitch = tabModes.length > 1;
-  const activeTabMode = availableTabModes.includes(tabMode) ? tabMode : "akkordfolge";
+  const tabs: PracticeTabSet = { uebung: uebungPiece, backing: piece };
+  const defaultRole = defaultPracticeTabRole(tabs);
 
   useEffect(() => {
-    if (activeTabMode !== "akkordfolge") setMobilePane("tab");
-  }, [activeTabMode]);
+    if (defaultRole === "uebung") setMobilePane("tab");
+  }, [defaultRole]);
 
-  const tabPiece =
-    activeTabMode === "lick" ? lickPiece : activeTabMode === "solo" ? soloPiece : piece;
-  const tabBeat = beat;
   const diagramTargetRole = showTargetLayer ? targetRole : null;
 
   const legend =
@@ -159,49 +143,7 @@ export function FretboardBox({
     </div>
   );
 
-  const tabArea = (
-    <div className="min-w-0" data-testid="tab-area">
-      {showTabSwitch && (
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Tab-Inhalt" className="flex flex-wrap gap-1">
-            {tabModes.map((mode) => (
-              <button
-                key={mode.value}
-                type="button"
-                aria-pressed={activeTabMode === mode.value}
-                onClick={() => onTabMode?.(mode.value)}
-                className={cn(
-                  "min-h-9 rounded-lg border px-3 text-sm font-semibold",
-                  activeTabMode === mode.value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-secondary",
-                )}
-              >
-                {mode.label}
-              </button>
-            ))}
-          </div>
-          {activeTabMode !== "akkordfolge" && (
-            <Button variant="outline" className="h-9" onClick={() => onTabMode?.("akkordfolge")}>
-              Zurück
-            </Button>
-          )}
-        </div>
-      )}
-      {tabPiece ? (
-        <>
-          <TabView piece={tabPiece} naming={naming} beat={tabBeat} />
-          <div className="mt-2">
-            <TabLegend />
-          </div>
-        </>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {activeTabMode === "lick" ? "Kein Lick hinterlegt." : "Kein Solo hinterlegt."}
-        </p>
-      )}
-    </div>
-  );
+  const tabArea = <PracticeTabs tabs={tabs} naming={naming} beat={beat} />;
 
   return (
     <div

@@ -122,6 +122,7 @@ describe("guest homepage", { timeout: 20000 }, () => {
   it("hides Lick and Solo tabs and marks each chord diagram with its own target tone", async () => {
     renderStart();
     expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Lick" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Solo" })).toBeNull();
     expect(screen.getByTestId("tab")).toBeInTheDocument();

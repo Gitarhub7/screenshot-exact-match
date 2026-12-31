@@ -30,7 +30,7 @@ import {
   Segmented,
   StateMessage,
 } from "@/components/music/controls";
-import { FretboardBox, type TabContentMode } from "@/components/music/FretboardBox";
+import { FretboardBox } from "@/components/music/FretboardBox";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { UserBuilderDock } from "@/components/music/UserBuilderDock";
 import { exerciseBuilder } from "@/lib/builder-practice";
@@ -104,7 +104,8 @@ import {
   parseKeyId,
 } from "@/music/core/theory";
 import { availablePositions, clampPosition } from "@/music/guitar/fretboard";
-import { DEFAULT_POSITION, realizeLick, realizeProgression } from "@/music/guitar/realize";
+import { DEFAULT_POSITION, realizeProgression } from "@/music/guitar/realize";
+import { progressionPracticeTabs } from "@/music/guitar/practice-tabs";
 import { chordFocus } from "@/music/guitar/tab";
 
 const ROLE_LABEL: Record<ChordToneRole, string> = {
@@ -181,7 +182,6 @@ export function Workspace({
     beat: false,
     chords: true,
   });
-  const [tabMode, setTabMode] = useState<TabContentMode>("akkordfolge");
   const [hintOpen, setHintOpen] = useState(false);
   const reducedMotion = useReducedMotion();
 
@@ -245,51 +245,6 @@ export function Workspace({
   const nextExercise = nextOpenExercise(exercisePool, completedSet, true);
   const practiceReady = !authPending && progressReady;
 
-  const lickContent = useMemo(() => {
-    if (activeExercise?.kind !== "lick") return null;
-    return exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)
-      .melody;
-  }, [activeExercise, templates]);
-
-  const soloContent = useMemo(() => {
-    if (activeExercise?.kind !== "solo") return null;
-    return exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)
-      .melody;
-  }, [activeExercise, templates]);
-
-  const lickPiece = useMemo(() => {
-    if (!lickContent) return null;
-    try {
-      return realizeLick(lickContent, key, { maxFret, position });
-    } catch {
-      return null;
-    }
-  }, [lickContent, key, maxFret, position]);
-
-  const soloPiece = useMemo(() => {
-    if (!soloContent) return null;
-    try {
-      return realizeLick(soloContent, key, { maxFret, position });
-    } catch {
-      return null;
-    }
-  }, [soloContent, key, maxFret, position]);
-
-  const availableTabModes = useMemo(() => {
-    const modes: TabContentMode[] = ["akkordfolge"];
-    if (lickPiece) modes.push("lick");
-    if (soloPiece) modes.push("solo");
-    return modes;
-  }, [lickPiece, soloPiece]);
-
-  useEffect(() => {
-    if (activeExercise?.kind === "lick" && lickPiece) setTabMode("lick");
-    else if (activeExercise?.kind === "solo" && soloPiece) setTabMode("solo");
-    else {
-      setTabMode((current) => (availableTabModes.includes(current) ? current : "akkordfolge"));
-    }
-  }, [activeExercise?.kind, lickPiece, soloPiece, availableTabModes]);
-
   const piece = useMemo(
     () =>
       content
@@ -314,6 +269,26 @@ export function Workspace({
       maxFret,
       position,
     ],
+  );
+
+  const melodyContent = useMemo(() => {
+    if (!activeExercise) return null;
+    if (activeExercise.kind !== "lick" && activeExercise.kind !== "solo") return null;
+    return exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)
+      .melody;
+  }, [activeExercise, templates]);
+
+  const practiceTabs = useMemo(
+    () =>
+      progressionPracticeTabs({
+        backing: piece,
+        melody: melodyContent,
+        key,
+        setup: { maxFret, position },
+      }),
+    // key is derived from its id
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [piece, melodyContent, keyId(key), maxFret, position],
   );
 
   const openSaved = findSavedProgression(savedProgressions, search.c);
@@ -606,11 +581,7 @@ export function Workspace({
               onToggleLayer={(id) => setLayers((state) => ({ ...state, [id]: !state[id] }))}
               showTargetLayer={Boolean(activeTarget)}
               targetRole={activeTarget ? targetRole : null}
-              lickPiece={lickPiece}
-              soloPiece={soloPiece}
-              tabMode={tabMode}
-              onTabMode={setTabMode}
-              availableTabModes={availableTabModes}
+              uebungPiece={practiceTabs.uebung}
               resetKey={`${boardReset}:${maxFret}`}
               allowWholeLage
               onLageChange={(next) => {
@@ -688,7 +659,7 @@ export function Workspace({
               )}
               {activeExercise.kind === "solo" && (
                 <p className="mt-2 text-sm font-medium">
-                  Nutze die Tab-Ansicht der Folge als Orientierung für die Melodie.
+                  Der Übungstab zeigt die festen Töne. Der Backingtab bleibt die Akkordfolge.
                 </p>
               )}
               {activeExercise.kind === "lick" && (

@@ -181,6 +181,8 @@ describe("admin page with real queries", { timeout: 30000 }, () => {
     expect(builder.getByRole("heading", { name: "Gespeicherte Builder-Tabs" })).toBeInTheDocument();
     expect(await builder.findByText("C-Dur offen")).toBeInTheDocument();
     expect(builder.getByText("12 von 12 Builder-Tabs")).toBeInTheDocument();
+    expect(builder.getAllByTestId("builder-tab-preview").length).toBeGreaterThan(0);
+    expect(builder.getAllByTestId("tab").length).toBeGreaterThan(0);
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Übungen" }));
     const exercises = activePanel();

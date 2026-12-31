@@ -9,6 +9,7 @@ import {
   type Key,
   type Mode,
   type Note,
+  type ScaleId,
   SCALES,
   functionOverChord,
   interval,
@@ -30,9 +31,9 @@ import {
   buildPlan,
   resolveChord,
 } from "../core/progression";
-import type { LickContent } from "../core/content";
+import type { ChordContent, LickContent } from "../core/content";
 import { OPEN_STRING_MIDI, STRING_COUNT, pcAt, pitchAt, positionWindow } from "./fretboard";
-import { type Voicing, voicingFor } from "./voicings";
+import { type Voicing, voicingFor, voicingFromFrets } from "./voicings";
 
 export interface GuitarSetup {
   maxFret: number;
@@ -385,3 +386,227 @@ export const DEFAULT_POSITION: Record<Variant, { western: number; electric: numb
   aufgepeppt: { western: 0, electric: 0 },
   profi: { western: 5, electric: 7 },
 };
+
+interface TabPlace {
+  string: number;
+  fret: number;
+  midi: number;
+}
+
+function tonicChord(mode: Mode): { root: IntervalName; quality: ChordQuality } {
+  return { root: "1", quality: mode === "minor" ? "m" : "maj" };
+}
+
+function pieceShell(
+  key: Key,
+  setup: GuitarSetup,
+  meter: Meter,
+  totalBeats: number,
+  chord: { root: IntervalName; quality: ChordQuality },
+  voicing: Voicing,
+  notes: PlayedNote[],
+  rests: { start: number; duration: number }[] = [],
+): RealizedPiece {
+  const resolved = resolveChord(key, chord);
+  return {
+    key,
+    meter,
+    beatsPerBar: METERS[meter].beatsPerBar,
+    totalBeats,
+    maxFret: setup.maxFret,
+    position: setup.position,
+    segments: [
+      {
+        index: 0,
+        chordIndex: 0,
+        chord,
+        start: 0,
+        duration: totalBeats,
+        resolved,
+        voicing,
+      },
+    ],
+    notes,
+    rests,
+  };
+}
+
+function melodyNote(
+  place: TabPlace,
+  eventId: number,
+  start: number,
+  duration: number,
+  key: Key,
+  chord: ResolvedChord,
+  isTarget: boolean,
+): PlayedNote {
+  return {
+    eventId,
+    start,
+    duration,
+    string: place.string,
+    fret: place.fret,
+    midi: place.midi,
+    note: spellPc(place.midi, key, chord),
+    func: functionOverChord(chord.root, chord.quality, place.midi),
+    role: "melody",
+    segment: 0,
+    isTarget,
+  };
+}
+
+function chordNotesFromVoicing(
+  voicing: Voicing,
+  eventId: number,
+  start: number,
+  duration: number,
+  key: Key,
+  chord: ResolvedChord,
+): PlayedNote[] {
+  const notes: PlayedNote[] = [];
+  voicing.frets.forEach((fret, string) => {
+    if (fret === null) return;
+    const midi = pitchAt(string, fret);
+    notes.push({
+      eventId,
+      start,
+      duration,
+      string,
+      fret,
+      midi,
+      note: spellPc(midi, key, chord),
+      func: functionOverChord(chord.root, chord.quality, midi),
+      role: "chord",
+      segment: 0,
+      isTarget: false,
+    });
+  });
+  return notes;
+}
+
+function scalePlaces(key: Key, scale: ScaleId, setup: GuitarSetup, wholeNeck: boolean): TabPlace[] {
+  const tonicPc = notePc(key.tonic);
+  const pcs = new Set(
+    SCALES[scale].formula.map((name) => mod(tonicPc + interval(name).semitones, 12)),
+  );
+  const [low, high] = wholeNeck ? [0, setup.maxFret] : positionWindow(setup.position, setup.maxFret);
+  const places: TabPlace[] = [];
+  for (let string = 0; string < STRING_COUNT; string++) {
+    for (let fret = low; fret <= high; fret++) {
+      if (!pcs.has(pcAt(string, fret))) continue;
+      places.push({ string, fret, midi: pitchAt(string, fret) });
+    }
+  }
+  places.sort((left, right) => left.midi - right.midi || left.string - right.string);
+  if (!wholeNeck || places.length <= 16) return places;
+  const start = places.findIndex((place) => mod(place.midi, 12) === tonicPc);
+  const from = start >= 0 ? start : 0;
+  const octave: TabPlace[] = [];
+  const seen = new Set<number>();
+  for (let index = from; index < places.length && octave.length < SCALES[scale].formula.length; index++) {
+    const place = places[index];
+    if (!place) continue;
+    const pc = mod(place.midi, 12);
+    if (seen.has(pc)) continue;
+    seen.add(pc);
+    octave.push(place);
+  }
+  return octave.length > 0 ? octave : places.slice(0, 16);
+}
+
+/** Scale notes of the current Lage, up and back down, as a playable tab. */
+export function realizeScale(
+  key: Key,
+  scale: ScaleId,
+  setup: GuitarSetup,
+  options?: { wholeNeck?: boolean; meter?: Meter },
+): RealizedPiece {
+  const meter = options?.meter ?? "4/4";
+  const beatsPerBar = METERS[meter].beatsPerBar;
+  const path = scalePlaces(key, scale, setup, options?.wholeNeck === true);
+  const run = path.length > 1 ? [...path, ...path.slice(0, -1).reverse()] : path;
+  const duration = 0.5;
+  const totalBeats = Math.max(beatsPerBar, Math.ceil((run.length * duration) / beatsPerBar) * beatsPerBar);
+  const chord = tonicChord(key.mode);
+  const resolved = resolveChord(key, chord);
+  const { voicing } = voicingFor(resolved.root, resolved.quality, {
+    maxFret: setup.maxFret,
+    position: setup.position,
+    style: "full",
+  });
+  const notes = run.map((place, index) =>
+    melodyNote(place, index, index * duration, duration, key, resolved, index === 0),
+  );
+  return pieceShell(key, setup, meter, totalBeats, chord, voicing, notes);
+}
+
+/** One chord voicing as a tab: four strums, or the grip as an arpeggio. */
+export function realizeVoicingTab(
+  voicing: Voicing,
+  root: Note,
+  quality: ChordQuality,
+  key: Key,
+  setup: GuitarSetup,
+  options?: { arpeggio?: boolean; meter?: Meter },
+): RealizedPiece {
+  const meter = options?.meter ?? "4/4";
+  const beatsPerBar = METERS[meter].beatsPerBar;
+  const chord = { root: "1" as const, quality };
+  const resolved = resolveChord(keyFromVoicingRoot(root, key), { root: "1", quality });
+  const sounding = voicing.frets
+    .map((fret, string) => (fret === null ? null : { string, fret, midi: pitchAt(string, fret) }))
+    .filter((place): place is TabPlace => place !== null);
+  if (options?.arpeggio) {
+    const run = sounding.length > 1 ? [...sounding, ...sounding.slice(0, -1).reverse()] : sounding;
+    const duration = 0.5;
+    const totalBeats = Math.max(
+      beatsPerBar,
+      Math.ceil((run.length * duration) / beatsPerBar) * beatsPerBar,
+    );
+    const notes = run.map((place, index) =>
+      melodyNote(place, index, index * duration, duration, key, resolved, index === 0),
+    );
+    return pieceShell(key, setup, meter, totalBeats, chord, voicing, notes);
+  }
+  const notes: PlayedNote[] = [];
+  for (let beat = 0; beat < beatsPerBar; beat++) {
+    notes.push(...chordNotesFromVoicing(voicing, beat, beat, 1, key, resolved));
+  }
+  return pieceShell(key, setup, meter, beatsPerBar, chord, voicing, notes);
+}
+
+function keyFromVoicingRoot(root: Note, key: Key): Key {
+  return { tonic: root, mode: key.mode };
+}
+
+/** Stored builder chord, using the written frets. */
+export function realizeChordContent(
+  content: ChordContent,
+  key: Key,
+  setup: GuitarSetup,
+  options?: { arpeggio?: boolean },
+): RealizedPiece | null {
+  const voicing = voicingFromFrets(content.frets);
+  if (!voicing) return null;
+  const root = transpose(key.tonic, content.root);
+  return realizeVoicingTab(voicing, root, content.quality, key, setup, options);
+}
+
+/** Tonic chord accompaniment for scale practice. */
+export function realizeTonicBacking(
+  key: Key,
+  setup: GuitarSetup,
+  meter: Meter = "4/4",
+): RealizedPiece {
+  return realizeProgression(
+    { mode: key.mode, chords: [tonicChord(key.mode)] },
+    key,
+    {
+      variant: "basis",
+      meter,
+      barsPerChord: 1,
+      maxFret: setup.maxFret,
+      position: setup.position,
+    },
+  );
+}

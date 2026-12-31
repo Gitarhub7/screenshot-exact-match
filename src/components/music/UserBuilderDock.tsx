@@ -6,7 +6,7 @@ import { emptyChordContent, emptyLickContent, hasFixedMelody } from "@/music/cor
 import type { ChordContent, LickContent } from "@/music/core/content";
 import type { Naming } from "@/music/core/theory";
 import type { GuitarType } from "@/music/guitar/fretboard";
-import { realizeLick } from "@/music/guitar/realize";
+import { realizeChordContent, realizeLick } from "@/music/guitar/realize";
 import { keyFromPc } from "@/music/core/theory";
 import type { BuilderOffer } from "@/lib/builder-practice";
 
@@ -50,13 +50,19 @@ export function UserBuilderDock({
     } catch {
       piece = null;
     }
+  } else if (chord) {
+    try {
+      piece = realizeChordContent(chord, keyFromPc(keyPc, chord.mode), { maxFret, position });
+    } catch {
+      piece = null;
+    }
   }
 
   return (
     <div className="mt-3 space-y-3">
       {piece && (
         <div className="max-w-full overflow-x-auto">
-          <p className="mb-2 text-sm font-medium">Festgelegte Melodie</p>
+          <p className="mb-2 text-sm font-medium">{shown ? "Festgelegte Melodie" : "Festgelegter Griff"}</p>
           <TabView piece={piece} naming={naming} />
         </div>
       )}

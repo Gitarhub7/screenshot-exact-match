@@ -991,8 +991,8 @@ export function TheoryPage() {
               <p className="text-sm">
                 Frei spielen heißt: Puls halten, Tonvorrat halten, Zielton des aktuellen Akkords
                 treffen. Die Pentatonik ist der sichere Weg. Der Akkordton ist die Entscheidung.
-                Eigene Licks, Solos und Griffe speichert die Komposition. Die Tabs Lick und Solo
-                erscheinen nur in der laufenden Übung.
+                Eigene Licks, Solos und Griffe speichert die Komposition. Bei festen Tönen steht
+                der Übungstab vorn; ohne feste Töne bleibt der Backingtab.
               </p>
             </Fold>
           </div>

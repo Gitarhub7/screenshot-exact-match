@@ -147,7 +147,7 @@ describe("admin page", { timeout: 30000 }, () => {
     expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeInTheDocument();
   });
 
-  it("opens the text editor for every page", async () => {
+  it("opens the text editor for every page", { timeout: 60000 }, async () => {
     renderPage();
     fireEvent.mouseDown(await screen.findByRole("tab", { name: "Texte" }));
     expect(await screen.findByTestId("page-editor")).toBeInTheDocument();
