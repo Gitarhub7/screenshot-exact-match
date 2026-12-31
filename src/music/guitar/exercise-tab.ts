@@ -24,6 +24,7 @@ import {
   type RealizedPiece,
   type RealizedSegment,
   realizeLick,
+  realizeTonicShell,
   spellPc,
 } from "./realize";
 
@@ -531,16 +532,17 @@ export function realizeScaleExampleTab(input: {
   setup: GuitarSetup;
   wholeNeck?: boolean | undefined;
   bars?: number | undefined;
-  backing: RealizedPiece;
 }): RealizedPiece | null {
   const places = scaleWindowPlaces(input.key, input.scale, input.setup, input.wholeNeck === true);
   if (places.length === 0) return null;
   const bars = Math.max(1, input.bars ?? 1);
   const steps = bars * 8;
+  const totalBeats = Math.max(4, steps * 0.5);
+  const shell = realizeTonicShell(input.key, input.setup, totalBeats);
+  const segment = shell.segments[0];
+  if (!segment) return null;
   const notes: PlayedNote[] = [];
   let previous: Place | null = null;
-  const segment = input.backing.segments[0];
-  if (!segment) return null;
   for (let index = 0; index < steps; index++) {
     const pool = places.filter((place) => !previous || place.string !== previous.string);
     const source = (pool.length > 0 ? pool : places)[mod(index * 3, (pool.length > 0 ? pool : places).length)];
@@ -552,10 +554,9 @@ export function realizeScaleExampleTab(input: {
     previous = place;
   }
   if (notes.length === 0) return null;
-  const totalBeats = Math.max(input.backing.beatsPerBar, steps * 0.5);
   return {
-    ...input.backing,
-    totalBeats,
+    ...shell,
+    totalBeats: Math.max(shell.beatsPerBar, steps * 0.5),
     notes,
     rests: [],
   };

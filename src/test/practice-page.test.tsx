@@ -94,8 +94,11 @@ describe("Übungen page", { timeout: 20000 }, () => {
     for (const name of ["Grundton", "Tonleiter", "Lage", "Intervall"]) {
       expect(params().getByRole("combobox", { name })).toBeInTheDocument();
     }
-    expect(screen.getByRole("group", { name: "Tab-Inhalt" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Backingtab" })).toBeNull();
+    expect(screen.getByText("Beispieltab")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "beispiel");
     expect(screen.getByTestId("tab")).toBeInTheDocument();
     const scales = params().getByRole("combobox", { name: "Tonleiter" });
     expect(within(scales).queryByRole("option", { name: "Dorisch" })).toBeNull();
@@ -107,8 +110,13 @@ describe("Übungen page", { timeout: 20000 }, () => {
 
     fireEvent.click(section("Akkorde"));
     expect(params().getByRole("combobox", { name: "Akkordtyp" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Backingtab" })).toBeNull();
+    expect(screen.getByText("Beispieltab")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "beispiel");
     expect(screen.getByTestId("tab")).toBeInTheDocument();
+    expect(screen.getAllByTestId("chord-diagram").length).toBeGreaterThan(1);
     const qualities = params().getByRole("combobox", { name: "Akkordtyp" });
     expect(within(qualities).queryByRole("option", { name: "Moll mit großer Septime" })).toBeNull();
     expect(
@@ -204,7 +212,9 @@ describe("Übungen page", { timeout: 20000 }, () => {
         .querySelector("button")!,
     );
     expect(screen.getByRole("button", { name: "Lick anpassen" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Übungstab")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "uebung");
+    expect(screen.queryByRole("button", { name: "Backingtab" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Lick anpassen" }));
     expect(screen.getByLabelText("Griffbrett des Builders")).toBeInTheDocument();
   });
@@ -282,15 +292,53 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
   });
 
-  it("shows only the backing tab while a scale finding exercise hides the notes", async () => {
+  it("hides the scale tab while a finding exercise hides the notes", async () => {
     const section = renderPage();
     fireEvent.click(section("Skala"));
+    expect(screen.getByText("Beispieltab")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getAllByRole("button", { name: "Übung starten" }).length).toBeGreaterThan(0);
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Übung starten" })[0]!);
-    expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
-    expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "backing");
+    expect(screen.queryByText("Übungstab")).toBeNull();
+    expect(screen.queryByText("Beispieltab")).toBeNull();
+    expect(screen.queryByTestId("tab-area")).toBeNull();
+  });
+
+  it("shows the scale Übungstab after a scale exercise is chosen", async () => {
+    const section = renderPage();
+    fireEvent.click(section("Skala"));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Alle Übungen" })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Alle Übungen" }));
+    const overview = within(screen.getByRole("dialog", { name: "Alle Übungen" }));
+    fireEvent.click(
+      overview
+        .getByText("5 · Moll-Pentatonik in einer Lage")
+        .closest("li")!
+        .querySelector("button")!,
+    );
+    expect(screen.getByText("Übungstab")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "uebung");
+    expect(screen.queryByRole("button", { name: "Backingtab" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
+    expect(screen.getByText("Beispieltab")).toBeInTheDocument();
+  });
+
+  it("shows the chord Übungstab after a chord exercise is chosen", async () => {
+    const section = renderPage();
+    fireEvent.click(section("Akkorde"));
+    expect(screen.getByText("Beispieltab")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "Übung starten" }).length).toBeGreaterThan(0);
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Übung starten" })[0]!);
+    expect(screen.getByText("Übungstab")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "uebung");
+    expect(screen.queryByRole("button", { name: "Backingtab" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
+    expect(screen.getByText("Beispieltab")).toBeInTheDocument();
   });
 
   it("marks each chord diagram with that chord's own target tone", async () => {

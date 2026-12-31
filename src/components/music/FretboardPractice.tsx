@@ -13,7 +13,7 @@ import { ChordDiagram } from "@/components/music/ChordDiagram";
 import { CompactSelect, Panel, SETTINGS_BAR, StateMessage } from "@/components/music/controls";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { FretboardExerciseCard } from "@/components/music/FretboardExerciseCard";
-import { PracticeTabs } from "@/components/music/PracticeTabs";
+import { BoardPracticeTabs } from "@/components/music/PracticeTabs";
 import { UserBuilderDock } from "@/components/music/UserBuilderDock";
 import { exerciseBuilder } from "@/lib/builder-practice";
 import { useGuitar } from "@/hooks/use-guitar";
@@ -70,7 +70,7 @@ import {
   stringName,
 } from "@/music/guitar/fretboard";
 import { voicingFor, voicingsAcrossNeck } from "@/music/guitar/voicings";
-import { chordPracticeTabs, scalePracticeTabs } from "@/music/guitar/practice-tabs";
+import { chordPracticeTab, scalePracticeTab } from "@/music/guitar/practice-tabs";
 import { lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { intervalTargets, scaleMarkers, type FretMarker } from "@/music/guitar/tab";
 
@@ -267,20 +267,22 @@ export function FretboardPractice({
   const linkedBuilder = active
     ? exerciseBuilder(templates ?? bundledTemplates(), active.kind, active.templateId)
     : { melody: null, chord: null };
-  const chordVoicing = voicings[0] ?? fallback?.voicing ?? null;
-  const practiceTabs = useMemo(() => {
+  const displayedVoicings = useMemo(
+    () => (voicings.length > 0 ? voicings : fallback ? [fallback.voicing] : []),
+    [voicings, fallback],
+  );
+  const practiceTab = useMemo(() => {
     const setup = { maxFret, position: position ?? 0 };
     if (view === "chords") {
-      return chordPracticeTabs({
+      return chordPracticeTab({
         key: chordKey,
         quality: fallback && voicings.length === 0 ? fallback.quality : quality,
-        voicing: chordVoicing,
+        voicings: displayedVoicings,
         setup,
         kind: active?.kind ?? null,
-        chord: linkedBuilder.chord,
       });
     }
-    return scalePracticeTabs({
+    return scalePracticeTab({
       key: scaleKey,
       scale,
       setup,
@@ -295,12 +297,11 @@ export function FretboardPractice({
     quality,
     fallback,
     voicings.length,
-    chordVoicing,
+    displayedVoicings,
     maxFret,
     position,
     active?.kind,
     active?.bars,
-    linkedBuilder.chord,
     linkedBuilder.melody,
     scaleKey,
     scale,
@@ -614,7 +615,7 @@ export function FretboardPractice({
             />
           )}
           <div className="mt-3">
-            <PracticeTabs tabs={practiceTabs} naming={naming} />
+            <BoardPracticeTabs tab={practiceTab} naming={naming} />
           </div>
           {active && viewOf(active) === "chords" && (
             <div className="mt-4">
@@ -675,7 +676,7 @@ export function FretboardPractice({
             <FretboardLegend scaleOnly withTarget={Boolean(active) || showIntervals} />
           </div>
           <div className="mt-3">
-            <PracticeTabs tabs={practiceTabs} naming={naming} />
+            <BoardPracticeTabs tab={practiceTab} naming={naming} />
           </div>
           {active && (
             <>

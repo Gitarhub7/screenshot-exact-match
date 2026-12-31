@@ -2,21 +2,20 @@ import { describe, expect, it } from "vitest";
 import { bundledExercises } from "@/lib/bundled-exercises";
 import { bundledTemplates } from "@/lib/bundled-templates";
 import { melodyTemplate } from "@/lib/builder-practice";
-import { parseChordContent } from "@/music/core/content";
-import { SEED_CHORDS, SEED_PROGRESSIONS } from "@/music/core/seed-templates";
+import { SEED_PROGRESSIONS } from "@/music/core/seed-templates";
 import { keyFromPc, noteId, notePc, parseKeyId } from "@/music/core/theory";
 import {
-  chordPracticeTabs,
+  chordPracticeTab,
   defaultPracticeTabRole,
   practiceTabRoles,
   progressionPracticeTabs,
-  scalePracticeTabs,
+  scalePracticeTab,
   shownPracticePiece,
 } from "@/music/guitar/practice-tabs";
 import { realizeProgression } from "@/music/guitar/realize";
-import { voicingFor } from "@/music/guitar/voicings";
+import { voicingFor, voicingsAcrossNeck } from "@/music/guitar/voicings";
+import { availablePositions, positionWindow } from "@/music/guitar/fretboard";
 import { buildTab } from "@/music/guitar/tab";
-import { positionWindow } from "@/music/guitar/fretboard";
 
 const setup = { maxFret: 15, position: 5 };
 const am = parseKeyId("Am")!;
@@ -58,58 +57,75 @@ describe("practice tabs", () => {
     expect(shownPracticePiece(tabs, "uebung")).toBe(tabs.uebung);
   });
 
-  it("builds a scale Übungstab and a tonic backing tab from the engine", () => {
-    const tabs = scalePracticeTabs({
+  it("builds a scale Beispieltab without an exercise and an Übungstab after a choice", () => {
+    const example = scalePracticeTab({
       key: am,
       scale: "naturalMinor",
       setup: { maxFret: 15, position: 0 },
     });
-    expect(defaultPracticeTabRole(tabs)).toBe("uebung");
-    expect(tabs.uebung?.notes.every((note) => note.role === "melody")).toBe(true);
-    expect(tabs.backing?.notes.some((note) => note.role === "chord")).toBe(true);
-    expect(buildTab(tabs.uebung!).flatMap((bar) => bar.cells).length).toBe(
-      tabs.uebung!.notes.length,
+    expect(example?.role).toBe("beispiel");
+    expect(example?.piece.notes.every((note) => note.role === "melody")).toBe(true);
+    expect(buildTab(example!.piece).flatMap((bar) => bar.cells).length).toBe(
+      example!.piece.notes.length,
     );
+
+    const practice = scalePracticeTab({
+      key: am,
+      scale: "minorPentatonic",
+      setup: { maxFret: 15, position: 7 },
+      kind: "scale",
+    });
+    expect(practice?.role).toBe("uebung");
+    expect(practice?.piece.notes.every((note) => note.role === "melody")).toBe(true);
   });
 
-  it("hides the scale Übungstab while a finding exercise is running", () => {
-    const tabs = scalePracticeTabs({
+  it("hides the scale tab while a finding exercise is running", () => {
+    const tab = scalePracticeTab({
       key: am,
       scale: "naturalMinor",
       setup: { maxFret: 15, position: 0 },
       kind: "strings",
     });
-    expect(tabs.uebung).toBeNull();
-    expect(defaultPracticeTabRole(tabs)).toBe("backing");
+    expect(tab).toBeNull();
   });
 
-  it("builds a chord Übungstab from the same voicing as the diagrams", () => {
+  it("writes every displayed chord grip into its own bar", () => {
     const key = keyFromPc(0, "major");
-    const { voicing } = voicingFor(key.tonic, "maj", { maxFret: 15, position: 0, style: "full" });
-    const tabs = chordPracticeTabs({
+    const voicings = voicingsAcrossNeck(key.tonic, "maj", 15, availablePositions(15));
+    expect(voicings.length).toBeGreaterThan(1);
+    const tab = chordPracticeTab({
       key,
       quality: "maj",
-      voicing,
+      voicings,
       setup: { maxFret: 15, position: 0 },
     });
-    expect(defaultPracticeTabRole(tabs)).toBe("uebung");
-    const frets = new Set(tabs.uebung?.notes.map((note) => `${note.string}:${note.fret}`));
-    voicing.frets.forEach((fret, string) => {
-      if (fret !== null) expect(frets.has(`${string}:${fret}`)).toBe(true);
+    expect(tab?.role).toBe("beispiel");
+    expect(tab?.piece.segments).toHaveLength(voicings.length);
+    expect(buildTab(tab!.piece)).toHaveLength(voicings.length);
+    voicings.forEach((voicing, index) => {
+      const barNotes = tab!.piece.notes.filter((note) => note.segment === index);
+      const frets = new Set(barNotes.map((note) => `${note.string}:${note.fret}`));
+      voicing.frets.forEach((fret, string) => {
+        if (fret !== null) expect(frets.has(`${string}:${fret}`)).toBe(true);
+      });
+      expect(barNotes.every((note) => note.start >= index * 4 && note.start < (index + 1) * 4)).toBe(
+        true,
+      );
     });
   });
 
-  it("realizes a stored builder chord as a tab", () => {
-    const chord = parseChordContent(SEED_CHORDS[0]!.content);
-    expect(chord).not.toBeNull();
-    const tabs = chordPracticeTabs({
-      key: keyFromPc(0, "major"),
-      quality: chord!.quality,
-      voicing: null,
+  it("labels the chord tab as Übungstab after an exercise is chosen", () => {
+    const key = keyFromPc(0, "major");
+    const { voicing } = voicingFor(key.tonic, "maj", { maxFret: 15, position: 0, style: "full" });
+    const tab = chordPracticeTab({
+      key,
+      quality: "maj",
+      voicings: [voicing],
       setup: { maxFret: 15, position: 0 },
-      chord,
+      kind: "rhythm",
     });
-    expect(tabs.uebung?.notes.length).toBeGreaterThan(2);
+    expect(tab?.role).toBe("uebung");
+    expect(tab?.piece.notes.length).toBeGreaterThan(2);
   });
 
   it("builds a dynamic root Übungstab from the current progression and Lage", () => {
@@ -211,17 +227,16 @@ describe("practice tabs", () => {
     expect(tabs.uebung!.notes.every((note) => notePc(note.note) === note.midi % 12)).toBe(true);
   });
 
-  it("hides the chord Übungstab while a builder search exercise is running", () => {
+  it("hides the chord tab while a builder search exercise is running", () => {
     const key = keyFromPc(0, "major");
     const { voicing } = voicingFor(key.tonic, "maj", { maxFret: 15, position: 0, style: "full" });
-    const tabs = chordPracticeTabs({
+    const tab = chordPracticeTab({
       key,
       quality: "maj",
-      voicing,
+      voicings: [voicing],
       setup: { maxFret: 15, position: 0 },
       kind: "chord_builder",
     });
-    expect(tabs.uebung).toBeNull();
-    expect(defaultPracticeTabRole(tabs)).toBe("backing");
+    expect(tab).toBeNull();
   });
 });

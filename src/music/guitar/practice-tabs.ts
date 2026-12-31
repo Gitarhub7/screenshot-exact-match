@@ -2,7 +2,7 @@
  * Chooses the practice tab and the backing tab from realized engine pieces.
  * UI only displays the result; it does not invent notes.
  */
-import type { ChordContent, LickContent } from "../core/content";
+import type { LickContent } from "../core/content";
 import type { ChordQuality, Key, ScaleId } from "../core/theory";
 import type { Voicing } from "./voicings";
 import {
@@ -14,20 +14,29 @@ import {
 import {
   type GuitarSetup,
   type RealizedPiece,
-  realizeChordContent,
   realizeLick,
   realizeScale,
-  realizeTonicBacking,
-  realizeVoicingTab,
+  realizeVoicingSequence,
 } from "./realize";
 import { hasFixedMelody } from "../core/builder";
 
 export type PracticeTabRole = "uebung" | "backing";
+export type BoardTabRole = "beispiel" | "uebung";
 
 export const PRACTICE_TAB_LABELS: Record<PracticeTabRole, string> = {
   uebung: "Übungstab",
   backing: "Backingtab",
 };
+
+export const BOARD_TAB_LABELS: Record<BoardTabRole, string> = {
+  beispiel: "Beispieltab",
+  uebung: "Übungstab",
+};
+
+export interface BoardPracticeTab {
+  role: BoardTabRole;
+  piece: RealizedPiece;
+}
 
 export interface PracticeTabSet {
   uebung: RealizedPiece | null;
@@ -80,6 +89,10 @@ function melodyPiece(
   return safePiece(() => realizeLick(melody, key, setup));
 }
 
+function boardTab(role: BoardTabRole, piece: RealizedPiece | null): BoardPracticeTab | null {
+  return pieceHasFixedNotes(piece) && piece ? { role, piece } : null;
+}
+
 /**
  * Akkordfolge: backing is the progression.
  * Übungstab appears for a running exercise, generated from key, Lage and the rules.
@@ -114,8 +127,8 @@ export function progressionPracticeTabs(input: {
   };
 }
 
-/** Skala: scale or example lick as Übungstab, tonic chord as backing. */
-export function scalePracticeTabs(input: {
+/** Skala: Beispieltab without an exercise, Übungstab after a choice. Finding hides the tab. */
+export function scalePracticeTab(input: {
   key: Key;
   scale: ScaleId;
   setup: GuitarSetup;
@@ -123,67 +136,48 @@ export function scalePracticeTabs(input: {
   kind?: string | null | undefined;
   melody?: LickContent | null | undefined;
   bars?: number | undefined;
-}): PracticeTabSet {
-  const backing = safePiece(() => realizeTonicBacking(input.key, input.setup));
-  if (findingHidesPracticeTab(input.kind)) {
-    return { uebung: null, backing };
-  }
+}): BoardPracticeTab | null {
+  if (findingHidesPracticeTab(input.kind)) return null;
+  const role: BoardTabRole = input.kind ? "uebung" : "beispiel";
   const linked = melodyPiece(input.melody ?? null, input.key, input.setup);
-  if (linked) return { uebung: linked, backing };
+  if (linked) return boardTab(role, linked);
   if (input.kind === "lick" || input.kind === "call_response" || input.kind === "free_improvisation") {
-    const example = backing
-      ? safePiece(() =>
-          realizeScaleExampleTab({
-            key: input.key,
-            scale: input.scale,
-            setup: input.setup,
-            wholeNeck: input.wholeNeck === true,
-            bars: input.bars ?? 1,
-            backing,
-          }),
-        )
-      : null;
-    if (example) return { uebung: example, backing };
+    const example = safePiece(() =>
+      realizeScaleExampleTab({
+        key: input.key,
+        scale: input.scale,
+        setup: input.setup,
+        wholeNeck: input.wholeNeck === true,
+        bars: input.bars ?? 1,
+      }),
+    );
+    if (example) return boardTab(role, example);
   }
-  return {
-    uebung: safePiece(() =>
+  return boardTab(
+    role,
+    safePiece(() =>
       realizeScale(input.key, input.scale, input.setup, { wholeNeck: input.wholeNeck === true }),
     ),
-    backing,
-  };
+  );
 }
 
-/** Akkorde: grip or linked chord as Übungstab, the same chord as backing. */
-export function chordPracticeTabs(input: {
+/** Akkorde: every displayed grip in order, one bar each. Finding hides the tab. */
+export function chordPracticeTab(input: {
   key: Key;
   quality: ChordQuality;
-  voicing: Voicing | null;
+  voicings: readonly Voicing[];
   setup: GuitarSetup;
   kind?: string | null | undefined;
-  chord?: ChordContent | null | undefined;
-}): PracticeTabSet {
-  const root = input.key.tonic;
-  const backing = input.voicing
-    ? safePiece(() => realizeVoicingTab(input.voicing!, root, input.quality, input.key, input.setup))
-    : null;
-  if (findingHidesPracticeTab(input.kind)) {
-    return { uebung: null, backing };
-  }
-  const linked = input.chord
-    ? safePiece(() =>
-        realizeChordContent(input.chord!, input.key, input.setup, {
-          arpeggio: input.kind === "arpeggio",
-        }),
-      )
-    : null;
-  if (linked) return { uebung: linked, backing };
-  if (!input.voicing) return { uebung: null, backing };
-  return {
-    uebung: safePiece(() =>
-      realizeVoicingTab(input.voicing!, root, input.quality, input.key, input.setup, {
+}): BoardPracticeTab | null {
+  if (findingHidesPracticeTab(input.kind)) return null;
+  if (input.voicings.length === 0) return null;
+  const role: BoardTabRole = input.kind ? "uebung" : "beispiel";
+  return boardTab(
+    role,
+    safePiece(() =>
+      realizeVoicingSequence(input.voicings, input.key.tonic, input.quality, input.key, input.setup, {
         arpeggio: input.kind === "arpeggio",
       }),
     ),
-    backing,
-  };
+  );
 }

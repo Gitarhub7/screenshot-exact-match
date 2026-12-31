@@ -3,10 +3,12 @@ import { Segmented } from "@/components/music/controls";
 import { TabLegend, TabView } from "@/components/music/TabView";
 import type { Naming } from "@/music/core/theory";
 import {
+  BOARD_TAB_LABELS,
   PRACTICE_TAB_LABELS,
   defaultPracticeTabRole,
   practiceTabRoles,
   shownPracticePiece,
+  type BoardPracticeTab,
   type PracticeTabRole,
   type PracticeTabSet,
 } from "@/music/guitar/practice-tabs";
@@ -59,6 +61,26 @@ export const PracticeTabs = memo(function PracticeTabs({
       <TabView piece={piece} naming={naming} beat={beat} />
       <div className="mt-2">
         <TabLegend piece={piece} />
+      </div>
+    </div>
+  );
+});
+
+/** Scale and chord sections show one tab: Beispieltab, then Übungstab after a choice. */
+export const BoardPracticeTabs = memo(function BoardPracticeTabs({
+  tab,
+  naming,
+}: {
+  tab: BoardPracticeTab | null;
+  naming: Naming;
+}) {
+  if (!tab) return null;
+  return (
+    <div className="min-w-0" data-testid="tab-area" data-tab-role={tab.role}>
+      <p className="mb-2 text-sm font-medium">{BOARD_TAB_LABELS[tab.role]}</p>
+      <TabView piece={tab.piece} naming={naming} />
+      <div className="mt-2">
+        <TabLegend piece={tab.piece} />
       </div>
     </div>
   );
