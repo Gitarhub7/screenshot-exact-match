@@ -113,8 +113,14 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Backingtab" })).toBeNull();
-    expect(screen.getByText("Beispieltab")).toBeInTheDocument();
-    expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "beispiel");
+    expect(screen.queryByText("Beispieltab")).toBeNull();
+    expect(within(screen.getByTestId("tab-area")).getByText("Tab")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "tab");
+    expect(
+      screen.getByText(
+        "Tipp: Ein Dreiklang reicht oft. Tiefsten Ton weglassen, ausgenommen offene Akkorde und Barré in E- und A-Form. C-, G- und D-Form-Dreiklänge sind leicht.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("tab")).toBeInTheDocument();
     expect(screen.getAllByTestId("chord-diagram").length).toBeGreaterThan(1);
     const qualities = params().getByRole("combobox", { name: "Akkordtyp" });
@@ -329,7 +335,8 @@ describe("Übungen page", { timeout: 20000 }, () => {
   it("shows the chord Übungstab after a chord exercise is chosen", async () => {
     const section = renderPage();
     fireEvent.click(section("Akkorde"));
-    expect(screen.getByText("Beispieltab")).toBeInTheDocument();
+    expect(within(screen.getByTestId("tab-area")).getByText("Tab")).toBeInTheDocument();
+    expect(screen.queryByText("Beispieltab")).toBeNull();
     await waitFor(() => {
       expect(screen.getAllByRole("button", { name: "Übung starten" }).length).toBeGreaterThan(0);
     });
@@ -338,7 +345,8 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "uebung");
     expect(screen.queryByRole("button", { name: "Backingtab" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
-    expect(screen.getByText("Beispieltab")).toBeInTheDocument();
+    expect(within(screen.getByTestId("tab-area")).getByText("Tab")).toBeInTheDocument();
+    expect(screen.queryByText("Beispieltab")).toBeNull();
   });
 
   it("marks each chord diagram with that chord's own target tone", async () => {

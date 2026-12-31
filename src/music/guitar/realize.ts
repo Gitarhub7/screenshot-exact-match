@@ -597,28 +597,24 @@ export function realizeVoicingTab(
   setup: GuitarSetup,
   options?: { arpeggio?: boolean; meter?: Meter },
 ): RealizedPiece {
-  const meter = options?.meter ?? "4/4";
+  if (!options?.arpeggio) {
+    return realizeVoicingSequence([voicing], root, quality, key, setup, options);
+  }
+  const meter = options.meter ?? "4/4";
   const beatsPerBar = METERS[meter].beatsPerBar;
   const chord = { root: "1" as const, quality };
   const resolved = resolveChord(keyFromVoicingRoot(root, key), { root: "1", quality });
   const sounding = soundingPlaces(voicing);
-  if (options?.arpeggio) {
-    const run = sounding.length > 1 ? [...sounding, ...sounding.slice(0, -1).reverse()] : sounding;
-    const duration = 0.5;
-    const totalBeats = Math.max(
-      beatsPerBar,
-      Math.ceil((run.length * duration) / beatsPerBar) * beatsPerBar,
-    );
-    const notes = run.map((place, index) =>
-      melodyNote(place, index, index * duration, duration, key, resolved, index === 0),
-    );
-    return pieceShell(key, setup, meter, totalBeats, chord, voicing, notes);
-  }
-  const notes: PlayedNote[] = [];
-  for (let beat = 0; beat < beatsPerBar; beat++) {
-    notes.push(...chordNotesFromVoicing(voicing, beat, beat, 1, key, resolved));
-  }
-  return pieceShell(key, setup, meter, beatsPerBar, chord, voicing, notes);
+  const run = sounding.length > 1 ? [...sounding, ...sounding.slice(0, -1).reverse()] : sounding;
+  const duration = 0.5;
+  const totalBeats = Math.max(
+    beatsPerBar,
+    Math.ceil((run.length * duration) / beatsPerBar) * beatsPerBar,
+  );
+  const notes = run.map((place, index) =>
+    melodyNote(place, index, index * duration, duration, key, resolved, index === 0),
+  );
+  return pieceShell(key, setup, meter, totalBeats, chord, voicing, notes);
 }
 
 function keyFromVoicingRoot(root: Note, key: Key): Key {

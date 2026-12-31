@@ -70,7 +70,7 @@ import {
   stringName,
 } from "@/music/guitar/fretboard";
 import { voicingFor, voicingsAcrossNeck } from "@/music/guitar/voicings";
-import { chordPracticeTab, scalePracticeTab } from "@/music/guitar/practice-tabs";
+import { CHORD_TAB_HINT, chordPracticeTab, scalePracticeTab } from "@/music/guitar/practice-tabs";
 import { lageOptionLabel, lageWindow } from "@/lib/neck-view";
 import { intervalTargets, scaleMarkers, type FretMarker } from "@/music/guitar/tab";
 
@@ -614,6 +614,7 @@ export function FretboardPractice({
               text="Erhöhe den höchsten Bund im Profil oder wähle einen anderen Akkord."
             />
           )}
+          <p className="mt-3 text-xs text-muted-foreground">{CHORD_TAB_HINT}</p>
           <div className="mt-3">
             <BoardPracticeTabs tab={practiceTab} naming={naming} />
           </div>

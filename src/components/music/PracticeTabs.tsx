@@ -66,7 +66,7 @@ export const PracticeTabs = memo(function PracticeTabs({
   );
 });
 
-/** Scale and chord sections show one tab: Beispieltab, then Übungstab after a choice. */
+/** Scale shows Beispieltab, chords show Tab, both switch to Übungstab after a choice. */
 export const BoardPracticeTabs = memo(function BoardPracticeTabs({
   tab,
   naming,

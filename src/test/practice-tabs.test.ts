@@ -99,7 +99,7 @@ describe("practice tabs", () => {
       voicings,
       setup: { maxFret: 15, position: 0 },
     });
-    expect(tab?.role).toBe("beispiel");
+    expect(tab?.role).toBe("tab");
     expect(tab?.piece.segments).toHaveLength(voicings.length);
     expect(buildTab(tab!.piece)).toHaveLength(voicings.length);
     voicings.forEach((voicing, index) => {

@@ -21,7 +21,7 @@ import {
 import { hasFixedMelody } from "../core/builder";
 
 export type PracticeTabRole = "uebung" | "backing";
-export type BoardTabRole = "beispiel" | "uebung";
+export type BoardTabRole = "beispiel" | "tab" | "uebung";
 
 export const PRACTICE_TAB_LABELS: Record<PracticeTabRole, string> = {
   uebung: "Übungstab",
@@ -30,8 +30,13 @@ export const PRACTICE_TAB_LABELS: Record<PracticeTabRole, string> = {
 
 export const BOARD_TAB_LABELS: Record<BoardTabRole, string> = {
   beispiel: "Beispieltab",
+  tab: "Tab",
   uebung: "Übungstab",
 };
+
+/** Small Akkorde hint: a triad is often enough. */
+export const CHORD_TAB_HINT =
+  "Tipp: Ein Dreiklang reicht oft. Tiefsten Ton weglassen, ausgenommen offene Akkorde und Barré in E- und A-Form. C-, G- und D-Form-Dreiklänge sind leicht.";
 
 export interface BoardPracticeTab {
   role: BoardTabRole;
@@ -171,7 +176,7 @@ export function chordPracticeTab(input: {
 }): BoardPracticeTab | null {
   if (findingHidesPracticeTab(input.kind)) return null;
   if (input.voicings.length === 0) return null;
-  const role: BoardTabRole = input.kind ? "uebung" : "beispiel";
+  const role: BoardTabRole = input.kind ? "uebung" : "tab";
   return boardTab(
     role,
     safePiece(() =>
