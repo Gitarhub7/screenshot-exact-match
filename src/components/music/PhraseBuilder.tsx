@@ -165,10 +165,13 @@ export function MelodyBuilder({
     setHint(`${TECHNIQUE_LABELS[technique]}: Zielton auf derselben Saite tippen.`);
   };
 
+  const sameStringTarget = (marker: { string: number; fret: number }) =>
+    lastString === marker.string && lastFret !== marker.fret;
+
   const placeNote = (marker: { string: number; fret: number }) => {
     const current = placedContent();
     if (pending && isBendTechnique(pending)) {
-      if (lastString !== marker.string || lastFret === marker.fret) {
+      if (!sameStringTarget(marker)) {
         setHint("Bend und PreBend brauchen den Zielton auf derselben Saite.");
         return;
       }
@@ -178,7 +181,7 @@ export function MelodyBuilder({
       return;
     }
     if (pending && isLinkedTechnique(pending)) {
-      if (lastString !== marker.string || lastFret === marker.fret) {
+      if (!sameStringTarget(marker)) {
         setHint("Pull, Hammer, Slide und Triller brauchen den Zielton auf derselben Saite.");
         return;
       }
@@ -189,7 +192,8 @@ export function MelodyBuilder({
       setHint(null);
       return;
     }
-    patch(addNoteFromFret(content, key, { string: marker.string, fret: marker.fret }, duration));
+    patch(addNoteFromFret(current, key, { string: marker.string, fret: marker.fret }, duration));
+    setPending(null);
     setHint(null);
   };
 
@@ -236,24 +240,27 @@ export function MelodyBuilder({
         <div className="space-y-1">
           <div className="flex flex-wrap items-end gap-1.5">
             <div role="group" aria-label="Technik" className="flex flex-wrap gap-1">
-              {PRIMARY_TECHNIQUES.map((technique) => (
-                <button
-                  key={technique}
-                  type="button"
-                  aria-pressed={pending === technique || lastNote?.articulation === technique}
-                  disabled={!hasStart}
-                  onClick={() => chooseTechnique(technique)}
-                  className={cn(
-                    "h-8 min-w-8 rounded-md border px-2 text-xs font-semibold",
-                    pending === technique || lastNote?.articulation === technique
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-secondary",
-                    !hasStart && "opacity-60",
-                  )}
-                >
-                  {TECHNIQUE_LABELS[technique]}
-                </button>
-              ))}
+              {PRIMARY_TECHNIQUES.map((technique) => {
+                const active = pending === technique;
+                return (
+                  <button
+                    key={technique}
+                    type="button"
+                    aria-pressed={active}
+                    disabled={!hasStart}
+                    onClick={() => chooseTechnique(technique)}
+                    className={cn(
+                      "h-8 min-w-8 rounded-md border px-2 text-xs font-semibold",
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-secondary",
+                      !hasStart && "opacity-60",
+                    )}
+                  >
+                    {TECHNIQUE_LABELS[technique]}
+                  </button>
+                );
+              })}
             </div>
             <CompactSelect
               toolbar

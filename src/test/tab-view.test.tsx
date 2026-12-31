@@ -1,10 +1,21 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TabLegend, TabView } from "@/components/music/TabView";
-import { emptyLickContent, applyLastToneTechnique, addNoteFromFret } from "@/music/core/builder";
+import {
+  BUILDER_TECHNIQUES,
+  emptyLickContent,
+  applyBendToLast,
+  applyLastToneTechnique,
+  addNoteFromFret,
+  isBendTechnique,
+  isLastToneTechnique,
+  isLinkedTechnique,
+} from "@/music/core/builder";
+import { ARTICULATION_LABELS } from "@/music/core/progression";
 import { keyFromPc, parseKeyId } from "@/music/core/theory";
 import { SEED_PROGRESSIONS } from "@/music/core/seed-templates";
 import { realizeLick, realizeProgression } from "@/music/guitar/realize";
+import { buildTab } from "@/music/guitar/tab";
 import { TAB_PLAYHEAD_X } from "@/lib/tab-scroll";
 import { publishPlaybackBeat } from "@/music/audio/clock";
 
@@ -127,5 +138,32 @@ describe("tab view", () => {
     expect(screen.getByText(/~ Vibrato/)).toBeInTheDocument();
     expect(screen.queryByText(/Pull/)).toBeNull();
     expect(screen.queryByText(/Tapping/)).toBeNull();
+  });
+
+  it("marks two hammers as 3h5h7 and every builder technique with its own sign", () => {
+    const key = keyFromPc(9, "minor");
+    const start = addNoteFromFret(emptyLickContent("lick"), key, { string: 1, fret: 3 }, 0.5);
+    const first = addNoteFromFret(start, key, { string: 1, fret: 5 }, 0.5, "hammer");
+    const second = addNoteFromFret(first, key, { string: 1, fret: 7 }, 0.5, "hammer");
+    const hammerTab = buildTab(realizeLick(second, key, { maxFret: 15, position: 3 }));
+    const hammerCells = hammerTab[0]!.cells.filter((cell) => cell.string === 1).map((cell) => `${cell.fret}${cell.sign}`);
+    expect(hammerCells.slice(-3)).toEqual(["3", "5h", "7h"]);
+
+    for (const technique of BUILDER_TECHNIQUES) {
+      const from = addNoteFromFret(emptyLickContent("lick"), key, { string: 1, fret: 5 }, 0.5);
+      const content = isLinkedTechnique(technique)
+        ? addNoteFromFret(from, key, { string: 1, fret: technique === "pull" ? 3 : 7 }, 0.5, technique)
+        : isBendTechnique(technique)
+          ? applyBendToLast(from, { string: 1, fret: 7 }, technique)
+          : isLastToneTechnique(technique)
+            ? applyLastToneTechnique(from, technique)
+            : from;
+      const piece = realizeLick(content, key, { maxFret: 15, position: 3 });
+      const marked = piece.notes.find((note) => note.articulation === technique);
+      expect(marked, technique).toBeDefined();
+      const cells = buildTab(piece).flatMap((bar) => bar.cells);
+      const cell = cells.find((entry) => entry.string === marked!.string && entry.fret === marked!.fret && entry.sign);
+      expect(cell?.sign, technique).toBe(ARTICULATION_LABELS[technique].sign);
+    }
   });
 });

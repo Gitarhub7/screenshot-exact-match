@@ -1,10 +1,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BuilderAdmin } from "@/components/admin/BuilderAdmin";
 import { CompositionPage } from "@/components/music/CompositionPage";
+import { MelodyBuilder } from "@/components/music/PhraseBuilder";
+import type { LickContent } from "@/music/core/content";
 import type { PlaybackOptions } from "@/music/audio/engine";
-import { emptyLickContent } from "@/music/core/builder";
+import {
+  BUILDER_TECHNIQUES,
+  PRIMARY_TECHNIQUES,
+  TECHNIQUE_LABELS,
+  emptyLickContent,
+  isBendTechnique,
+  isLastToneTechnique,
+  isLinkedTechnique,
+} from "@/music/core/builder";
+import { ARTICULATION_LABELS } from "@/music/core/progression";
 import { keyFromPc } from "@/music/core/theory";
 import { realizeLick } from "@/music/guitar/realize";
 import { guitarAudioEvents } from "@/music/audio/schedule";
@@ -74,6 +86,24 @@ function renderWithQuery(ui: React.ReactNode) {
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
+function MelodyHarness() {
+  const [content, setContent] = useState<LickContent>(() => ({
+    ...emptyLickContent("lick"),
+    position: 3,
+  }));
+  return (
+    <MelodyBuilder
+      title="Eigenes Lick"
+      content={content}
+      naming="international"
+      maxFret={15}
+      guitarType="western"
+      stickyPlayer={false}
+      onChange={setContent}
+    />
+  );
+}
+
 describe("builder playback", () => {
   it("turns a composed lick into guitar audio events", () => {
     const piece = realizeLick(emptyLickContent("lick"), keyFromPc(9, "minor"), {
@@ -111,12 +141,111 @@ describe("builder playback", () => {
     expect(screen.getByTestId("mini-player")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Vibrato" }));
     expect(screen.getByText(/~ Vibrato/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Vibrato" })).toHaveAttribute("aria-pressed", "false");
     fireEvent.change(screen.getByRole("combobox", { name: "Weitere" }), {
       target: { value: "harmonic" },
     });
     expect(screen.getByText(/Zeichen:.*Harmonic/)).toBeInTheDocument();
     expect(screen.getByText(/Zeichen:/).textContent).not.toMatch(/Tapping/);
+    expect(screen.getByRole("combobox", { name: "Weitere" })).toHaveValue("");
   });
+
+  it("keeps only the pending technique active and writes two hammers as 3h5h7", () => {
+    render(<MelodyHarness />);
+    const tap = (string: number, fret: number) => {
+      const marker = document.querySelector(
+        `[data-testid="fret-marker"][data-string="${string}"][data-fret="${fret}"]`,
+      );
+      expect(marker).toBeTruthy();
+      fireEvent.click(marker!);
+    };
+    const pressed = () =>
+      PRIMARY_TECHNIQUES.filter(
+        (technique) =>
+          screen.getByRole("button", { name: TECHNIQUE_LABELS[technique] }).getAttribute("aria-pressed") ===
+          "true",
+      );
+
+    tap(1, 3);
+    fireEvent.click(screen.getByRole("button", { name: "Hammer" }));
+    expect(pressed()).toEqual(["hammer"]);
+    fireEvent.click(screen.getByRole("button", { name: "Pull" }));
+    expect(pressed()).toEqual(["pull"]);
+    fireEvent.click(screen.getByRole("button", { name: "Hammer" }));
+    expect(pressed()).toEqual(["hammer"]);
+    tap(1, 5);
+    expect(pressed()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Hammer" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Hammer" }));
+    expect(pressed()).toEqual(["hammer"]);
+    tap(1, 7);
+    expect(pressed()).toEqual([]);
+    const cells = screen
+      .getAllByTestId("tab-note")
+      .filter((note) => note.getAttribute("data-string") === "1")
+      .map((note) => note.textContent);
+    expect(cells.slice(-3)).toEqual(["3", "5h", "7h"]);
+  }, 15000);
+
+  it("runs every technique procedure and marks the tab", () => {
+    render(<MelodyHarness />);
+    const tap = (string: number, fret: number) => {
+      const marker = document.querySelector(
+        `[data-testid="fret-marker"][data-string="${string}"][data-fret="${fret}"]`,
+      );
+      expect(marker).toBeTruthy();
+      fireEvent.click(marker!);
+    };
+    const resetAddedNotes = () => {
+      const remove = screen.getByRole("button", { name: "Letztes Event löschen" });
+      for (let step = 0; step < 8; step++) {
+        if ((document.querySelector("ol")?.querySelectorAll("li").length ?? 0) <= 1) return;
+        fireEvent.click(remove);
+      }
+    };
+
+    for (const technique of BUILDER_TECHNIQUES) {
+      resetAddedNotes();
+      tap(1, 5);
+      if ((PRIMARY_TECHNIQUES as readonly string[]).includes(technique)) {
+        fireEvent.click(screen.getByRole("button", { name: TECHNIQUE_LABELS[technique] }));
+      } else {
+        fireEvent.change(screen.getByRole("combobox", { name: "Weitere" }), {
+          target: { value: technique },
+        });
+      }
+      if (isLinkedTechnique(technique) || isBendTechnique(technique)) {
+        if ((PRIMARY_TECHNIQUES as readonly string[]).includes(technique)) {
+          expect(screen.getByRole("button", { name: TECHNIQUE_LABELS[technique] })).toHaveAttribute(
+            "aria-pressed",
+            "true",
+          );
+        } else {
+          expect(screen.getByRole("combobox", { name: "Weitere" })).toHaveValue(technique);
+        }
+        tap(1, technique === "pull" ? 3 : 7);
+      } else {
+        expect(isLastToneTechnique(technique)).toBe(true);
+      }
+      expect(
+        PRIMARY_TECHNIQUES.filter(
+          (id) =>
+            screen.getByRole("button", { name: TECHNIQUE_LABELS[id] }).getAttribute("aria-pressed") === "true",
+        ),
+      ).toEqual([]);
+      expect(screen.getByRole("combobox", { name: "Weitere" })).toHaveValue("");
+      const sign = ARTICULATION_LABELS[technique].sign;
+      expect(
+        screen.getAllByTestId("tab-note").some((note) => note.textContent?.includes(sign)),
+        technique,
+      ).toBe(true);
+      expect(
+        screen.getByText(
+          new RegExp(`${sign.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} ${TECHNIQUE_LABELS[technique]}`),
+        ),
+      ).toBeInTheDocument();
+    }
+  }, 30000);
 
   it("keeps admin lick playback running after the playhead moves", async () => {
     render(

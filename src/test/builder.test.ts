@@ -61,6 +61,24 @@ describe("builder core", () => {
     expect(bent.events).toHaveLength(start.events.length);
   });
 
+  it("keeps two hammers in a row as 3h5h7", () => {
+    const key = keyFromPc(9, "minor");
+    const start = addNoteFromFret(emptyLickContent("lick"), key, { string: 1, fret: 3 }, 0.5);
+    const first = addNoteFromFret(start, key, { string: 1, fret: 5 }, 0.5, "hammer");
+    const second = addNoteFromFret(first, key, { string: 1, fret: 7 }, 0.5, "hammer");
+    expect(second.events.slice(-3).map((event) => [event.fret, event.articulation])).toEqual([
+      [3, undefined],
+      [5, "hammer"],
+      [7, "hammer"],
+    ]);
+    const piece = realizeLick(second, key, { maxFret: 15, position: 3 });
+    expect(piece.notes.slice(-3).map((note) => [note.fret, note.articulation])).toEqual([
+      [3, undefined],
+      [5, "hammer"],
+      [7, "hammer"],
+    ]);
+  });
+
   it("keeps rare techniques in stored lick content", () => {
     const content = applyLastToneTechnique(emptyLickContent("lick"), "harmonic");
     expect(parseLickContent(content)?.events.at(-1)?.articulation).toBe("harmonic");
