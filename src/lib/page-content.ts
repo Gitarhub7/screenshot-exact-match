@@ -180,36 +180,68 @@ export function defaultPageDocument(page: PageId): PageDocument {
       layout: "structured",
       fields: {
         title: plain("Theorie"),
-        lead: plain("Tonleitern, Intervalle und Akkorde mit den passenden Tönen auf dem Griffbrett."),
+        lead: plain(
+          "Welche Töne zu Tonart und Akkord gehören und wo sie auf dem Griffbrett liegen.",
+        ),
       },
       sections: [
-        section("scale", "Tonleiter", [
-          heading("Tonleiter"),
+        section("toene", "Töne, Bünde, 5. Bund", [
+          heading("Töne, Bünde, 5. Bund"),
           paragraph(
-            "Sieben Töne, dazwischen Ganz- und Halbtonschritte. Der letzte Schritt führt zurück zum Grundton.",
-          ),
-          { id: newId("f"), type: "fretboard", source: "engine" },
-        ]),
-        section("modes", "Kirchentonarten", [
-          heading("Kirchentonarten"),
-          paragraph(
-            "Jede Kirchentonart beginnt auf einer anderen Stufe der Dur-Tonleiter. Klappe eine Tonart auf, um Aufbau und Griffbrett zu sehen.",
+            "Ein Bund ist ein Halbton. Leere Saite, 5. Bund und 12. Bund sind die ersten Anker.",
           ),
         ]),
-        section("intervals", "Intervalle", [
+        section("warp", "Der G–B-Übergang", [
+          heading("Der G–B-Übergang"),
+          paragraph(
+            "G zu B, ein Bund extra. Jede Form über diese Saitengrenze springt um einen Bund.",
+          ),
+        ]),
+        section("intervalle", "Intervalle", [
           heading("Intervalle"),
           paragraph(
-            "Ein Intervall misst den Abstand vom Grundton. Wähle ein Intervall, dann siehst du Grundton und Zielton auf dem Griffbrett.",
+            "Ein Intervall misst den Abstand vom Grundton. Zahl und Halbtöne gehören zusammen.",
           ),
         ]),
-        section("chords", "Akkorde", [
-          heading("Akkorde"),
-          paragraph("Jeder Akkord ist eine feste Auswahl von Intervallen über dem Grundton."),
-          { id: newId("c"), type: "chord", source: "engine", chord: "Am" },
+        section("tonleiter", "Tonleiter bauen", [
+          heading("Tonleiter bauen"),
+          paragraph("Dur und natürliches Moll entstehen aus festen Ganz- und Halbtonschritten."),
         ]),
-        section("triads", "Dreiklänge", [
-          heading("Dur- und Moll-Dreiklänge von jeder Saite"),
-          paragraph("Ausgangston ist jeweils der 5. Bund der Saite. Der Dreiklang liegt auf dieser und den benachbarten Saiten."),
+        section("tonart", "A-Moll", [
+          heading("A-Moll"),
+          paragraph("A-Moll ist das Leitbeispiel: dieselben Töne wie C-Dur, anderer Grundton."),
+        ]),
+        section("skalen", "Skalen spielen", [
+          heading("Skalen spielen"),
+          paragraph(
+            "Eine Lage ist ein Handbereich. Die Pentatonik wechselt zwischen Rechteck und Stapel.",
+          ),
+        ]),
+        section("dreiklaenge", "Dreiklänge", [
+          heading("Dreiklänge"),
+          paragraph("Dur und Moll stapeln zwei Terzen. Ausgang ist der 5. Bund jeder Saite."),
+        ]),
+        section("lagen", "Akkorde in allen Lagen", [
+          heading("Akkorde in allen Lagen"),
+          paragraph("Ein Akkord ist dieselbe Formel an jeder Stelle, an der der Grundton liegt."),
+        ]),
+        section("septimen", "Septakkorde und vermindert", [
+          heading("Septakkorde und vermindert"),
+          paragraph("Die dritte Terz färbt den Dreiklang. Spezialakkorde bleiben zugeklappt."),
+        ]),
+        section("variationen", "Akkordvariationen", [
+          heading("Akkordvariationen"),
+          paragraph("Sus2, Sus4 und Powerchord behalten den Grundton und tauschen die Farbe."),
+        ]),
+        section("licks", "Licks, Solos, Improvisation", [
+          heading("Licks, Solos, Improvisation"),
+          paragraph("Zuerst Grundton und Dreiklang, dann Pentatonik, zuletzt die volle Leiter."),
+        ]),
+        section("modi", "Kirchentonarten", [
+          heading("Kirchentonarten"),
+          paragraph(
+            "Kirchentonarten und melodisch Moll erscheinen nur bei speziellen Modi und bleiben zugeklappt.",
+          ),
         ]),
       ],
     };

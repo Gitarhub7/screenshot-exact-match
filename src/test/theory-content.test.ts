@@ -2,14 +2,24 @@ import { describe, expect, it } from "vitest";
 import {
   THEORY_CHORDS,
   THEORY_CHORD_IDS,
+  THEORY_DEFAULT_MODE,
+  THEORY_DEFAULT_PC,
+  diatonicTriads,
+  fifthFretTable,
   namedScaleSteps,
   triadFromString,
   triadsFromEachString,
+  warpFifthMarkers,
 } from "@/lib/theory-content";
 import { keyFromPc, mustParseNote } from "@/music/core/theory";
 import { pcAt } from "@/music/guitar/fretboard";
 
 describe("theory content", () => {
+  it("defaults the theory page to A minor", () => {
+    expect(THEORY_DEFAULT_PC).toBe(9);
+    expect(THEORY_DEFAULT_MODE).toBe("minor");
+  });
+
   it("builds major and minor scales from whole and half steps", () => {
     const major = namedScaleSteps(mustParseNote("C"), "major", "international");
     expect(major.notes).toEqual(["C", "D", "E", "F", "G", "A", "B"]);
@@ -40,13 +50,17 @@ describe("theory content", () => {
     expect(THEORY_CHORD_IDS).toEqual([
       "maj",
       "m",
+      "sus2",
+      "sus4",
+      "power",
       "maj7",
       "m7",
       "7",
       "dim",
-      "sus2",
-      "sus4",
-      "power",
+      "aug",
+      "m7b5",
+      "dim7",
+      "add9",
     ]);
     expect(THEORY_CHORDS.maj.formula).toEqual(["1", "3", "5"]);
     expect(THEORY_CHORDS.m.formula).toEqual(["1", "b3", "5"]);
@@ -54,6 +68,7 @@ describe("theory content", () => {
     expect(THEORY_CHORDS.m7.formula).toEqual(["1", "b3", "5", "b7"]);
     expect(THEORY_CHORDS["7"].formula).toEqual(["1", "3", "5", "b7"]);
     expect(THEORY_CHORDS.dim.formula).toEqual(["1", "b3", "b5"]);
+    expect(THEORY_CHORDS.aug.formula).toEqual(["1", "3", "#5"]);
     expect(THEORY_CHORDS.sus2.formula).toEqual(["1", "2", "5"]);
     expect(THEORY_CHORDS.sus4.formula).toEqual(["1", "4", "5"]);
     expect(THEORY_CHORDS.power.formula).toEqual(["1", "5"]);
@@ -79,5 +94,24 @@ describe("theory content", () => {
     expect(aMajor?.chordName).toBe("A");
     const dMinor = triadFromString(1, "m", { naming: "international", maxFret: 15 });
     expect(dMinor?.chordName).toBe("Dm");
+  });
+
+  it("shows the fifth-fret anchors and the G-B warp", () => {
+    const table = fifthFretTable("international");
+    expect(table[0]).toMatchObject({ open: "E", fifth: "A", twelfth: "E" });
+    expect(table[3]).toMatchObject({ open: "G", fifth: "C", twelfth: "G" });
+    const warp = warpFifthMarkers("international");
+    expect(warp.map((marker) => `${marker.string}:${marker.fret}:${marker.label}`)).toEqual([
+      "0:5:A",
+      "1:7:5",
+      "3:5:C",
+      "4:8:5",
+    ]);
+  });
+
+  it("harmonizes A minor into the guest chords", () => {
+    const chords = diatonicTriads(keyFromPc(9, "minor"), "international");
+    expect(chords.map((row) => row.chord)).toEqual(["Am", "Bdim", "C", "Dm", "Em", "F", "G"]);
+    expect(chords[0]).toMatchObject({ roman: "i", notes: "A C E" });
   });
 });

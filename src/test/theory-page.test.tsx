@@ -28,41 +28,62 @@ function renderWithQuery(ui: ReactNode, special = false) {
 }
 
 describe("theory page", () => {
-  it("shows scale steps, intervals, chords and string triads without exercises", () => {
+  it("opens on A minor and keeps the required path visible", () => {
     renderWithQuery(<TheoryPage />);
     expect(screen.getByRole("heading", { name: "Theorie" })).toBeInTheDocument();
-    expect(screen.getByText("C · D · E · F · G · A · B")).toBeInTheDocument();
-    expect(screen.getByText("Ganzton – Ganzton – Halbton – Ganzton – Ganzton – Ganzton – Halbton")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Kirchentonarten" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Intervalle" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Akkorde" })).toBeInTheDocument();
-    for (const name of [
-      "Dur",
-      "Moll",
-      "maj7",
-      "m7",
-      "Dominantsept",
-      "Vermindert",
-      "Sus2",
-      "Sus4",
-      "Powerchord",
-    ]) {
-      expect(screen.getAllByRole("button", { name }).length).toBeGreaterThan(0);
-    }
+    expect(screen.getByRole("heading", { name: "1. Töne, Bünde, 5. Bund" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "2. Der G–B-Übergang" })).toBeInTheDocument();
+    expect(screen.getByText("G zu B, ein Bund extra.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "3. Intervalle" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "4. Tonleiter bauen" })).toBeInTheDocument();
+    expect(screen.getAllByText("A · B · C · D · E · F · G").length).toBeGreaterThan(0);
     expect(
-      screen.getByRole("heading", { name: "Dur- und Moll-Dreiklänge von jeder Saite" }),
+      screen.getByText("Ganzton – Halbton – Ganzton – Ganzton – Halbton – Ganzton – Ganzton"),
     ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "5. A-Moll" })).toBeInTheDocument();
+    expect(screen.getByText(/Am – F – C – G ist i – VI – III – VII/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "7. Dreiklänge" })).toBeInTheDocument();
     expect(screen.getByText(/Ausgangston A auf Saite E, Bund 5/)).toBeInTheDocument();
-    expect(screen.queryByText("Übungen")).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "11. Licks, Solos, Improvisation" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Saiten vorwärts benennen/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "12. Kirchentonarten" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "maj7" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Vermindert" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Übermäßig" })).toBeNull();
+    expect(screen.queryByText("Harmonisch Moll")).toBeNull();
+    expect(screen.queryByText("Lernweg in acht Schritten", { selector: "li" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Übung starten" })).toBeNull();
     expect(screen.getAllByTestId("fretboard").length).toBeGreaterThan(1);
   });
 
-  it("reveals church modes when special scales are on", () => {
+  it("keeps advanced and special material closed until opened", () => {
+    renderWithQuery(<TheoryPage />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Spezialakkorde: Septimen und vermindert" }),
+    );
+    expect(screen.getByRole("button", { name: "maj7" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Vermindert" })).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Spezialakkorde: vermindert und übermäßig" }),
+    );
+    expect(screen.getByRole("button", { name: "Übermäßig" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Spezielle Tonleitern" }));
+    expect(screen.getByText("Harmonisch Moll")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lernweg in acht Schritten" }));
+    expect(screen.getByText(/Töne finden/)).toBeInTheDocument();
+  });
+
+  it("reveals church modes closed when special scales are on", () => {
     renderWithQuery(<TheoryPage />, true);
-    expect(screen.getByRole("heading", { name: "Kirchentonarten" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "12. Kirchentonarten" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Dorisch" })).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kirchentonarten und spezielle Tonleitern" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Dorisch" }));
-    expect(screen.getByText("C · D · Eb · F · G · A · Bb")).toBeInTheDocument();
+    expect(screen.getByText("A · B · C · D · E · F# · G")).toBeInTheDocument();
   });
 });
 

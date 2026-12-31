@@ -8,7 +8,8 @@ export const Route = createFileRoute("/theorie")({
       { title: `Theorie – ${APP_NAME}` },
       {
         name: "description",
-        content: "Tonleitern, Intervalle und Akkorde mit Griffbrettvisualisierung.",
+        content:
+          "Harmonielehre und Griffbrett: Töne, Intervalle, Tonarten, Akkorde und der Weg zum Solo.",
       },
     ],
   }),
