@@ -170,13 +170,15 @@ function placeBass(pc: number, current: Voicing, next: Voicing, maxFret: number)
   return best ?? lowestNote(current);
 }
 
-/** Hammer-ons, pull-offs and slides only work along one string. */
+const LINKED_ARTICULATIONS = new Set<Articulation>(["hammer", "pull", "slide", "trill"]);
+
+/** Hammer-ons, pull-offs, slides and trills only work along one string. */
 function cleanArticulation(
   articulation: Articulation | undefined,
   previous: Placement | undefined,
   current: Placement,
 ): Articulation | undefined {
-  if (!articulation || articulation === "bend" || articulation === "vibrato") return articulation;
+  if (!articulation || !LINKED_ARTICULATIONS.has(articulation)) return articulation;
   if (!previous || previous.string !== current.string || previous.fret === current.fret) {
     return undefined;
   }
@@ -270,7 +272,9 @@ function realizeEvents(
       isTarget: event.target === true,
     };
     if (articulation) played.articulation = articulation;
-    if (articulation === "bend") played.bendSemitones = event.bendSemitones ?? 2;
+    if (articulation === "bend" || articulation === "preBend") {
+      played.bendSemitones = event.bendSemitones ?? 2;
+    }
     notes.push(played);
   }
   notes.sort((a, b) => a.start - b.start || a.string - b.string);
@@ -367,6 +371,25 @@ export function realizeLick(lick: LickContent, key: Key, setup: GuitarSetup): Re
     const midi = pitchAt(source.string, source.fret);
     if (mod(midi, 12) !== mod(note.midi, 12)) return note;
     return { ...note, string: source.string, fret: source.fret, midi };
+  });
+  notes.forEach((note, index) => {
+    const source = lick.events[note.eventId];
+    if (!source?.articulation) return;
+    const previous = notes[index - 1];
+    const articulation = cleanArticulation(
+      source.articulation,
+      previous
+        ? { string: previous.string, fret: previous.fret, midi: previous.midi }
+        : undefined,
+      { string: note.string, fret: note.fret, midi: note.midi },
+    );
+    if (articulation) note.articulation = articulation;
+    else delete note.articulation;
+    if (articulation === "bend" || articulation === "preBend") {
+      note.bendSemitones = source.bendSemitones ?? 2;
+    } else {
+      delete note.bendSemitones;
+    }
   });
   return {
     key,

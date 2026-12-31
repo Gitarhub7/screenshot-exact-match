@@ -99,6 +99,25 @@ describe("builder playback", () => {
     expect(startPlayback).toHaveBeenCalledTimes(1);
   });
 
+  it("uses compact technique buttons and applies vibrato to the last tone", async () => {
+    renderWithQuery(<CompositionPage />);
+    expect(screen.getByRole("button", { name: "Pull" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hammer" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Slide" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bend" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Vibrato" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Weitere" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Artikulation" })).toBeNull();
+    expect(screen.getByTestId("mini-player")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Vibrato" }));
+    expect(screen.getByText(/~ Vibrato/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Weitere" }), {
+      target: { value: "harmonic" },
+    });
+    expect(screen.getByText(/Zeichen:.*Harmonic/)).toBeInTheDocument();
+    expect(screen.getByText(/Zeichen:/).textContent).not.toMatch(/Tapping/);
+  });
+
   it("keeps admin lick playback running after the playhead moves", async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>

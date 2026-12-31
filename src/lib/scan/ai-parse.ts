@@ -1,14 +1,8 @@
 /** Strict parsing of an AI scan payload. Missing notes stay missing. */
-import { METER_IDS, type Articulation, type Meter } from "@/music/core/progression";
+import { isArticulation, METER_IDS, type Meter } from "@/music/core/progression";
 import { parseChordSymbol, parseKeyId } from "@/music/core/theory";
 import type { DetectedNote, ScanResult, ScanUncertainty } from "./types";
 import { emptyScan } from "./types";
-
-const ARTICULATIONS = ["bend", "slide", "hammer", "pull", "vibrato"] as const;
-
-function isArticulation(value: unknown): value is Articulation {
-  return typeof value === "string" && (ARTICULATIONS as readonly string[]).includes(value);
-}
 
 function isMeter(value: unknown): value is Meter {
   return typeof value === "string" && (METER_IDS as string[]).includes(value);

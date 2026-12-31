@@ -363,9 +363,10 @@ describe("practice page Lage dropdown", () => {
       expect(row).toHaveClass("xl:flex-nowrap");
       const bar = within(row);
       expect(bar.queryByText("Takt")).toBeNull();
-      for (const name of ["Wähle eine Akkordfolge", "Tonart", "Lage", "Taktart"]) {
+      for (const name of ["Wähle eine Akkordfolge", "Tonart", "Lage"]) {
         expect(bar.getByRole("combobox", { name })).toBeInTheDocument();
       }
+      expect(bar.queryByRole("combobox", { name: "Taktart" })).toBeNull();
       expect(bar.queryByRole("combobox", { name: "Variante" })).toBeNull();
       expect(screen.queryByRole("combobox", { name: "Anzeige" })).toBeNull();
       expect(screen.queryByText(/Jede Lage zeigt/)).toBeNull();
@@ -377,15 +378,16 @@ describe("practice page Lage dropdown", () => {
       ).toBeTruthy();
       fireEvent.click(within(variants).getByRole("button", { name: "Aufgepeppt" }));
       expect(onSearch).toHaveBeenCalledWith({ v: "aufgepeppt", p: undefined });
-      expect(bar.getByRole("button", { name: "Loop starten" })).toBeEnabled();
-      fireEvent.click(bar.getByRole("button", { name: "Tempo erhöhen" }));
-      expect(bar.getByTestId("bpm")).toHaveTextContent("95");
-      const meter = bar.getByRole("combobox", { name: "Taktart" });
+      const player = within(screen.getByTestId("mini-player"));
+      expect(player.getByRole("button", { name: "Loop starten" })).toBeEnabled();
+      fireEvent.click(player.getByRole("button", { name: "Tempo erhöhen" }));
+      expect(player.getByTestId("bpm")).toHaveTextContent("95");
+      const meter = player.getByRole("combobox", { name: "Taktart" });
       fireEvent.change(meter, { target: { value: "3/4" } });
       expect(meter).toHaveValue("3/4");
-      const metronome = bar.getByRole("switch", { name: "Metronom" });
+      const metronome = player.getByRole("button", { name: "Metronom" });
       fireEvent.click(metronome);
-      expect(metronome).toBeChecked();
+      expect(metronome).toHaveAttribute("aria-pressed", "true");
     } finally {
       cleanup();
       vi.unstubAllGlobals();

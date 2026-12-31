@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { TabView } from "@/components/music/TabView";
-import { parseKeyId } from "@/music/core/theory";
+import { TabLegend, TabView } from "@/components/music/TabView";
+import { emptyLickContent, applyLastToneTechnique, addNoteFromFret } from "@/music/core/builder";
+import { keyFromPc, parseKeyId } from "@/music/core/theory";
 import { SEED_PROGRESSIONS } from "@/music/core/seed-templates";
-import { realizeProgression } from "@/music/guitar/realize";
+import { realizeLick, realizeProgression } from "@/music/guitar/realize";
 import { TAB_PLAYHEAD_X } from "@/lib/tab-scroll";
 import { publishPlaybackBeat } from "@/music/audio/clock";
 
@@ -107,5 +108,24 @@ describe("tab view", () => {
     await waitFor(() => expect(tab).toHaveAttribute("data-layout", "fit"));
     expect(screen.getAllByTestId("tab-bar")).toHaveLength(4);
     expect(tab).toHaveAttribute("data-pannable", "false");
+  });
+
+  it("lists only techniques that occur in the tab", () => {
+    const key = keyFromPc(9, "minor");
+    const plain = realizeLick(emptyLickContent("lick"), key, { maxFret: 15, position: 5 });
+    const { rerender } = render(<TabLegend piece={plain} />);
+    expect(screen.queryByText(/Zeichen:/)).toBeNull();
+    expect(screen.queryByText(/Hammer/)).toBeNull();
+
+    const start = addNoteFromFret(emptyLickContent("lick"), key, { string: 4, fret: 5 }, 0.5);
+    const hammered = addNoteFromFret(start, key, { string: 4, fret: 7 }, 0.5, "hammer");
+    const held = addNoteFromFret(hammered, key, { string: 4, fret: 8 }, 0.5);
+    const withVibrato = applyLastToneTechnique(held, "vibrato");
+    const played = realizeLick(withVibrato, key, { maxFret: 15, position: 5 });
+    rerender(<TabLegend piece={played} />);
+    expect(screen.getByText(/h Hammer/)).toBeInTheDocument();
+    expect(screen.getByText(/~ Vibrato/)).toBeInTheDocument();
+    expect(screen.queryByText(/Pull/)).toBeNull();
+    expect(screen.queryByText(/Tapping/)).toBeNull();
   });
 });

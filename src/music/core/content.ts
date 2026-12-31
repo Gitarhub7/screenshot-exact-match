@@ -12,8 +12,13 @@ import {
   type Mode,
   type ScaleId,
 } from "./theory";
-import type { Articulation, Meter, ProgressionContent } from "./progression";
-import { METER_IDS } from "./progression";
+import {
+  isArticulation,
+  METER_IDS,
+  type Articulation,
+  type Meter,
+  type ProgressionContent,
+} from "./progression";
 
 const intervalSchema = z.custom<IntervalName>(
   (value) => typeof value === "string" && (INTERVAL_NAMES as string[]).includes(value),
@@ -25,10 +30,7 @@ const scaleSchema = z.custom<ScaleId>(
   (value) => typeof value === "string" && (SCALE_IDS as string[]).includes(value),
 );
 const modeSchema = z.custom<Mode>((value) => value === "major" || value === "minor");
-const articulationSchema = z.custom<Articulation>(
-  (value) =>
-    typeof value === "string" && ["bend", "slide", "hammer", "pull", "vibrato"].includes(value),
-);
+const articulationSchema = z.custom<Articulation>((value) => isArticulation(value));
 const meterSchema = z.custom<Meter>(
   (value) => typeof value === "string" && (METER_IDS as string[]).includes(value),
 );

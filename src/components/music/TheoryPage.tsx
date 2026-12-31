@@ -301,6 +301,7 @@ export function TheoryPage() {
             }))}
           />
           <Segmented
+            variant="switch"
             label="Tongeschlecht"
             value={mode}
             onChange={setMode}
@@ -724,6 +725,7 @@ export function TheoryPage() {
               Nachbarsaiten. Liegt der Grundton auf der G-Saite, gilt wieder: ein Bund extra.
             </p>
             <Segmented
+              variant="switch"
               label="Dreiklang"
               value={triadQuality === "maj" ? "maj" : "m"}
               onChange={setTriadQuality}
@@ -741,6 +743,7 @@ export function TheoryPage() {
               </p>
               <div className="mt-3">
                 <Segmented
+                  variant="switch"
                   label="Spezieller Dreiklang"
                   value={specialTriad === "aug" ? "aug" : "dim"}
                   onChange={setSpecialTriad}

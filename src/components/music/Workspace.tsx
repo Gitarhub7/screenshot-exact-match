@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import {
   CompactSelect,
+  LevelRing,
   Panel,
   SETTINGS_BAR,
   SETTINGS_LABEL,
@@ -50,7 +51,6 @@ import {
   templatesQuery,
 } from "@/lib/data";
 import {
-  levelRingColor,
   nextOpenExercise,
   practiceExercisePair,
   practiceExercisePool,
@@ -122,18 +122,6 @@ function targetToneCaption(role: ChordToneRole, intervalName: string): string {
   if (role === "third" && intervalName === "b3") return "kleine Terz";
   if (role === "seventh" && intervalName === "6") return "Sexte";
   return ROLE_LABEL[role];
-}
-
-function LevelRing({ level }: { level: number }) {
-  return (
-    <span
-      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border-[3px] text-sm font-bold"
-      style={{ borderColor: levelRingColor(level) }}
-      aria-label={`Level ${level}`}
-    >
-      {level}
-    </span>
-  );
 }
 
 export function Workspace({
@@ -454,7 +442,7 @@ export function Workspace({
   };
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="min-w-0 space-y-2 pb-20">
       {!hintOpen && <p className="sr-only">{APP_LEAD}</p>}
       {hintOpen && (
         <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card/80 px-3 py-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -477,110 +465,103 @@ export function Workspace({
         </div>
       )}
 
-      <div data-testid="constraints" className={SETTINGS_BAR}>
-        <PracticePlayer
-          label="Einstellungen"
-          piece={piece}
-          settings={player}
-          guitarType={guitarType}
-          onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
-          onBeat={(next) => setBeat((prev) => (uiBeatChanged(prev, next) ? next : prev))}
-          leading={
-            <>
-              <div className="-order-2 col-span-2 flex min-w-0 flex-col gap-1 sm:order-none sm:basis-full lg:flex-1 lg:basis-64 xl:basis-0">
-                <span aria-hidden className={SETTINGS_LABEL}>
-                  Akkordfolge
-                </span>
-                <Select
-                  value={selectValue}
-                  onValueChange={(id) => {
-                    if (id.startsWith("saved:")) {
-                      const saved = savedProgressions.find((entry) => entry.id === id.slice(6));
-                      if (!saved) return;
-                      onSearch({
-                        t: undefined,
-                        c: encodeProgression(saved.content),
-                        ov: undefined,
-                        k: saved.keyId,
-                      });
-                      return;
-                    }
-                    if (id && id !== template?.template.id) {
-                      onSearch({ t: id, c: undefined, ov: undefined, k: search.k });
-                    }
-                  }}
-                >
-                  <SelectTrigger
-                    title={progressionLabel}
-                    className="h-10 min-w-0 gap-1 bg-background px-2.5 text-sm font-semibold"
-                    aria-label="Wähle eine Akkordfolge"
-                  >
-                    <span className="truncate">{progressionLabel}</span>
-                  </SelectTrigger>
-                  <SelectContent className="max-w-[calc(100vw-1.5rem)]">
-                    {savedProgressions.length > 0 && (
-                      <SelectGroup>
-                        <SelectLabel>Gespeichert</SelectLabel>
-                        {savedProgressions.map((entry) => (
-                          <SelectItem key={entry.id} value={`saved:${entry.id}`}>
-                            <span className="font-medium">{entry.title}</span>
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    )}
-                    {(["major", "minor"] as const).map((group) => (
-                      <SelectGroup key={group}>
-                        <SelectLabel>{group === "major" ? "Dur" : "Moll"}</SelectLabel>
-                        {progressions
-                          .filter((entry) => entry.content.mode === group)
-                          .map((entry) => (
-                            <SelectItem key={entry.template.id} value={entry.template.id}>
-                              <span className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
-                                <span className="text-muted-foreground">
-                                  {progressionOptionLabel(entry.content, entry.template.title)}
-                                </span>
-                                <span className="font-medium">
-                                  {progressionChordLine(entry.content, key, naming)}
-                                </span>
-                              </span>
-                            </SelectItem>
-                          ))}
-                      </SelectGroup>
+      <div
+        data-testid="constraints"
+        role="group"
+        aria-label="Einstellungen"
+        className={`${SETTINGS_BAR} grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap xl:flex-nowrap`}
+      >
+        <div className="col-span-2 flex min-w-0 flex-col gap-0.5 sm:basis-full lg:flex-1 lg:basis-64 xl:basis-0">
+          <span aria-hidden className={SETTINGS_LABEL}>
+            Akkordfolge
+          </span>
+          <Select
+            value={selectValue}
+            onValueChange={(id) => {
+              if (id.startsWith("saved:")) {
+                const saved = savedProgressions.find((entry) => entry.id === id.slice(6));
+                if (!saved) return;
+                onSearch({
+                  t: undefined,
+                  c: encodeProgression(saved.content),
+                  ov: undefined,
+                  k: saved.keyId,
+                });
+                return;
+              }
+              if (id && id !== template?.template.id) {
+                onSearch({ t: id, c: undefined, ov: undefined, k: search.k });
+              }
+            }}
+          >
+            <SelectTrigger
+              title={progressionLabel}
+              className="h-8 min-w-0 gap-1 bg-background px-2 text-sm font-semibold"
+              aria-label="Wähle eine Akkordfolge"
+            >
+              <span className="truncate">{progressionLabel}</span>
+            </SelectTrigger>
+            <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+              {savedProgressions.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>Gespeichert</SelectLabel>
+                  {savedProgressions.map((entry) => (
+                    <SelectItem key={entry.id} value={`saved:${entry.id}`}>
+                      <span className="font-medium">{entry.title}</span>
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
+              {(["major", "minor"] as const).map((group) => (
+                <SelectGroup key={group}>
+                  <SelectLabel>{group === "major" ? "Dur" : "Moll"}</SelectLabel>
+                  {progressions
+                    .filter((entry) => entry.content.mode === group)
+                    .map((entry) => (
+                      <SelectItem key={entry.template.id} value={entry.template.id}>
+                        <span className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+                          <span className="text-muted-foreground">
+                            {progressionOptionLabel(entry.content, entry.template.title)}
+                          </span>
+                          <span className="font-medium">
+                            {progressionChordLine(entry.content, key, naming)}
+                          </span>
+                        </span>
+                      </SelectItem>
                     ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <CompactSelect
-                toolbar
-                className="-order-1 min-w-0 sm:order-none sm:w-28 xl:w-[6.5rem] xl:shrink-0"
-                label="Tonart"
-                value={keyId(key)}
-                onChange={(next) => onSearch({ k: next })}
-                options={allKeys(mode).map((entry) => ({
-                  value: keyId(entry),
-                  label: formatKey(entry, naming),
-                }))}
-              />
-              <CompactSelect
-                toolbar
-                className="-order-1 min-w-0 sm:order-none sm:w-56 xl:w-[13rem] xl:shrink-0"
-                label="Lage"
-                groupLabel="Handpositionen (sichtbarer Ausschnitt)"
-                value={wholeBoard ? -1 : position}
-                onChange={(next) => {
-                  onSearch({ p: next });
-                  setBoardReset((value) => value + 1);
-                }}
-                options={[
-                  ...positions.map((value) => ({
-                    value,
-                    label: lageOptionLabel(value, maxFret, compactLage),
-                  })),
-                  { value: -1, label: lageOptionLabel(null, maxFret, compactLage) },
-                ]}
-              />
-            </>
-          }
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <CompactSelect
+          toolbar
+          className="min-w-0 sm:w-28 xl:w-[6.5rem] xl:shrink-0"
+          label="Tonart"
+          value={keyId(key)}
+          onChange={(next) => onSearch({ k: next })}
+          options={allKeys(mode).map((entry) => ({
+            value: keyId(entry),
+            label: formatKey(entry, naming),
+          }))}
+        />
+        <CompactSelect
+          toolbar
+          className="min-w-0 sm:w-56 xl:w-[13rem] xl:shrink-0"
+          label="Lage"
+          groupLabel="Handpositionen (sichtbarer Ausschnitt)"
+          value={wholeBoard ? -1 : position}
+          onChange={(next) => {
+            onSearch({ p: next });
+            setBoardReset((value) => value + 1);
+          }}
+          options={[
+            ...positions.map((value) => ({
+              value,
+              label: lageOptionLabel(value, maxFret, compactLage),
+            })),
+            { value: -1, label: lageOptionLabel(null, maxFret, compactLage) },
+          ]}
         />
       </div>
       <section ref={boardSectionRef} className="scroll-mt-24">
@@ -816,6 +797,17 @@ export function Workspace({
           </ol>
         </DialogContent>
       </Dialog>
+
+      <PracticePlayer
+        mini
+        label="Begleitloop"
+        piece={piece}
+        settings={player}
+        guitarType={guitarType}
+        backingToggles
+        onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
+        onBeat={(next) => setBeat((prev) => (uiBeatChanged(prev, next) ? next : prev))}
+      />
 
       <Dialog open={editChord !== null} onOpenChange={(open) => !open && setEditChord(null)}>
         <DialogContent>

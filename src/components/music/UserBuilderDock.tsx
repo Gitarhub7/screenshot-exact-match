@@ -63,6 +63,7 @@ export function UserBuilderDock({
           naming={naming}
           maxFret={maxFret}
           guitarType={guitarType}
+          stickyPlayer={false}
           onChange={setDraftMelody}
         />
       )}

@@ -3,6 +3,8 @@ import { bundledTemplates } from "@/lib/bundled-templates";
 import { builderOffer, melodyTemplate } from "@/lib/builder-practice";
 import {
   addNoteFromFret,
+  applyBendToLast,
+  applyLastToneTechnique,
   emptyChordContent,
   emptyLickContent,
   hasFixedMelody,
@@ -44,6 +46,24 @@ describe("builder core", () => {
     expect(next.events.at(-1)?.degree).toBeDefined();
     expect(validateLick(emptyLickContent("lick")).length).toBeGreaterThanOrEqual(0);
     expect(hasFixedMelody(emptyLickContent("lick"))).toBe(false);
+  });
+
+  it("stores linked techniques on the target tone and vibrato on the last tone", () => {
+    const key = keyFromPc(9, "minor");
+    const start = addNoteFromFret(emptyLickContent("lick"), key, { string: 4, fret: 5 }, 0.5);
+    const pulled = addNoteFromFret(start, key, { string: 4, fret: 7 }, 0.5, "hammer");
+    expect(pulled.events.at(-1)?.articulation).toBe("hammer");
+    const vibrato = applyLastToneTechnique(pulled, "vibrato");
+    expect(vibrato.events.at(-1)?.articulation).toBe("vibrato");
+    const bent = applyBendToLast(start, { string: 4, fret: 7 }, "bend");
+    expect(bent.events.at(-1)?.articulation).toBe("bend");
+    expect(bent.events.at(-1)?.bendSemitones).toBe(2);
+    expect(bent.events).toHaveLength(start.events.length);
+  });
+
+  it("keeps rare techniques in stored lick content", () => {
+    const content = applyLastToneTechnique(emptyLickContent("lick"), "harmonic");
+    expect(parseLickContent(content)?.events.at(-1)?.articulation).toBe("harmonic");
   });
 
   it("rejects an incomplete chord shape", () => {

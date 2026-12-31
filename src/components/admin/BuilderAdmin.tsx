@@ -386,7 +386,7 @@ function BuilderEditor({
       preview={
         <Panel
           title="Vorschau"
-          hint="Klicke Töne auf das Griffbrett. Tab, Lage und Tonart folgen denselben Events."
+          hint="Dieselbe Komposition wie auf der Kompositionsseite: Ausgangston, Technik, Zielton. Vibrato gilt für den letzten Ton."
         >
           {form.type === "chord" ? (
             <ChordBuilder

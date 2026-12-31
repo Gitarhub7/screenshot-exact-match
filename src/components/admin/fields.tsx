@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CompactSelect } from "@/components/music/controls";
+import { CompactSelect, LevelRing } from "@/components/music/controls";
 import {
   LEVEL_OPTIONS,
   MODE_OPTIONS,
@@ -23,7 +23,6 @@ import {
   type SortKey,
   allErrors,
 } from "@/lib/admin/model";
-import { levelRingColor } from "@/lib/exercises";
 import {
   CONTENT_STATUSES,
   type ContentStatus,
@@ -225,17 +224,7 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export function LevelRing({ level }: { level: number }) {
-  return (
-    <span
-      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border-[3px] text-sm font-bold"
-      style={{ borderColor: levelRingColor(Number.isFinite(level) ? level : 1) }}
-      aria-label={`Level ${level}`}
-    >
-      {Number.isFinite(level) ? level : "?"}
-    </span>
-  );
-}
+export { LevelRing };
 
 export function FilterBar({
   filter,

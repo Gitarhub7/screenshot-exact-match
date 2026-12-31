@@ -28,7 +28,7 @@ export function PracticePage({
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8">
+    <div className="min-h-screen overflow-x-hidden pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-24">
       <AppHeader />
       <main className="mx-auto w-full max-w-[90rem] min-w-0 space-y-2 px-4 py-2 sm:px-8">
         <h1 className="sr-only">{fieldText(page, "title", "Übungen")}</h1>

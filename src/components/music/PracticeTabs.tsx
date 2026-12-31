@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from "react";
+import { Segmented } from "@/components/music/controls";
 import { TabLegend, TabView } from "@/components/music/TabView";
-import { cn } from "@/lib/utils";
 import type { Naming } from "@/music/core/theory";
 import {
   PRACTICE_TAB_LABELS,
@@ -46,30 +46,19 @@ export const PracticeTabs = memo(function PracticeTabs({
   return (
     <div className="min-w-0" data-testid="tab-area" data-tab-role={active ?? ""}>
       {showSwitch && (
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Tab-Inhalt" className="flex flex-wrap gap-1">
-            {roles.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={active === value}
-                onClick={() => setRole(value)}
-                className={cn(
-                  "min-h-9 rounded-lg border px-3 text-sm font-semibold",
-                  active === value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-secondary",
-                )}
-              >
-                {PRACTICE_TAB_LABELS[value]}
-              </button>
-            ))}
-          </div>
+        <div className="mb-2">
+          <Segmented
+            variant="switch"
+            label="Tab-Inhalt"
+            value={active ?? fallback ?? "backing"}
+            onChange={(next) => setRole(next)}
+            options={roles.map((value) => ({ value, label: PRACTICE_TAB_LABELS[value] }))}
+          />
         </div>
       )}
       <TabView piece={piece} naming={naming} beat={beat} />
       <div className="mt-2">
-        <TabLegend />
+        <TabLegend piece={piece} />
       </div>
     </div>
   );

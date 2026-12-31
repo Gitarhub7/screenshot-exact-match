@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { levelRingColor } from "@/lib/exercises";
+import { LevelRing } from "@/components/music/controls";
 import type { FretboardExercise } from "@/lib/fretboard-exercises";
 
 export function FretboardExerciseCard({
@@ -34,13 +34,7 @@ export function FretboardExerciseCard({
       }
     >
       <div className="flex items-start gap-3">
-        <span
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border-[3px] text-sm font-bold"
-          style={{ borderColor: levelRingColor(exercise.level) }}
-          aria-label={`Level ${exercise.level}`}
-        >
-          {exercise.level}
-        </span>
+        <LevelRing level={exercise.level} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold">{exercise.title}</h3>

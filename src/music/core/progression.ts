@@ -66,14 +66,43 @@ export interface ProgressionContent {
   chords: ChordSpec[];
 }
 
-export type Articulation = "bend" | "slide" | "hammer" | "pull" | "vibrato";
+export const ARTICULATIONS = [
+  "bend",
+  "slide",
+  "hammer",
+  "pull",
+  "vibrato",
+  "tapping",
+  "palmMute",
+  "ghost",
+  "staccato",
+  "letRing",
+  "trill",
+  "preBend",
+  "release",
+  "harmonic",
+] as const;
+export type Articulation = (typeof ARTICULATIONS)[number];
 export const ARTICULATION_LABELS: Record<Articulation, { sign: string; label: string }> = {
-  bend: { sign: "b", label: "Bending" },
+  bend: { sign: "b", label: "Bend" },
   slide: { sign: "/", label: "Slide" },
-  hammer: { sign: "h", label: "Hammer-on" },
-  pull: { sign: "p", label: "Pull-off" },
+  hammer: { sign: "h", label: "Hammer" },
+  pull: { sign: "p", label: "Pull" },
   vibrato: { sign: "~", label: "Vibrato" },
+  tapping: { sign: "t", label: "Tapping" },
+  palmMute: { sign: "m", label: "PalmMute" },
+  ghost: { sign: "x", label: "Ghost" },
+  staccato: { sign: ".", label: "Staccato" },
+  letRing: { sign: "l", label: "LetRing" },
+  trill: { sign: "tr", label: "Triller" },
+  preBend: { sign: "^", label: "PreBend" },
+  release: { sign: "r", label: "Release" },
+  harmonic: { sign: "◇", label: "Harmonic" },
 };
+
+export function isArticulation(value: unknown): value is Articulation {
+  return typeof value === "string" && (ARTICULATIONS as readonly string[]).includes(value);
+}
 
 /** A stretch of time during which one chord sounds. */
 export interface Segment {

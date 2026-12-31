@@ -25,21 +25,110 @@ import {
 import { pcAt, pitchAt } from "../guitar/fretboard";
 import { voicingFromFrets } from "../guitar/voicings";
 
-export const BUILDER_TECHNIQUES = [
-  "bend",
-  "slide",
-  "hammer",
+export const PRIMARY_TECHNIQUES = [
   "pull",
+  "hammer",
+  "slide",
+  "bend",
   "vibrato",
 ] as const satisfies readonly Articulation[];
 
+export const RARE_TECHNIQUES = [
+  "tapping",
+  "palmMute",
+  "ghost",
+  "staccato",
+  "letRing",
+  "trill",
+  "preBend",
+  "release",
+  "harmonic",
+] as const satisfies readonly Articulation[];
+
+export const BUILDER_TECHNIQUES = [...PRIMARY_TECHNIQUES, ...RARE_TECHNIQUES] as const;
+
 export const TECHNIQUE_LABELS: Record<(typeof BUILDER_TECHNIQUES)[number], string> = {
-  bend: "Bending",
+  pull: "Pull",
+  hammer: "Hammer",
   slide: "Slide",
-  hammer: "Hammer-on",
-  pull: "Pull-off",
+  bend: "Bend",
   vibrato: "Vibrato",
+  tapping: "Tapping",
+  palmMute: "PalmMute",
+  ghost: "Ghost",
+  staccato: "Staccato",
+  letRing: "LetRing",
+  trill: "Triller",
+  preBend: "PreBend",
+  release: "Release",
+  harmonic: "Harmonic",
 };
+
+/** Techniques that connect a start tone to a later target tone. */
+export const LINKED_TECHNIQUES = ["pull", "hammer", "slide", "trill"] as const satisfies readonly Articulation[];
+
+/** Bend and pre-bend stay on the start tone; the next tap is the target pitch. */
+export const BEND_TECHNIQUES = ["bend", "preBend"] as const satisfies readonly Articulation[];
+
+/** These techniques sit on the last sounding tone. */
+export const LAST_TONE_TECHNIQUES = [
+  "vibrato",
+  "tapping",
+  "palmMute",
+  "ghost",
+  "staccato",
+  "letRing",
+  "release",
+  "harmonic",
+] as const satisfies readonly Articulation[];
+
+export function isLinkedTechnique(value: Articulation): boolean {
+  return (LINKED_TECHNIQUES as readonly string[]).includes(value);
+}
+
+export function isBendTechnique(value: Articulation): value is (typeof BEND_TECHNIQUES)[number] {
+  return (BEND_TECHNIQUES as readonly string[]).includes(value);
+}
+
+export function isLastToneTechnique(value: Articulation): boolean {
+  return (LAST_TONE_TECHNIQUES as readonly string[]).includes(value);
+}
+
+export function lastSoundingIndex(events: readonly LickEvent[]): number {
+  for (let index = events.length - 1; index >= 0; index--) {
+    if (events[index]?.degree) return index;
+  }
+  return -1;
+}
+
+export function applyLastToneTechnique(content: LickContent, articulation: Articulation): LickContent {
+  const index = lastSoundingIndex(content.events);
+  if (index < 0) return content;
+  return {
+    ...content,
+    events: content.events.map((event, eventIndex) =>
+      eventIndex === index ? { ...event, articulation } : event,
+    ),
+  };
+}
+
+export function applyBendToLast(
+  content: LickContent,
+  place: { string: number; fret: number },
+  articulation: "bend" | "preBend",
+): LickContent {
+  const index = lastSoundingIndex(content.events);
+  const last = index >= 0 ? content.events[index] : undefined;
+  if (!last || last.string === undefined || last.fret === undefined) return content;
+  if (last.string !== place.string || place.fret === last.fret) return content;
+  const bendSemitones = Math.abs(place.fret - last.fret);
+  return {
+    ...content,
+    events: content.events.map((event, eventIndex) =>
+      eventIndex === index ? { ...event, articulation, bendSemitones } : event,
+    ),
+  };
+}
 
 export const DURATION_OPTIONS = [
   { value: 1, label: "Viertel" },

@@ -1,19 +1,26 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
-import { CompactSelect, Panel } from "@/components/music/controls";
+import { CompactSelect } from "@/components/music/controls";
 import { Fretboard } from "@/components/music/Fretboard";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { TabLegend, TabView } from "@/components/music/TabView";
 import { uiBeatChanged } from "@/lib/tab-scroll";
 import { downloadText, tabPdf, tabSvg } from "@/music/core/builder-export";
 import {
-  BUILDER_TECHNIQUES,
   DURATION_OPTIONS,
+  PRIMARY_TECHNIQUES,
+  RARE_TECHNIQUES,
   TECHNIQUE_LABELS,
   addNoteFromFret,
   addRest,
+  applyBendToLast,
+  applyLastToneTechnique,
   chordRootKey,
+  isBendTechnique,
+  isLastToneTechnique,
+  isLinkedTechnique,
+  lastSoundingIndex,
   lickMeter,
   markTarget,
   originalKeyOf,
@@ -24,6 +31,7 @@ import {
 } from "@/music/core/builder";
 import type { ChordContent, LickContent } from "@/music/core/content";
 import { METER_IDS, type Articulation, type Meter } from "@/music/core/progression";
+import { cn } from "@/lib/utils";
 import {
   CHORD_QUALITY_IDS,
   CHORD_QUALITIES,
@@ -66,6 +74,7 @@ export function MelodyBuilder({
   guitarType,
   readOnly = false,
   allowExport = false,
+  stickyPlayer = true,
   onChange,
 }: {
   title: string;
@@ -75,13 +84,16 @@ export function MelodyBuilder({
   guitarType: GuitarType;
   readOnly?: boolean;
   allowExport?: boolean;
+  /** Keep the player at the viewport edge. Off when another mini player is already on the page. */
+  stickyPlayer?: boolean;
   onChange?: (content: LickContent) => void;
 }) {
   const storedKey = originalKeyOf(content);
   const [pc, setPc] = useState(notePc(storedKey.tonic));
   const [position, setPosition] = useState(content.position ?? 5);
   const [duration, setDuration] = useState(0.5);
-  const [articulation, setArticulation] = useState<Articulation | "">("");
+  const [pending, setPending] = useState<Articulation | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
   const [beat, setBeat] = useState<number | null>(null);
   const key = useMemo(() => keyFromPc(pc, content.mode), [pc, content.mode]);
   const lage = clampPosition(position, maxFret);
@@ -120,12 +132,73 @@ export function MelodyBuilder({
   };
 
   const patch = (next: LickContent) => onChange?.(next);
+  const lastIndex = lastSoundingIndex(content.events);
+  const lastNote = lastIndex >= 0 ? content.events[lastIndex] : undefined;
+  const realizedLast = piece?.notes.at(-1);
+  const lastString = lastNote?.string ?? realizedLast?.string;
+  const lastFret = lastNote?.fret ?? realizedLast?.fret;
+  const hasStart = Boolean(lastNote);
+  const placedContent = (): LickContent => {
+    if (lastIndex < 0 || lastString === undefined || lastFret === undefined) return content;
+    if (lastNote?.string !== undefined && lastNote.fret !== undefined) return content;
+    return {
+      ...content,
+      events: content.events.map((event, index) =>
+        index === lastIndex ? { ...event, string: lastString, fret: lastFret } : event,
+      ),
+    };
+  };
+
+  const chooseTechnique = (technique: Articulation) => {
+    if (readOnly) return;
+    if (!hasStart) {
+      setHint("Zuerst den Ausgangston auf das Griffbrett tippen.");
+      return;
+    }
+    if (isLastToneTechnique(technique)) {
+      patch(applyLastToneTechnique(placedContent(), technique));
+      setPending(null);
+      setHint(`${TECHNIQUE_LABELS[technique]} gilt für den letzten Ton.`);
+      return;
+    }
+    setPending(technique);
+    setHint(`${TECHNIQUE_LABELS[technique]}: Zielton auf derselben Saite tippen.`);
+  };
+
+  const placeNote = (marker: { string: number; fret: number }) => {
+    const current = placedContent();
+    if (pending && isBendTechnique(pending)) {
+      if (lastString !== marker.string || lastFret === marker.fret) {
+        setHint("Bend und PreBend brauchen den Zielton auf derselben Saite.");
+        return;
+      }
+      patch(applyBendToLast(current, marker, pending));
+      setPending(null);
+      setHint(null);
+      return;
+    }
+    if (pending && isLinkedTechnique(pending)) {
+      if (lastString !== marker.string || lastFret === marker.fret) {
+        setHint("Pull, Hammer, Slide und Triller brauchen den Zielton auf derselben Saite.");
+        return;
+      }
+      patch(
+        addNoteFromFret(current, key, { string: marker.string, fret: marker.fret }, duration, pending),
+      );
+      setPending(null);
+      setHint(null);
+      return;
+    }
+    patch(addNoteFromFret(content, key, { string: marker.string, fret: marker.fret }, duration));
+    setHint(null);
+  };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-2">
         <CompactSelect
-          className="w-36"
+          toolbar
+          className="w-32"
           label="Tonart"
           value={pc}
           onChange={setPc}
@@ -135,7 +208,8 @@ export function MelodyBuilder({
           }))}
         />
         <CompactSelect
-          className="w-40"
+          toolbar
+          className="w-36"
           label="Lage"
           value={lage}
           onChange={setPosition}
@@ -145,30 +219,70 @@ export function MelodyBuilder({
           }))}
         />
         {!readOnly && (
-          <>
-            <CompactSelect
-              className="w-32"
-              label="Dauer"
-              value={duration}
-              onChange={setDuration}
-              options={DURATION_OPTIONS.map((option) => ({
-                value: option.value,
-                label: option.label,
-              }))}
-            />
-            <CompactSelect
-              className="w-36"
-              label="Artikulation"
-              value={articulation}
-              onChange={setArticulation}
-              options={[
-                { value: "", label: "Ohne" },
-                ...BUILDER_TECHNIQUES.map((id) => ({ value: id, label: TECHNIQUE_LABELS[id] })),
-              ]}
-            />
-          </>
+          <CompactSelect
+            toolbar
+            className="w-28"
+            label="Dauer"
+            value={duration}
+            onChange={setDuration}
+            options={DURATION_OPTIONS.map((option) => ({
+              value: option.value,
+              label: option.label,
+            }))}
+          />
         )}
       </div>
+      {!readOnly && (
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-end gap-1.5">
+            <div role="group" aria-label="Technik" className="flex flex-wrap gap-1">
+              {PRIMARY_TECHNIQUES.map((technique) => (
+                <button
+                  key={technique}
+                  type="button"
+                  aria-pressed={pending === technique || lastNote?.articulation === technique}
+                  disabled={!hasStart}
+                  onClick={() => chooseTechnique(technique)}
+                  className={cn(
+                    "h-8 min-w-8 rounded-md border px-2 text-xs font-semibold",
+                    pending === technique || lastNote?.articulation === technique
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-secondary",
+                    !hasStart && "opacity-60",
+                  )}
+                >
+                  {TECHNIQUE_LABELS[technique]}
+                </button>
+              ))}
+            </div>
+            <CompactSelect
+              toolbar
+              className="w-36"
+              label="Weitere"
+              value={pending && (RARE_TECHNIQUES as readonly string[]).includes(pending) ? pending : ""}
+              onChange={(value) => {
+                if (!value) {
+                  setPending(null);
+                  return;
+                }
+                chooseTechnique(value as Articulation);
+              }}
+              options={[
+                { value: "", label: "Keine" },
+                ...RARE_TECHNIQUES.map((id) => ({ value: id, label: TECHNIQUE_LABELS[id] })),
+              ]}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Ausgangston, dann Technik, dann Zielton. Vibrato gilt für den letzten Ton.
+          </p>
+          {hint && (
+            <p className="text-xs font-medium text-foreground" role="status">
+              {hint}
+            </p>
+          )}
+        </div>
+      )}
       <Fretboard
         markers={markers}
         lowFret={low}
@@ -178,26 +292,14 @@ export function MelodyBuilder({
         pickAny={!readOnly}
         interactive
         label="Griffbrett des Builders"
-        {...(readOnly
-          ? {}
-          : {
-              onSelect: (marker: { string: number; fret: number; midi: number }) =>
-                patch(
-                  addNoteFromFret(
-                    content,
-                    key,
-                    { string: marker.string, fret: marker.fret },
-                    duration,
-                    articulation || undefined,
-                  ),
-                ),
-            })}
+        {...(readOnly ? {} : { onSelect: placeNote })}
       />
       {piece && (
         <>
           <TabView piece={piece} naming={naming} beat={beat} />
-          <TabLegend />
+          <TabLegend piece={piece} />
           <PracticePlayer
+            mini={stickyPlayer}
             piece={piece}
             settings={player}
             guitarType={guitarType}
@@ -209,13 +311,13 @@ export function MelodyBuilder({
         </>
       )}
       {!readOnly && (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" className="h-11" onClick={() => patch(addRest(content, duration))}>
+        <div className="flex flex-wrap gap-1.5">
+          <Button variant="secondary" className="h-8" onClick={() => patch(addRest(content, duration))}>
             Pause setzen
           </Button>
           <Button
             variant="secondary"
-            className="h-11"
+            className="h-8"
             onClick={() => patch(removeLastEvent(content))}
             disabled={content.events.length === 0}
           >
@@ -223,13 +325,9 @@ export function MelodyBuilder({
           </Button>
           <Button
             variant="secondary"
-            className="h-11"
+            className="h-8"
             onClick={() => {
-              const lastNote = [...content.events]
-                .map((event, index) => ({ event, index }))
-                .reverse()
-                .find((entry) => entry.event.degree);
-              if (lastNote) patch(markTarget(content, lastNote.index));
+              if (lastIndex >= 0) patch(markTarget(content, lastIndex));
             }}
           >
             Letzten Ton als Zielton
@@ -240,14 +338,14 @@ export function MelodyBuilder({
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
-            className="h-11"
+            className="h-8"
             onClick={() => downloadText(`${title || "tab"}.svg`, tabSvg(piece, naming, title), "image/svg+xml")}
           >
             Bild exportieren
           </Button>
           <Button
             variant="secondary"
-            className="h-11"
+            className="h-8"
             onClick={() => downloadText(`${title || "tab"}.pdf`, tabPdf(piece, naming, title), "application/pdf")}
           >
             PDF exportieren
@@ -358,7 +456,7 @@ export function ChordBuilder({
       {piece && (
         <>
           <TabView piece={piece} naming={naming} />
-          <TabLegend />
+          <TabLegend piece={piece} />
         </>
       )}
       <p className="text-sm">
@@ -408,7 +506,7 @@ export function MelodyProperties({
       <label className="text-sm">
         BPM min
         <input
-          className="mt-1 block h-11 w-full rounded-md border border-input bg-background px-2"
+          className="mt-1 block h-8 w-full rounded-md border border-input bg-background px-2"
           type="number"
           value={content.bpmMin ?? 60}
           onChange={(event) => set({ bpmMin: Number(event.target.value) })}
@@ -417,7 +515,7 @@ export function MelodyProperties({
       <label className="text-sm">
         BPM max
         <input
-          className="mt-1 block h-11 w-full rounded-md border border-input bg-background px-2"
+          className="mt-1 block h-8 w-full rounded-md border border-input bg-background px-2"
           type="number"
           value={content.bpmMax ?? 100}
           onChange={(event) => set({ bpmMax: Number(event.target.value) })}
@@ -459,7 +557,7 @@ export function MelodyProperties({
       <label className="text-sm">
         Maximalbund
         <input
-          className="mt-1 block h-11 w-full rounded-md border border-input bg-background px-2"
+          className="mt-1 block h-8 w-full rounded-md border border-input bg-background px-2"
           type="number"
           min={12}
           max={24}
@@ -533,6 +631,3 @@ export function ChordProperties({
   );
 }
 
-export function BuilderPanel({ title, children }: { title: string; children: React.ReactNode }) {
-  return <Panel title={title}>{children}</Panel>;
-}

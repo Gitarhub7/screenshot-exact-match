@@ -2,11 +2,11 @@ import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
+import { Segmented } from "@/components/music/controls";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { PracticeTabs } from "@/components/music/PracticeTabs";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { FretboardLayers } from "@/lib/fretboard-layers";
-import { cn } from "@/lib/utils";
 import { chordRolePc, chordSymbol, type ChordToneRole, type Naming } from "@/music/core/theory";
 import { defaultPracticeTabRole, type PracticeTabSet } from "@/music/guitar/practice-tabs";
 import type { RealizedPiece, RealizedSegment } from "@/music/guitar/realize";
@@ -180,33 +180,18 @@ export const FretboardBox = memo(function FretboardBox({
 
       {mobile ? (
         <div className="mt-3">
-          <div role="group" aria-label="Griffbilder oder Tab" className="mb-2 flex gap-1">
-            <button
-              type="button"
-              aria-pressed={mobilePane === "diagrams"}
-              onClick={() => setMobilePane("diagrams")}
-              className={cn(
-                "min-h-9 flex-1 rounded-lg border px-3 text-sm font-semibold",
-                mobilePane === "diagrams"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-secondary",
-              )}
-            >
-              Griffbilder
-            </button>
-            <button
-              type="button"
-              aria-pressed={mobilePane === "tab"}
-              onClick={() => setMobilePane("tab")}
-              className={cn(
-                "min-h-9 flex-1 rounded-lg border px-3 text-sm font-semibold",
-                mobilePane === "tab"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-secondary",
-              )}
-            >
-              Tab
-            </button>
+          <div className="mb-2">
+            <Segmented
+              variant="switch"
+              label="Griffbilder oder Tab"
+              className="flex w-full [&>button]:flex-auto"
+              value={mobilePane}
+              onChange={setMobilePane}
+              options={[
+                { value: "diagrams", label: "Griffbilder" },
+                { value: "tab", label: "Tab" },
+              ]}
+            />
           </div>
           {mobilePane === "diagrams" ? diagramsRow : tabArea}
         </div>

@@ -13,6 +13,7 @@ import {
 } from "@/lib/tab-scroll";
 import { readPlaybackBeat } from "@/music/audio/clock";
 import type { Naming } from "@/music/core/theory";
+import { ARTICULATION_LABELS, ARTICULATIONS } from "@/music/core/progression";
 import { chordSymbol } from "@/music/core/theory";
 import { STRING_COUNT, stringName } from "@/music/guitar/fretboard";
 import type { RealizedPiece } from "@/music/guitar/realize";
@@ -472,11 +473,23 @@ export const TabView = memo(function TabView({ piece, naming, beat, compact = fa
   );
 });
 
-export function TabLegend() {
+export function occurringTechniques(piece: RealizedPiece | null | undefined) {
+  if (!piece) return [];
+  const seen = new Set(piece.notes.map((note) => note.articulation).filter(Boolean));
+  return ARTICULATIONS.filter((id) => seen.has(id));
+}
+
+export function TabLegend({ piece }: { piece?: RealizedPiece | null }) {
+  const techniques = occurringTechniques(piece);
   return (
     <p className="text-xs text-muted-foreground">
       Unter jedem Anschlag steht der Notenwert (1/4 = Viertel, 1/8 = Achtel, Punkt = punktiert),
-      Pausen in Klammern. Zeichen: h Hammer-on · p Pull-off · / Slide · b Bending · ~ Vibrato.
+      Pausen in Klammern.
+      {techniques.length > 0
+        ? ` Zeichen: ${techniques
+            .map((id) => `${ARTICULATION_LABELS[id].sign} ${ARTICULATION_LABELS[id].label}`)
+            .join(" · ")}.`
+        : ""}
     </p>
   );
 }

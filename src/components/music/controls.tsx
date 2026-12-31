@@ -14,6 +14,7 @@ import {
   positionLabel,
 } from "@/music/guitar/fretboard";
 import { cn } from "@/lib/utils";
+import { levelRingColor } from "@/lib/exercises";
 
 export function Chip({
   active,
@@ -30,7 +31,7 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+        "min-h-8 rounded-lg border px-2.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-secondary hover:border-primary/60",
@@ -41,7 +42,7 @@ export function Chip({
   );
 }
 
-/** Large, thumb-friendly segmented control. */
+/** Compact segmented control. "switch" joins the options in one track. */
 export function Segmented<T extends string | number>({
   options,
   value,
@@ -80,7 +81,7 @@ export function Segmented<T extends string | number>({
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={cn(
-              "min-h-10 min-w-11 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed sm:px-4",
+              "min-h-8 min-w-9 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed sm:px-3",
               option.value === value
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground enabled:hover:text-foreground",
@@ -103,7 +104,7 @@ export function Segmented<T extends string | number>({
           disabled={disabled}
           onClick={() => onChange(option.value)}
           className={cn(
-            "min-h-11 min-w-11 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
+            "min-h-8 min-w-9 rounded-lg border px-2.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
             option.value === value
               ? "border-primary bg-primary text-primary-foreground"
               : "border-border bg-secondary text-secondary-foreground hover:border-primary/60",
@@ -125,6 +126,7 @@ export function GuitarTypeSwitch({
 }) {
   return (
     <Segmented
+      variant="switch"
       label="Gitarrentyp"
       value={value}
       onChange={onChange}
@@ -200,7 +202,7 @@ export function KeyPicker({
             aria-label={formatKey(key, naming)}
             onClick={() => onChange(key)}
             className={cn(
-              "min-h-11 rounded-lg border text-sm font-semibold transition-colors",
+              "min-h-8 rounded-lg border text-sm font-semibold transition-colors",
               active
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-secondary text-secondary-foreground hover:border-primary/60",
@@ -216,8 +218,20 @@ export function KeyPicker({
 }
 
 /** Shared frame for the settings row at the top of every practice section. */
-export const SETTINGS_BAR = "rounded-lg border border-border bg-card/80 px-3 py-2";
-export const SETTINGS_LABEL = "text-xs font-medium text-foreground/80";
+export const SETTINGS_BAR = "rounded-lg border border-border bg-card/80 px-2 py-1.5";
+export const SETTINGS_LABEL = "text-[11px] font-medium leading-4 text-foreground/80";
+
+export function LevelRing({ level }: { level: number }) {
+  return (
+    <span
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold"
+      style={{ borderColor: levelRingColor(Number.isFinite(level) ? level : 1) }}
+      aria-label={`Level ${level}`}
+    >
+      {Number.isFinite(level) ? level : "?"}
+    </span>
+  );
+}
 
 export function CompactSelect<T extends string | number>({
   label,
@@ -269,10 +283,10 @@ export function CompactSelect<T extends string | number>({
         aria-describedby={describedBy}
         disabled={disabled}
         className={cn(
-          "h-10 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
-          prominent && "h-11 w-full min-w-0 px-2.5 text-[15px]",
-          inline && "h-9",
-          toolbar && "w-full min-w-0 truncate px-1.5",
+          "h-8 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
+          prominent && "h-9 w-full min-w-0 px-2.5 text-sm",
+          inline && "h-8",
+          toolbar && "h-8 w-full min-w-0 truncate px-1.5",
         )}
         value={String(value)}
         onChange={(event) => {
@@ -311,7 +325,7 @@ export function ConstraintBar({
   return (
     <dl
       data-testid="constraints"
-      className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-border bg-card px-4 py-2.5 text-sm"
+      className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm"
     >
       {items.map(([name, value]) => (
         <div key={name} className="flex items-baseline gap-1.5">
@@ -337,7 +351,7 @@ export function PageHeader({
 }) {
   const heading = <h1 className="font-display text-2xl font-semibold sm:text-4xl">{title}</h1>;
   return (
-    <header className="mb-4 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
+    <header className="mb-3 flex flex-col gap-1.5 sm:mb-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {titleAction ? (
           <div className="mb-2 flex flex-wrap items-center justify-start gap-x-3 gap-y-2 sm:gap-x-5">
@@ -371,11 +385,11 @@ export function Panel({
 }) {
   return (
     <section
-      className={cn("rounded-xl border border-border bg-card/90 p-4 shadow-soft sm:p-5", className)}
+      className={cn("rounded-xl border border-border bg-card/90 p-3 shadow-soft sm:p-4", className)}
     >
       {title && <h2 className="text-lg font-semibold">{title}</h2>}
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
-      <div className={title || hint ? "mt-4" : undefined}>{children}</div>
+      <div className={title || hint ? "mt-3" : undefined}>{children}</div>
     </section>
   );
 }

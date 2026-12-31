@@ -1,14 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Minus, Play, Plus, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { type Meter, METER_IDS, clampBpm } from "@/music/core/progression";
 import { publishPlaybackBeat } from "@/music/audio/clock";
 import { type Playback, audioSupported, startPlayback, unlockAudio } from "@/music/audio/engine";
 import { backingAudioEvents, guitarAudioEvents } from "@/music/audio/schedule";
 import type { GuitarType } from "@/music/guitar/fretboard";
 import type { RealizedPiece } from "@/music/guitar/realize";
+import { cn } from "@/lib/utils";
 import { CompactSelect, SETTINGS_LABEL } from "./controls";
 
 export interface PlayerSettings {
@@ -41,6 +40,8 @@ interface Props {
   onCancel?: () => void;
   onPlayingChange?: (playing: boolean) => void;
   onCount?: (count: number | null) => void;
+  /** Compact sticky bar that stays reachable while scrolling. */
+  mini?: boolean;
 }
 
 export function formatDuration(seconds: number): string {
@@ -81,6 +82,7 @@ export function PracticePlayer({
   onCancel,
   onPlayingChange,
   onCount,
+  mini = false,
 }: Props) {
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -246,29 +248,44 @@ export function PracticePlayer({
     setCanPlay(audioSupported());
   }, []);
 
+  const toggleClass = (pressed: boolean) =>
+    cn(
+      "min-h-8 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+      pressed ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+    );
+
   return (
-    <div className="min-w-0">
+    <div
+      className={cn(
+        "min-w-0",
+        mini &&
+          (startMode
+            ? "fixed inset-x-0 bottom-2 z-20 border-t border-border bg-background/95 px-4 py-1.5 backdrop-blur-md sm:left-1/2 sm:right-auto sm:w-[min(72rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-lg sm:border sm:px-2"
+            : "fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-background/95 px-4 py-1.5 backdrop-blur-md md:bottom-2 md:left-1/2 md:right-auto md:w-[min(90rem,calc(100%-2rem))] md:-translate-x-1/2 md:rounded-lg md:border md:px-2"),
+      )}
+      data-testid={mini ? "mini-player" : undefined}
+    >
       <div
         role="group"
         aria-label={label}
-        className="grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap xl:flex-nowrap"
+        className="flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5"
       >
         {leading}
         {canPlay && (
           <div
             role="group"
             aria-label="Begleitloop"
-            className="col-span-2 mt-1 flex min-w-0 flex-wrap items-end justify-start gap-x-3 gap-y-2 border-t border-border pt-2.5 sm:mt-0 sm:border-t-0 sm:pt-0 xl:shrink-0 xl:flex-nowrap xl:gap-x-2 xl:border-l xl:pl-2"
+            className="flex min-w-0 flex-wrap items-end justify-start gap-x-2 gap-y-1.5"
           >
-            <div className="flex shrink-0 items-end gap-2">
+            <div className="flex shrink-0 items-end gap-1.5">
               {startMode ? (
                 playing ? (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Button
                       type="button"
                       onClick={toggle}
                       disabled={starting}
-                      className="h-10 gap-2 px-3"
+                      className="h-8 gap-1.5 px-2.5"
                       aria-label="Stopp"
                     >
                       <Square />
@@ -279,7 +296,7 @@ export function PracticePlayer({
                       variant="outline"
                       onClick={cancel}
                       disabled={starting}
-                      className="h-10 px-3"
+                      className="h-8 px-2.5"
                     >
                       Abbrechen
                     </Button>
@@ -288,7 +305,7 @@ export function PracticePlayer({
                       variant="secondary"
                       onClick={restart}
                       disabled={starting}
-                      className="h-10 px-3"
+                      className="h-8 px-2.5"
                     >
                       Neustart
                     </Button>
@@ -298,7 +315,7 @@ export function PracticePlayer({
                     type="button"
                     onClick={toggle}
                     disabled={starting}
-                    className="h-10 gap-2 px-3"
+                    className="h-8 gap-1.5 px-2.5"
                     aria-label="Start"
                   >
                     <Play />
@@ -310,13 +327,13 @@ export function PracticePlayer({
                   type="button"
                   onClick={toggle}
                   disabled={starting}
-                  className="h-10 w-10 shrink-0 rounded-full p-0 [&_svg]:size-4"
+                  className="h-8 w-8 shrink-0 rounded-full p-0 [&_svg]:size-3.5"
                   aria-label={playing ? "Stopp" : "Loop starten"}
                 >
                   {playing ? <Square /> : <Play />}
                 </Button>
               )}
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-0.5">
                 <span aria-hidden className={`${SETTINGS_LABEL} text-center`}>
                   BPM
                 </span>
@@ -325,16 +342,16 @@ export function PracticePlayer({
                     type="button"
                     variant="secondary"
                     size="icon"
-                    className="h-10 w-10 xl:w-9"
+                    className="h-8 w-8"
                     aria-label="Tempo verringern"
                     onClick={() => onSettings({ bpm: clampBpm(settings.bpm - 5) })}
                   >
                     <Minus />
                   </Button>
-                  <span className="w-10 text-center">
+                  <span className="w-9 text-center">
                     <span
                       data-testid="bpm"
-                      className="font-mono text-base font-semibold tabular-nums"
+                      className="font-mono text-sm font-semibold tabular-nums"
                     >
                       {settings.bpm}
                     </span>
@@ -344,7 +361,7 @@ export function PracticePlayer({
                     type="button"
                     variant="secondary"
                     size="icon"
-                    className="h-10 w-10 xl:w-9"
+                    className="h-8 w-8"
                     aria-label="Tempo erhöhen"
                     onClick={() => onSettings({ bpm: clampBpm(settings.bpm + 5) })}
                   >
@@ -364,49 +381,48 @@ export function PracticePlayer({
               />
             )}
             {startMode && (
-              <p className="flex h-10 items-center text-sm font-semibold" data-testid="fixed-meter">
+              <p className="flex h-8 items-center text-sm font-semibold" data-testid="fixed-meter">
                 Taktart 4/4
               </p>
             )}
             {!startMode && (
-              <div className="flex shrink-0 flex-col items-center gap-1">
-                <Label htmlFor="layer-metronome" className={`${SETTINGS_LABEL} leading-4`}>
+              <div
+                role="group"
+                aria-label="Begleitung"
+                className="inline-flex shrink-0 gap-0.5 rounded-full border border-border bg-secondary p-0.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={metronome}
+                  aria-label="Metronom"
+                  onClick={() => setMetronome((value) => !value)}
+                  className={toggleClass(metronome)}
+                >
                   Metronom
-                </Label>
-                <div className="flex h-10 items-center">
-                  <Switch id="layer-metronome" checked={metronome} onCheckedChange={setMetronome} />
-                </div>
-              </div>
-            )}
-            {backingToggles && !startMode && (
-              <>
-                <div className="flex shrink-0 flex-col items-center gap-1">
-                  <Label htmlFor="layer-beat" className={`${SETTINGS_LABEL} leading-4`}>
-                    Beat
-                  </Label>
-                  <div className="flex h-10 items-center">
-                    <Switch
-                      id="layer-beat"
+                </button>
+                {backingToggles && (
+                  <>
+                    <button
+                      type="button"
+                      aria-pressed={settings.beat}
                       aria-label="Beat"
-                      checked={settings.beat}
-                      onCheckedChange={(beat) => onSettings({ beat })}
-                    />
-                  </div>
-                </div>
-                <div className="flex shrink-0 flex-col items-center gap-1">
-                  <Label htmlFor="layer-backing" className={`${SETTINGS_LABEL} leading-4`}>
-                    Akkorde
-                  </Label>
-                  <div className="flex h-10 items-center">
-                    <Switch
-                      id="layer-backing"
+                      onClick={() => onSettings({ beat: !settings.beat })}
+                      className={toggleClass(settings.beat)}
+                    >
+                      Beat
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={settings.chords}
                       aria-label="Akkorde"
-                      checked={settings.chords}
-                      onCheckedChange={(chords) => onSettings({ chords })}
-                    />
-                  </div>
-                </div>
-              </>
+                      onClick={() => onSettings({ chords: !settings.chords })}
+                      className={toggleClass(settings.chords)}
+                    >
+                      Akkorde
+                    </button>
+                  </>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -418,7 +434,7 @@ export function PracticePlayer({
           trotzdem.
         </p>
       )}
-      <p aria-live="polite" className="mt-2 text-xs text-muted-foreground empty:mt-0">
+      <p aria-live="polite" className="mt-1 text-xs text-muted-foreground empty:mt-0">
         {starting && "Audio wird gestartet …"}
         {!starting && count !== null && `Einzähler: ${count}`}
         {!starting && count === null && playing && `Loop läuft · ${formatDuration(elapsed)}`}

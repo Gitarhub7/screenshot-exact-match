@@ -111,7 +111,13 @@ function playGuitar(
   const frequency = event.frequency ?? (event.midi !== undefined ? midiToFrequency(event.midi) : 440);
   const start = at + (event.string ?? 0) * 0.011;
   const western = guitarType !== "electric";
-  const length = Math.max(western ? 0.32 : 0.22, seconds * (western ? 1.25 : 1.05));
+  const held = Math.max(western ? 0.32 : 0.22, seconds * (western ? 1.25 : 1.05));
+  const length =
+    event.articulation === "staccato"
+      ? Math.min(held, 0.12)
+      : event.articulation === "letRing"
+        ? held * 1.45
+        : held;
   const osc = ctx.createOscillator();
   osc.type = western ? "triangle" : "sawtooth";
   const body = ctx.createOscillator();
@@ -129,12 +135,21 @@ function playGuitar(
       const target = frequency * Math.pow(2, (event.bendSemitones ?? 2) / 12);
       o.frequency.linearRampToValueAtTime(target, start + Math.min(0.35, length * 0.5));
     }
+    if (event.articulation === "preBend") {
+      const target = frequency * Math.pow(2, (event.bendSemitones ?? 2) / 12);
+      o.frequency.setValueAtTime(target, start);
+    }
+    if (event.articulation === "release") {
+      const from = frequency * Math.pow(2, (event.bendSemitones ?? 2) / 12);
+      o.frequency.setValueAtTime(from, start);
+      o.frequency.linearRampToValueAtTime(frequency, start + Math.min(0.28, length * 0.45));
+    }
     if (event.articulation === "slide") {
       o.frequency.setValueAtTime(frequency * Math.pow(2, -2 / 12), start);
       o.frequency.linearRampToValueAtTime(frequency, start + 0.08);
     }
   }
-  if (event.articulation === "vibrato") {
+  if (event.articulation === "vibrato" || event.articulation === "trill") {
     const lfo = ctx.createOscillator();
     const depth = ctx.createGain();
     lfo.frequency.value = 5.5;
@@ -146,8 +161,30 @@ function playGuitar(
     lfo.start(start);
     lfo.stop(start + length + 0.05);
   }
-  const soft = event.articulation === "hammer" || event.articulation === "pull";
-  const peak = western ? (soft ? 0.08 : 0.12) : soft ? 0.07 : 0.1;
+  const muted = event.articulation === "palmMute" || event.articulation === "ghost";
+  const soft =
+    event.articulation === "hammer" ||
+    event.articulation === "pull" ||
+    event.articulation === "tapping" ||
+    muted;
+  const peak = muted
+    ? western
+      ? 0.05
+      : 0.045
+    : western
+      ? soft
+        ? 0.08
+        : 0.12
+      : soft
+        ? 0.07
+        : 0.1;
+  if (muted) {
+    filter.frequency.setValueAtTime(Math.max(180, frequency * 0.9), start);
+  }
+  if (event.articulation === "harmonic") {
+    osc.type = "sine";
+    body.type = "sine";
+  }
   gain.gain.setValueAtTime(0.0001, start);
   gain.gain.exponentialRampToValueAtTime(peak, start + (soft ? 0.018 : western ? 0.008 : 0.004));
   gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
