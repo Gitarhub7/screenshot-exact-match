@@ -38,6 +38,7 @@ import { APP_LEAD } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { uiBeatChanged } from "@/lib/tab-scroll";
 import { DEFAULT_KEY_ID, DEFAULT_PROGRESSION_ID } from "@/lib/bundled-templates";
 import {
   authUserQuery,
@@ -448,7 +449,7 @@ export function Workspace({
           settings={player}
           guitarType={guitarType}
           onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
-          onBeat={setBeat}
+          onBeat={(next) => setBeat((prev) => (uiBeatChanged(prev, next) ? next : prev))}
           leading={
             <>
               <div className="-order-2 col-span-2 flex min-w-0 flex-col gap-1 sm:order-none sm:basis-full lg:flex-1 lg:basis-64 xl:basis-0">
@@ -563,6 +564,7 @@ export function Workspace({
               boardLabel="Griffbrett mit Akkordtönen und Zielton"
               piece={piece}
               beat={beat}
+              bpm={player.bpm}
               diagrams={piece.segments.map((segment) => {
                 const chordName = chordSymbol(
                   segment.resolved.root,

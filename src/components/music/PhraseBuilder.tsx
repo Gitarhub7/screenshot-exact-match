@@ -5,6 +5,7 @@ import { CompactSelect, Panel } from "@/components/music/controls";
 import { Fretboard } from "@/components/music/Fretboard";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
 import { TabLegend, TabView } from "@/components/music/TabView";
+import { uiBeatChanged } from "@/lib/tab-scroll";
 import { downloadText, tabPdf, tabSvg } from "@/music/core/builder-export";
 import {
   BUILDER_TECHNIQUES,
@@ -194,9 +195,7 @@ export function MelodyBuilder({
       />
       {piece && (
         <>
-          <div className="max-w-full overflow-x-auto">
-            <TabView piece={piece} naming={naming} beat={beat} />
-          </div>
+          <TabView piece={piece} naming={naming} beat={beat} bpm={player.bpm} />
           <TabLegend />
           <PracticePlayer
             piece={piece}
@@ -204,7 +203,7 @@ export function MelodyBuilder({
             guitarType={guitarType}
             onSettings={() => undefined}
             fixedForm
-            onBeat={setBeat}
+            onBeat={(next) => setBeat((prev) => (uiBeatChanged(prev, next) ? next : prev))}
             label="Melodie abspielen"
           />
         </>
@@ -358,9 +357,7 @@ export function ChordBuilder({
       )}
       {piece && (
         <>
-          <div className="max-w-full overflow-x-auto">
-            <TabView piece={piece} naming={naming} />
-          </div>
+          <TabView piece={piece} naming={naming} />
           <TabLegend />
         </>
       )}

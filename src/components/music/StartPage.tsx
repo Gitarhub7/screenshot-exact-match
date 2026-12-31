@@ -15,6 +15,7 @@ import { exercisesQuery, templatesQuery } from "@/lib/data";
 import { loadCompletedExercises, persistCompletedExercises, rankExercises } from "@/lib/exercises";
 import { DEFAULT_FRETBOARD_LAYERS, filterFretMarkers } from "@/lib/fretboard-layers";
 import { lageWindow } from "@/lib/neck-view";
+import { uiBeatChanged } from "@/lib/tab-scroll";
 import { progressionChordLine } from "@/lib/progressions";
 import { rememberReturnTo } from "@/lib/session";
 import { START_HEADLINE, START_HERO, START_PRACTICE_ID } from "@/lib/start-content";
@@ -147,7 +148,7 @@ export function StartPage() {
       firstPass.current = false;
     }
     lastBeat.current = next;
-    setBeat(next);
+    setBeat((prev) => (uiBeatChanged(prev, next) ? next : prev));
   };
 
   const showOverlay =
@@ -228,6 +229,7 @@ export function StartPage() {
             boardLabel="Holzgriffbrett mit Akkordtönen der Folge Am – F – C – G"
             piece={piece}
             beat={beat}
+            bpm={player.bpm}
             diagrams={piece.segments.map((segment) => ({ segment }))}
             focusIndex={focusIndex}
             nextIndex={nextSegment?.index ?? null}

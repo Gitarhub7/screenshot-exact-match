@@ -15,11 +15,12 @@ interface Props {
   tabs: PracticeTabSet;
   naming: Naming;
   beat?: number | null;
+  bpm?: number;
   onRoleChange?: (role: PracticeTabRole) => void;
 }
 
 /** Übungstab first when practice notes exist; otherwise the backing tab. */
-export function PracticeTabs({ tabs, naming, beat = null, onRoleChange }: Props) {
+export function PracticeTabs({ tabs, naming, beat = null, bpm = 90, onRoleChange }: Props) {
   const roles = practiceTabRoles(tabs);
   const fallback = defaultPracticeTabRole(tabs);
   const [role, setRole] = useState<PracticeTabRole | null>(fallback);
@@ -62,7 +63,7 @@ export function PracticeTabs({ tabs, naming, beat = null, onRoleChange }: Props)
           </div>
         </div>
       )}
-      <TabView piece={piece} naming={naming} beat={beat} />
+      <TabView piece={piece} naming={naming} beat={beat} bpm={bpm} />
       <div className="mt-2">
         <TabLegend />
       </div>

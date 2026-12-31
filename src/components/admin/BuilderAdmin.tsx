@@ -280,7 +280,7 @@ function BuilderTabPreview({ item }: { item: BuilderItem }) {
   }
   if (!piece) return null;
   return (
-    <div className="max-w-full overflow-x-auto pt-1" data-testid="builder-tab-preview">
+    <div className="max-w-full overflow-hidden pt-1" data-testid="builder-tab-preview">
       <TabView piece={piece} naming={naming} compact />
     </div>
   );
