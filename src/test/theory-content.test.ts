@@ -65,7 +65,9 @@ describe("theory content", () => {
       "#4",
       "b5",
     ]);
-    expect(formulaHint(["1", "3", "5"])).toBe("1 (0 Halbtöne) – 3 (4 Halbtöne) – 5 (7 Halbtöne)");
+    expect(formulaHint(["1", "3", "5"])).toBe("0 – 4 – 7 Halbtöne");
+    expect(formulaHint(["1", "b3", "5", "b7"])).toBe("0 – 3 – 7 – 10 Halbtöne");
+    expect(formulaHint(["1", "b3", "5", "b7"])).not.toMatch(/\bb3\b|\bb6\b|\bb7\b/);
   });
 
   it("lists the requested chord formulas", () => {
@@ -125,9 +127,9 @@ describe("theory content", () => {
     const warp = warpFifthMarkers("international");
     expect(warp.map((marker) => `${marker.string}:${marker.fret}:${marker.label}`)).toEqual([
       "0:5:A",
-      "1:7:5",
+      "1:7:7",
       "3:5:C",
-      "4:8:5",
+      "4:8:7",
     ]);
   });
 

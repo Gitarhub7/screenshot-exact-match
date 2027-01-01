@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
@@ -75,6 +75,58 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(document.querySelector(".theory-tag")).toBeNull();
     expect(screen.queryByRole("button", { name: "Übung starten" })).toBeNull();
     expect(screen.getAllByTestId("fretboard").length).toBeGreaterThan(1);
+    expect(screen.getByTestId("interval-table")).toHaveTextContent("b3");
+    expect(screen.getByTestId("interval-table")).toHaveTextContent("b6");
+    expect(screen.getByTestId("interval-table")).toHaveTextContent("b7");
+  });
+
+  it("keeps b3, b6 and b7 only in the first interval table", () => {
+    renderWithQuery(<TheoryPage />);
+    for (const name of [
+      "Fortgeschritten: vom Grundton aus zählen",
+      "Spezielle Tonleitern",
+      "Fortgeschritten: fünf Lagen und die volle Leiter",
+      "Spezialakkorde: vermindert und übermäßig",
+      "Spezialakkorde: Septimen und vermindert",
+      "Profi: Guide-Tones",
+      "Fortgeschritten: Add9",
+    ]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+    }
+    const pageText = document.body.textContent ?? "";
+    const tableText = screen.getByTestId("interval-table").textContent ?? "";
+    const outside = pageText.replace(tableText, "");
+    expect(outside).not.toMatch(/\bb3\b/);
+    expect(outside).not.toMatch(/\bb6\b/);
+    expect(outside).not.toMatch(/\bb7\b/);
+  });
+
+  it("names the seventh correctly in minor and major and corrects the pentatonic sentence", () => {
+    renderWithQuery(<TheoryPage />);
+    expect(
+      screen.getByText("In A-Moll liegt die Septime der Tonart 10 Halbtöne über dem Grundton."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Spezielle Tonleitern" }));
+    expect(
+      screen.getByText(
+        /Die Moll-Pentatonik lässt die Töne bei 2 und 8 Halbtönen der vollen Leiter weg/,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Tongeschlecht" })).getByRole("button", {
+        name: "Dur",
+      }),
+    );
+    expect(
+      screen.getByText("In A-Dur liegt die Septime der Tonart 11 Halbtöne über dem Grundton.", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Die Dur-Pentatonik lässt die Töne bei 5 und 11 Halbtönen der vollen Leiter weg/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("collapses a chapter and keeps the heading visible", () => {

@@ -4,7 +4,6 @@
  */
 import {
   INTERVAL_LABELS,
-  SCALES,
   type ChordQuality,
   type IntervalName,
   type Key,
@@ -117,7 +116,14 @@ export const INTERVAL_SEMITONES: { semitones: number; name: IntervalName; number
 ];
 
 export function formulaHint(formula: readonly IntervalName[]): string {
-  return formula.map((name) => `${name} (${intervalSemitoneHint(name)})`).join(" – ");
+  return `${formula.map((name) => interval(name).semitones).join(" – ")} Halbtöne`;
+}
+
+export function labelMarkersInSemitones(markers: FretMarker[], rootPc: number): FretMarker[] {
+  return markers.map((marker) => ({
+    ...marker,
+    label: String(mod(pcAt(marker.string, marker.fret) - rootPc, 12)),
+  }));
 }
 
 export const TRIAD_START_FRET = 5;
@@ -125,13 +131,6 @@ export const THEORY_DEFAULT_PC = 9;
 export const THEORY_DEFAULT_MODE: Mode = "minor";
 
 export type TriadQuality = "maj" | "m" | "dim" | "aug";
-
-export function stepLabel(semitones: number): string {
-  if (semitones === 1) return "1 Halbton";
-  if (semitones === 2) return "2 Halbtöne";
-  if (semitones === 3) return "3 Halbtöne";
-  return `${semitones} Halbtöne`;
-}
 
 export function namedScaleSteps(tonic: Note, scale: ScaleId, naming: Naming) {
   const notes = scaleNotes(tonic, scale);
@@ -143,14 +142,13 @@ export function namedScaleSteps(tonic: Note, scale: ScaleId, naming: Naming) {
       from: formatNote(note, naming),
       to: formatNote(next, naming),
       semitones,
-      label: stepLabel(semitones),
+      label: semitoneLabel(semitones),
     };
   });
   return {
     notes: notes.map((note) => formatNote(note, naming)),
     steps,
     pattern: steps.map((step) => step.label).join(" – "),
-    formula: SCALES[scale].formula.join(" – "),
   };
 }
 
@@ -292,23 +290,23 @@ export function warpFifthMarkers(naming: Naming): FretMarker[] {
       formatNote(spellPc(pcAt(0, lowRootFret), keyFromPc(pcAt(0, lowRootFret), "minor")), naming),
       "root",
     ),
-    markerAt(1, 7, "5", "tone", { target: true }),
+    markerAt(1, 7, "7", "tone", { target: true }),
     markerAt(
       3,
       gRootFret,
       formatNote(spellPc(pcAt(3, gRootFret), keyFromPc(pcAt(3, gRootFret), "major")), naming),
       "root",
     ),
-    markerAt(4, 8, "5", "tone", { target: true }),
+    markerAt(4, 8, "7", "tone", { target: true }),
   ];
 }
 
 export function octaveShapeMarkers(naming: Naming): FretMarker[] {
   return [
     markerAt(0, 5, formatNote(spellPc(pcAt(0, 5), keyFromPc(pcAt(0, 5), "minor")), naming), "root"),
-    markerAt(2, 7, "8", "tone", { target: true }),
+    markerAt(2, 7, "12", "tone", { target: true }),
     markerAt(3, 5, formatNote(spellPc(pcAt(3, 5), keyFromPc(pcAt(3, 5), "major")), naming), "root"),
-    markerAt(5, 8, "8", "tone", { target: true }),
+    markerAt(5, 8, "12", "tone", { target: true }),
   ];
 }
 
@@ -400,9 +398,15 @@ export function triadFromString(
 
   if (placed.length < 3) return null;
   const markers: FretMarker[] = placed.map((tone) =>
-    markerAt(tone.string, tone.fret, tone.interval, tone.interval === "1" ? "root" : "tone", {
-      played: true,
-    }),
+    markerAt(
+      tone.string,
+      tone.fret,
+      String(interval(tone.interval).semitones),
+      tone.interval === "1" ? "root" : "tone",
+      {
+        played: true,
+      },
+    ),
   );
   return {
     string: rootString,

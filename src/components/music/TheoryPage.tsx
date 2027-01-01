@@ -51,6 +51,7 @@ import {
   inWindow,
   intervalSemitoneHint,
   intervalMarkers,
+  labelMarkersInSemitones,
   lageWindowAround,
   namedScaleSteps,
   octaveShapeMarkers,
@@ -67,7 +68,6 @@ import {
   INTERVAL_LABELS,
   SCALES,
   formatNote,
-  interval,
   keyFromPc,
   notePc,
   transpose,
@@ -269,7 +269,7 @@ function ChordReadout({
           >
             <span className="font-semibold">{tone.note}</span>
             <span className="mt-0.5 block text-muted-foreground">
-              {tone.label} · {tone.interval} · {intervalSemitoneHint(tone.interval)}
+              {tone.label} · {intervalSemitoneHint(tone.interval)}
             </span>
           </li>
         ))}
@@ -309,53 +309,70 @@ export function TheoryPage() {
   const anchors = fifthFretTable(naming);
   const chords = diatonicTriads(key, naming);
 
+  const rootPc = notePc(key.tonic);
   const scaleBoard = useMemo(
     () =>
-      inWindow(
-        scaleMarkers(key, scale, { labels: "intervals", naming, maxFret, position: null }),
-        low,
-        high,
+      labelMarkersInSemitones(
+        inWindow(
+          scaleMarkers(key, scale, { labels: "intervals", naming, maxFret, position: null }),
+          low,
+          high,
+        ),
+        rootPc,
       ),
-    [key, scale, naming, maxFret, low, high],
+    [key, scale, naming, maxFret, low, high, rootPc],
   );
   const pentBoard = useMemo(
     () =>
-      inWindow(
-        scaleMarkers(key, pentatonic, { labels: "intervals", naming, maxFret, position: null }),
-        lageLow,
-        lageHigh,
+      labelMarkersInSemitones(
+        inWindow(
+          scaleMarkers(key, pentatonic, { labels: "intervals", naming, maxFret, position: null }),
+          lageLow,
+          lageHigh,
+        ),
+        rootPc,
       ),
-    [key, pentatonic, naming, maxFret, lageLow, lageHigh],
+    [key, pentatonic, naming, maxFret, lageLow, lageHigh, rootPc],
   );
   const intervalBoard = useMemo(
-    () => inWindow(intervalMarkers(key, intervalName, { naming, maxFret }), low, high),
-    [key, intervalName, naming, maxFret, low, high],
+    () =>
+      labelMarkersInSemitones(
+        inWindow(intervalMarkers(key, intervalName, { naming, maxFret }), low, high),
+        rootPc,
+      ),
+    [key, intervalName, naming, maxFret, low, high, rootPc],
   );
   const specialChordBoard = useMemo(
     () =>
-      inWindow(
-        formulaMarkers(key, THEORY_CHORDS[specialChord].formula, {
-          naming,
-          maxFret,
-          labels: "intervals",
-        }),
-        low,
-        high,
+      labelMarkersInSemitones(
+        inWindow(
+          formulaMarkers(key, THEORY_CHORDS[specialChord].formula, {
+            naming,
+            maxFret,
+            labels: "intervals",
+          }),
+          low,
+          high,
+        ),
+        rootPc,
       ),
-    [key, specialChord, naming, maxFret, low, high],
+    [key, specialChord, naming, maxFret, low, high, rootPc],
   );
   const variationBoard = useMemo(
     () =>
-      inWindow(
-        formulaMarkers(key, THEORY_CHORDS[variation].formula, {
-          naming,
-          maxFret,
-          labels: "intervals",
-        }),
-        low,
-        high,
+      labelMarkersInSemitones(
+        inWindow(
+          formulaMarkers(key, THEORY_CHORDS[variation].formula, {
+            naming,
+            maxFret,
+            labels: "intervals",
+          }),
+          low,
+          high,
+        ),
+        rootPc,
       ),
-    [key, variation, naming, maxFret, low, high],
+    [key, variation, naming, maxFret, low, high, rootPc],
   );
   const triads = useMemo(
     () => triadsFromEachString(triadQuality, { naming, maxFret }),
@@ -599,11 +616,14 @@ export function TheoryPage() {
                 "Die Zahl zählt die Buchstaben, das Vorzeichen die Halbtöne.",
                 "Auf derselben Saite ist die Bundzahl gleich der Halbtonzahl.",
                 "Kleine Terz: 3 Halbtöne. Große Terz: 4 Halbtöne. Quinte: 7 Halbtöne.",
-                "6 Halbtöne haben zwei Namen: übermäßige Quarte #4 und verminderte Quinte b5.",
+                "6 Halbtöne haben zwei Namen: übermäßige Quarte und verminderte Quinte.",
               ]}
             />
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[24rem] text-left text-sm">
+              <table
+                data-testid="interval-table"
+                className="w-full min-w-[24rem] text-left text-sm"
+              >
                 <thead>
                   <tr className="text-muted-foreground">
                     <th className="py-1 pr-3 font-medium">Halbtöne</th>
@@ -630,7 +650,7 @@ export function TheoryPage() {
                 onChange={setIntervalName}
                 options={THEORY_INTERVALS.map((name) => ({
                   value: name,
-                  label: `${INTERVAL_LABELS[name]} (${name}) · ${intervalSemitoneHint(name)}`,
+                  label: `${INTERVAL_LABELS[name]} · ${intervalSemitoneHint(name)}`,
                 }))}
               />
               <p className="mt-3 text-sm">
@@ -649,8 +669,8 @@ export function TheoryPage() {
               />
               <p className="mt-2 text-sm text-muted-foreground">
                 Griffbrett: {INTERVAL_LABELS[intervalName]} liegt{" "}
-                {intervalSemitoneHint(intervalName)} über dem Grundton, auf derselben Saite also{" "}
-                {interval(intervalName).semitones} Bünde.
+                {intervalSemitoneHint(intervalName)} über dem Grundton. Die Zahl auf dem Griffbrett
+                ist dieser Abstand in Halbtönen.
               </p>
             </div>
             <ExerciseHint chapter="intervalle" />
@@ -707,8 +727,8 @@ export function TheoryPage() {
               items={[
                 "Eine Tonleiter ist eine feste Folge aus 2 Halbtönen und 1 Halbton.",
                 "Die Stufen heißen 1 bis 7. Nach der 7 kommt wieder die 1, 12 Halbtöne höher.",
-                "Dur: 1 – 2 – 3 – 4 – 5 – 6 – 7 mit 2 2 1 2 2 2 1 Halbtönen.",
-                "Natürliches Moll: 1 – 2 – b3 – 4 – 5 – b6 – b7 mit 2 1 2 2 1 2 2 Halbtönen.",
+                `Dur: ${formulaHint(SCALES.major.formula)}, Schritte 2 2 1 2 2 2 1.`,
+                `Natürliches Moll: ${formulaHint(SCALES.naturalMinor.formula)}, Schritte 2 1 2 2 1 2 2.`,
                 "Dur und Moll nutzen 7 von 12 Tönen.",
                 "Halbton-Eselsbrücke Moll: 1 Halbton zwischen 2 und 3 sowie zwischen 5 und 6.",
                 "Halbton-Eselsbrücke Dur: 1 Halbton zwischen 3 und 4 sowie zwischen 7 und 8.",
@@ -743,10 +763,10 @@ export function TheoryPage() {
             <ExerciseHint chapter="tonleiter" />
             <Fold title="Fortgeschritten: vom Grundton aus zählen">
               <p className="text-sm">
-                Wer den Grundton kennt, zählt die Formel in Halbtönen ab: 2 = 2 Halbtöne, b3 = 3
-                Halbtöne, 3 = 4 Halbtöne, 4 = 5 Halbtöne, 5 = 7 Halbtöne, b6 = 8 Halbtöne, 6 = 9
-                Halbtöne, b7 = 10 Halbtöne, 7 = 11 Halbtöne. Dieselbe Zählung gilt auf einer Saite
-                und, mit dem G–B-Versatz von 1 Halbton, über die Saiten.
+                Wer den Grundton kennt, zählt die Formel in Halbtönen ab: 2 Halbtöne, 3 Halbtöne, 4
+                Halbtöne, 5 Halbtöne, 7 Halbtöne, 8 Halbtöne, 9 Halbtöne, 10 Halbtöne, 11 Halbtöne.
+                Dieselbe Zählung gilt auf einer Saite und, mit dem G–B-Versatz von 1 Halbton, über
+                die Saiten.
               </p>
             </Fold>
             <Fold title="Spezielle Tonleitern">
@@ -766,9 +786,12 @@ export function TheoryPage() {
                   );
                 })}
                 <p className="text-sm text-muted-foreground">
-                  Harmonisch Moll hebt die Septime zum Leitton, 11 Halbtöne. Die Pentatonik lässt
-                  die 1-Halbton-Schritte der vollen Leiter weg. Blues setzt die Blue Note b5, 6
-                  Halbtöne, zwischen 4 und 5.
+                  Harmonisch Moll hebt die Septime zum Leitton, 11 Halbtöne.{" "}
+                  {mode === "minor"
+                    ? "Die Moll-Pentatonik lässt die Töne bei 2 und 8 Halbtönen der vollen Leiter weg."
+                    : "Die Dur-Pentatonik lässt die Töne bei 5 und 11 Halbtönen der vollen Leiter weg."}{" "}
+                  Deshalb bleibt in der Pentatonik kein Schritt von 1 Halbton. Blues setzt die
+                  verminderte Quinte, 6 Halbtöne, zwischen Quarte und Quinte.
                 </p>
               </div>
             </Fold>
@@ -803,7 +826,9 @@ export function TheoryPage() {
             <p className="mt-2 text-sm">
               Stufen:{" "}
               {steps.notes
-                .map((note, index) => `${SCALES[scale].formula[index]} ${note}`)
+                .map(
+                  (note, index) => `${note} ${intervalSemitoneHint(SCALES[scale].formula[index]!)}`,
+                )
                 .join(", ")}
             </p>
             <p className="mt-2 text-sm">
@@ -889,9 +914,8 @@ export function TheoryPage() {
               <p className="text-sm">
                 Die fünf Lagen entstehen, indem dasselbe Fünf-Saiten-Muster die Saiten
                 hinaufwandert. Am G–B-Übergang springt das Muster um einen Bund, 1 Halbton.
-                Natürliches Moll und Dur füllen die Pentatonik-Lücke: in der Moll-Lage kommen 2, 2
-                Halbtöne, und b6, 8 Halbtöne, dazu, in der Dur-Lage 4, 5 Halbtöne, und 7, 11
-                Halbtöne.
+                Natürliches Moll und Dur füllen die Pentatonik-Lücke: in der Moll-Lage kommen 2
+                Halbtöne und 8 Halbtöne dazu, in der Dur-Lage 5 Halbtöne und 11 Halbtöne.
               </p>
             </Fold>
             <Fold title="Profi: drei Töne pro Saite und Lage wechseln">
@@ -918,7 +942,7 @@ export function TheoryPage() {
             <Points
               items={[
                 "Ein Dreiklang stapelt zwei Terzen über dem Grundton, 3 oder 4 Halbtöne.",
-                "Dur ist 1 – 3 – 5, also 0 – 4 – 7 Halbtöne. Moll ist 1 – b3 – 5, also 0 – 3 – 7 Halbtöne.",
+                "Dur ist 0 – 4 – 7 Halbtöne. Moll ist 0 – 3 – 7 Halbtöne.",
                 "Ausgangston A auf Saite E, Bund 5, 5 Halbtöne über der leeren Saite.",
                 "Terz und Quinte liegen auf den Nachbarsaiten.",
                 "Grundton auf der G-Saite: wieder ein Bund extra, 1 Halbton.",
@@ -938,8 +962,8 @@ export function TheoryPage() {
             <ExerciseHint chapter="dreiklaenge" />
             <Fold title="Spezialakkorde: vermindert und übermäßig">
               <p className="text-sm">
-                Vermindert stapelt zwei kleine Terzen: 1 – b3 – b5, also 0 – 3 – 6 Halbtöne.
-                Übermäßig stapelt zwei große Terzen: 1 – 3 – #5, also 0 – 4 – 8 Halbtöne.
+                Vermindert stapelt zwei kleine Terzen: 0 – 3 – 6 Halbtöne. Übermäßig stapelt zwei
+                große Terzen: 0 – 4 – 8 Halbtöne.
               </p>
               <div className="mt-3">
                 <Segmented
@@ -957,10 +981,10 @@ export function TheoryPage() {
             </Fold>
             <Fold title="Fortgeschritten: Umkehrungen und hohe Saiten">
               <p className="text-sm">
-                Grundstellung ist 1 – 3 – 5, also 0 – 4 – 7 Halbtöne, erste Umkehrung 3 – 5 – 1,
-                zweite Umkehrung 5 – 1 – 3. Geschlossene Lage heißt: die drei Töne liegen so nah wie
-                möglich beieinander. Auf B und hoher E fehlt oft die nächste höhere Saite. Der
-                Dreiklang liegt dann auf G, B und hoher E.
+                Grundstellung ist 0 – 4 – 7 Halbtöne in Dur und 0 – 3 – 7 Halbtöne in Moll. Erste
+                Umkehrung legt die Terz nach unten, zweite Umkehrung die Quinte. Geschlossene Lage
+                heißt: die drei Töne liegen so nah wie möglich beieinander. Auf B und hoher E fehlt
+                oft die nächste höhere Saite. Der Dreiklang liegt dann auf G, B und hoher E.
               </p>
             </Fold>
             <Fold title="Profi: schnelle Änderungen">
@@ -1010,14 +1034,17 @@ export function TheoryPage() {
               tones={chordToneList(key.tonic, coreChord, naming)}
             />
             <Board
-              markers={inWindow(
-                formulaMarkers(key, THEORY_CHORDS[coreChord].formula, {
-                  naming,
-                  maxFret,
-                  labels: "intervals",
-                }),
-                low,
-                high,
+              markers={labelMarkersInSemitones(
+                inWindow(
+                  formulaMarkers(key, THEORY_CHORDS[coreChord].formula, {
+                    naming,
+                    maxFret,
+                    labels: "intervals",
+                  }),
+                  low,
+                  high,
+                ),
+                rootPc,
               )}
               low={low}
               high={high}
@@ -1038,8 +1065,8 @@ export function TheoryPage() {
               <p className="text-sm">
                 Für jeden Akkord gibt es die tiefe Gruppe E A D, die mittlere A D G und die hohe G B
                 E oder D G B. In jeder Gruppe erscheinen Grundstellung und Umkehrungen. Über jedem
-                Akkord sind 1, 3 und 5 die stabilen Töne, 0, 3 oder 4 und 7 Halbtöne. Die Terz
-                entscheidet Dur oder Moll.
+                Akkord sind Grundton, Terz und Quinte die stabilen Töne, 0, 3 oder 4 und 7 Halbtöne.
+                Die Terz entscheidet Dur oder Moll.
               </p>
             </Fold>
           </div>
@@ -1057,7 +1084,9 @@ export function TheoryPage() {
             <Points
               items={[
                 "Ein Septakkord setzt eine dritte Terz auf den Dreiklang, 3 oder 4 Halbtöne.",
-                `In ${tonicName}-Moll ist die Septime zugleich b7 der Tonart, 10 Halbtöne.`,
+                mode === "minor"
+                  ? `In ${tonicName}-Moll liegt die Septime der Tonart 10 Halbtöne über dem Grundton.`
+                  : `In ${tonicName}-Dur liegt die Septime der Tonart 11 Halbtöne über dem Grundton. Die Dominantsept nutzt die kleine Septime, 10 Halbtöne.`,
                 "Guide-Tones sind Terz und Septime.",
                 "Sie sagen dem Ohr, welcher Akkord gerade klingt.",
               ]}
@@ -1131,9 +1160,11 @@ export function TheoryPage() {
             <Fold title="Profi: Guide-Tones">
               <p className="text-sm">
                 Die Quinte, 7 Halbtöne, darf fehlen, die Terz selten. Über der Gastfolge reicht oft
-                der Weg vom Akkordton zur Septime des nächsten Akkords. Am7 ist A – C – E – G, mit
-                b7 bei 10 Halbtönen. G7 ist G – B – D – F: die kleine Septime F, 10 Halbtöne, zieht
-                nach E.
+                der Weg vom Akkordton zur Septime des nächsten Akkords.{" "}
+                {mode === "minor"
+                  ? `${tonicName} mit kleiner Septime nimmt 0 – 3 – 7 – 10 Halbtöne.`
+                  : `${tonicName} mit großer Septime nimmt 0 – 4 – 7 – 11 Halbtöne.`}{" "}
+                G7 ist G – B – D – F: die kleine Septime F, 10 Halbtöne, zieht nach E.
               </p>
             </Fold>
           </div>
@@ -1151,7 +1182,7 @@ export function TheoryPage() {
             <Points
               items={[
                 "Variationen behalten den Grundton und tauschen die Farbe.",
-                "Sus2 ist 1 – 2 – 5, also 0 – 2 – 7 Halbtöne. Sus4 ist 1 – 4 – 5, also 0 – 5 – 7 Halbtöne. Powerchord ist 1 – 5, also 0 – 7 Halbtöne.",
+                "Sus2 ist 0 – 2 – 7 Halbtöne. Sus4 ist 0 – 5 – 7 Halbtöne. Powerchord ist 0 – 7 Halbtöne.",
                 "Formel behalten, Grundton suchen, Form verschieben.",
                 "Am G–B-Übergang den Versatz von 1 Halbton prüfen.",
               ]}
@@ -1178,9 +1209,9 @@ export function TheoryPage() {
             <ExerciseHint chapter="variationen" />
             <Fold title="Fortgeschritten: Add9">
               <p className="text-sm">
-                Add9 ist 1 – 3 – 5 – 9, also 0 – 4 – 7 – 14 Halbtöne: Dur plus None. Cadd9 legt die
-                None auf C-Dur. Aufpeppen in der Übung meint genau diese Farben: aus Am wird Am7,
-                aus C wird Cadd9, aus D wird Dsus4.
+                Add9 ist 0 – 4 – 7 – 14 Halbtöne: Dur plus None. Cadd9 legt die None auf C-Dur.
+                Aufpeppen in der Übung meint genau diese Farben: aus Am wird Am7, aus C wird Cadd9,
+                aus D wird Dsus4.
               </p>
               <ChordReadout
                 chord="add9"
@@ -1188,14 +1219,17 @@ export function TheoryPage() {
                 tones={chordToneList(key.tonic, "add9", naming)}
               />
               <Board
-                markers={inWindow(
-                  formulaMarkers(key, THEORY_CHORDS.add9.formula, {
-                    naming,
-                    maxFret,
-                    labels: "intervals",
-                  }),
-                  low,
-                  high,
+                markers={labelMarkersInSemitones(
+                  inWindow(
+                    formulaMarkers(key, THEORY_CHORDS.add9.formula, {
+                      naming,
+                      maxFret,
+                      labels: "intervals",
+                    }),
+                    low,
+                    high,
+                  ),
+                  rootPc,
                 )}
                 low={low}
                 high={high}
@@ -1219,7 +1253,7 @@ export function TheoryPage() {
           <div>
             <Points
               items={[
-                "Zuerst der Grundton, dann der Dreiklang 1 – 3 – 5.",
+                "Zuerst der Grundton, dann der Dreiklang aus Grundton, Terz und Quinte.",
                 "Danach die Pentatonik, zuletzt die volle Leiter.",
                 "Ein Lick dauert ein bis zwei Takte und endet auf einem Akkordton.",
               ]}
@@ -1243,8 +1277,8 @@ export function TheoryPage() {
                 <li>Das Solo auf dem Grundton des ersten Akkords schließen.</li>
               </ol>
               <p className="mt-2 text-sm">
-                Frage und Antwort: die Frage endet offen, oft auf 5 oder 2. Die Antwort schließt auf
-                1 oder 3.
+                Frage und Antwort: die Frage endet offen, oft auf der Quinte oder Sekunde. Die
+                Antwort schließt auf Grundton oder Terz.
               </p>
             </Fold>
             <Fold title="Profi: Improvisation">
@@ -1284,15 +1318,18 @@ export function TheoryPage() {
                 >
                   {CHURCH_MODE_IDS.map((id) => {
                     const built = namedScaleSteps(key.tonic, id, naming);
-                    const markers = inWindow(
-                      scaleMarkers(key, id, {
-                        labels: "intervals",
-                        naming,
-                        maxFret,
-                        position: null,
-                      }),
-                      low,
-                      high,
+                    const markers = labelMarkersInSemitones(
+                      inWindow(
+                        scaleMarkers(key, id, {
+                          labels: "intervals",
+                          naming,
+                          maxFret,
+                          position: null,
+                        }),
+                        low,
+                        high,
+                      ),
+                      rootPc,
                     );
                     return (
                       <AccordionItem key={id} value={id}>
@@ -1322,9 +1359,9 @@ export function TheoryPage() {
                   <p className="text-sm">
                     Sechs Leitern sind Pentatonik plus zwei Fülltöne im Rechteck. Lydisch und
                     Dorisch setzen beide rechts, Mixolydisch und Phrygisch beide links, Ionisch und
-                    Äolisch versetzt. Lokrisch hat die verminderte Quinte, 6 Halbtöne. Über den
-                    Stufen 1, 4 und 5 liegt in Dur die große Terz, 4 Halbtöne, über 2, 3, 6 und 7
-                    die kleine Terz, 3 Halbtöne.
+                    Äolisch versetzt. Lokrisch hat die verminderte Quinte, 6 Halbtöne. Über
+                    Grundton, Quarte und Quinte liegt in Dur die große Terz, 4 Halbtöne, über
+                    Sekunde, Terz, Sexte und Septime die kleine Terz, 3 Halbtöne.
                   </p>
                 </Fold>
               </Fold>
@@ -1366,7 +1403,7 @@ function TriadGrid({
               {triad.tones
                 .map(
                   (tone) =>
-                    `${tone.note} (${tone.interval}, ${intervalSemitoneHint(tone.interval)}) Saite ${stringName(tone.string, naming)} Bund ${tone.fret}`,
+                    `${tone.note} (${INTERVAL_LABELS[tone.interval]}, ${intervalSemitoneHint(tone.interval)}) Saite ${stringName(tone.string, naming)} Bund ${tone.fret}`,
                 )
                 .join(" · ")}
             </p>

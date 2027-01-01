@@ -42,6 +42,7 @@ Standard der App bleibt internationale Schreibweise B / Bb. Deutsche Schreibweis
 5. Nach jedem Abschnitt folgt der Hinweis auf die Übung, die denselben Schritt spielt.
 6. Spezielle Modi bleiben hinter dem Profilschalter. Der Kernweg kommt ohne sie aus.
 7. Texte bleiben kurz genug, dass das Griffbrett die Hauptfläche bleibt.
+8. Abstände erscheinen als reine Halbtonzahl. Die Zeichen b3, b6 und b7 stehen nur in der ersten Intervalltabelle.
 
 ## Seitenaufbau
 
@@ -245,7 +246,7 @@ Dur-Pentatonik: 1 – 2 – 3 – 5 – 6
 
 Blues: Moll-Pentatonik plus b5, die Blue Note zwischen 4 und 5.
 
-Die Pentatonik lässt die Halbtonschritte der vollen Leiter weg. Deshalb klingt sie über viele Akkorde derselben Tonart ruhig, und deshalb braucht ein Solo später wieder Terz, Sexte oder Septime, sobald der Akkord die Farbe vorgibt.
+Die Moll-Pentatonik lässt die Töne bei 2 und 8 Halbtönen der vollen Leiter weg. Die Dur-Pentatonik lässt die Töne bei 5 und 11 Halbtönen weg. Deshalb bleibt in der Pentatonik kein Schritt von 1 Halbton. Deshalb klingt sie über viele Akkorde derselben Tonart ruhig, und deshalb braucht ein Solo später wieder Terz, Sexte oder Septime, sobald der Akkord die Farbe vorgibt.
 
 ### Vom Grundton aus zählen
 
@@ -465,7 +466,7 @@ Ein Septakkord setzt eine dritte Terz auf den Dreiklang.
 | vermindert | 1 – b3 – b5 | Dreiklang ohne Septime, eng |
 | halbvermindert, m7b5 | 1 – b3 – b5 – b7 | Mollsept mit verminderter Quinte |
 
-A-Moll mit Septime: Am7 = A – C – E – G. Die Septime G ist zugleich b7 der Tonart. Deshalb liegt Am7 nah an der A-Moll-Pentatonik.
+In Moll liegt die Septime der Tonart 10 Halbtöne über dem Grundton. In Dur liegt sie 11 Halbtöne über dem Grundton; die Dominantsept nutzt zusätzlich die kleine Septime, 10 Halbtöne. A-Moll mit Septime: Am7 = A – C – E – G. Deshalb liegt Am7 nah an der A-Moll-Pentatonik.
 
 G7 = G – B – D – F. Die kleine Septime F zieht nach E, der Terz von C oder dem Grundton von Am, je nach Auflösung.
 
