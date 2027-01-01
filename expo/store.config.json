@@ -1,0 +1,31 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Gitarhub",
+        "subtitle": "Guitar Companion",
+        "description": "Gitarhub is a new mobile app built for a smooth, modern experience on your iPhone.\n\nThe interface uses gradients, blur and glass effects, along with haptic feedback and fluid animations, so everything feels responsive under your fingers.\n\nStay informed with notifications, and jump to what you need faster with quick actions from your home screen.\n\nYour preferences are saved on your device, so the app is ready when you return.",
+        "keywords": [
+          "music",
+          "chords",
+          "tabs",
+          "tuner",
+          "lessons",
+          "songs",
+          "practice"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Gitarhub",
+        "shortDescription": "A modern mobile app with smooth animations, notifications and quick actions.",
+        "fullDescription": "Gitarhub is a mobile app designed around a clean, modern look and a responsive feel.\n\nThe interface uses soft gradients, blur and glass effects, and fluid animations. Haptic feedback adds a tactile touch to your interactions, so moving around the app feels natural.\n\nNotifications help you stay informed, while quick actions let you jump straight to what you need from your home screen.\n\nSettings and preferences are stored on your device, so everything is ready the next time you open it. If you ever land on a screen that does not exist, a simple link takes you back to the home screen.\n\nInstall it and explore a polished, touch-friendly experience."
+      }
+    }
+  }
+}
