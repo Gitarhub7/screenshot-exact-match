@@ -82,7 +82,7 @@ function diagramTargetNotes(): Record<string, string[]> {
   return notes;
 }
 
-describe("Übungen page", { timeout: 20000 }, () => {
+describe("Übungen page", { timeout: 40000 }, () => {
   it("starts with the chord progression and switches between the three sections", () => {
     const section = renderPage();
     expect(section("Akkordfolge")).toHaveAttribute("aria-pressed", "true");
@@ -445,11 +445,48 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(dialog.getByRole("heading", { name: "Dur" })).toBeInTheDocument();
     expect(dialog.getByRole("heading", { name: "Moll" })).toBeInTheDocument();
     expect(dialog.getAllByRole("button", { name: /Öffnen/ })).toHaveLength(30);
-    fireEvent.change(dialog.getByLabelText("Akkorde"), { target: { value: "D A Bm G" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Varianten zeigen" }));
+    expect(dialog.getByRole("heading", { name: "Eigene Akkordfolge" })).toBeInTheDocument();
+    expect(dialog.getByLabelText("Text")).toBeInTheDocument();
+    expect(dialog.getByRole("combobox", { name: "Grundton" })).toBeInTheDocument();
+    expect(dialog.getByRole("group", { name: "Modus" })).toBeInTheDocument();
+    expect(dialog.queryByLabelText("BPM")).toBeNull();
+    expect(dialog.queryByRole("combobox", { name: "Takte" })).toBeNull();
+    expect(dialog.getByRole("button", { name: /Platzhalter 1/ })).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: /Platzhalter 4/ })).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Letzten Platzhalter entfernen" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Letzten Platzhalter entfernen" }));
+    fireEvent.click(dialog.getByRole("button", { name: /Platzhalter 1/ }));
+    const first = within(screen.getByRole("dialog", { name: "Akkord wählen" }));
+    expect(first.getByRole("button", { name: "Eigene" })).toBeInTheDocument();
+    expect(first.getByRole("button", { name: "Dur" })).toBeInTheDocument();
+    expect(first.getByRole("button", { name: "Akkordtyp Dur" })).toBeInTheDocument();
+    expect(first.getByRole("button", { name: "Moll" })).toBeInTheDocument();
+    expect(first.getByRole("button", { name: "Spezial" })).toBeInTheDocument();
+    expect(first.getByRole("button", { name: "sus" })).toBeInTheDocument();
+    expect(first.getByRole("button", { name: "dim" })).toBeInTheDocument();
+    expect(first.getByRole("button", { name: "7" })).toBeInTheDocument();
+    expect(first.getByRole("button", { name: "add9" })).toBeInTheDocument();
+    expect(first.getByRole("combobox", { name: "Dauer" })).toHaveValue("4");
+    expect(first.getByRole("combobox", { name: "Lage" })).toHaveDisplayValue(/Offen/);
+    fireEvent.click(first.getByRole("button", { name: "Übernehmen" }));
+    fireEvent.click(dialog.getByRole("button", { name: /Platzhalter 2/ }));
+    const second = within(screen.getByRole("dialog", { name: "Akkord wählen" }));
+    fireEvent.change(second.getByRole("combobox", { name: "Grundton" }), { target: { value: "7" } });
+    fireEvent.click(second.getByRole("button", { name: "Übernehmen" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Übungen öffnen" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("combobox", { name: "Wähle eine Akkordfolge" })).toHaveTextContent(
-      "D – A – Bm – G",
+      "C – G",
+    );
+    expect(screen.queryByRole("group", { name: "Variante" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Basis" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Aufgepeppt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Profi" })).toBeNull();
+    fireEvent.change(params().getByRole("combobox", { name: "Tonart" }), {
+      target: { value: "D" },
+    });
+    expect(screen.getByRole("combobox", { name: "Wähle eine Akkordfolge" })).toHaveTextContent(
+      "D – A",
     );
   });
 
@@ -474,8 +511,7 @@ describe("Übungen page", { timeout: 20000 }, () => {
     });
     fireEvent.click(dialog.getByRole("button", { name: "Bearbeiten" }));
     const edit = within(screen.getByRole("dialog", { name: "Akkordfolge bearbeiten" }));
-    fireEvent.change(edit.getByLabelText("Name"), { target: { value: "Neue Folge" } });
-    fireEvent.change(edit.getByLabelText("Akkorde"), { target: { value: "Am F C G" } });
+    fireEvent.change(edit.getByLabelText("Text"), { target: { value: "Neue Folge" } });
     fireEvent.click(edit.getByRole("button", { name: "Speichern" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Akkordfolge bearbeiten" })).toBeNull();

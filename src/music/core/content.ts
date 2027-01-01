@@ -35,11 +35,27 @@ const meterSchema = z.custom<Meter>(
   (value) => typeof value === "string" && (METER_IDS as string[]).includes(value),
 );
 
-const chordSpecSchema = z.object({ root: intervalSchema, quality: qualitySchema });
+const fretSchema = z.union([z.number().int().min(0).max(24), z.null()]);
+const ownBeatsSchema = z.union([
+  z.literal(4),
+  z.literal(3),
+  z.literal(2),
+  z.literal(1),
+  z.literal(0.5),
+]);
+const chordSpecSchema = z.object({
+  root: intervalSchema,
+  quality: qualitySchema,
+  beats: ownBeatsSchema.optional(),
+  position: z.number().int().min(0).max(24).optional(),
+  frets: z.array(fretSchema).length(6).optional(),
+});
 
 export const progressionContentSchema = z.object({
   mode: modeSchema,
   chords: z.array(chordSpecSchema).min(1).max(16),
+  own: z.boolean().optional(),
+  originalKey: z.string().optional(),
 });
 
 /** One event of a lick or solo template. A rest has no degree. */

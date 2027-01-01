@@ -16,6 +16,7 @@ import {
   intervalFromSemitones,
   mod,
   notePc,
+  parseKeyId,
   transpose,
 } from "../core/theory";
 import {
@@ -295,16 +296,25 @@ export function realizeProgression(
   const style = options.variant === "profi" ? "compact" : "full";
   const segments: RealizedSegment[] = [];
   let previous: Voicing | null = null;
+  const storedKey = content.own ? parseKeyId(content.originalKey) : null;
+  const transposeBy = storedKey ? notePc(key.tonic) - notePc(storedKey.tonic) : 0;
   for (const segment of plan.segments) {
     const wanted = resolveChord(key, segment.chord);
+    const exact = exactOwnVoicing(segment.chord.frets, transposeBy, options.maxFret);
+    if (exact) {
+      const chord = { ...segment.chord, root: segment.chord.root, quality: segment.chord.quality };
+      segments.push({ ...segment, chord, resolved: wanted, voicing: exact });
+      previous = exact;
+      continue;
+    }
     const { voicing, quality } = voicingFor(wanted.root, wanted.quality, {
       maxFret: options.maxFret,
-      position: options.position,
+      position: segment.chord.position ?? options.position,
       style,
       previous,
     });
     // If only a simpler chord is playable here, show and play that one.
-    const chord = { root: segment.chord.root, quality };
+    const chord = { ...segment.chord, root: segment.chord.root, quality };
     segments.push({ ...segment, chord, resolved: resolveChord(key, chord), voicing });
     previous = voicing;
   }
@@ -320,6 +330,17 @@ export function realizeProgression(
     notes,
     rests,
   };
+}
+
+function exactOwnVoicing(
+  frets: (number | null)[] | undefined,
+  transposeBy: number,
+  maxFret: number,
+): Voicing | null {
+  if (!frets || frets.length !== 6) return null;
+  const shifted = frets.map((fret) => (fret === null ? null : fret + transposeBy));
+  if (shifted.some((fret) => fret !== null && (fret < 0 || fret > maxFret))) return null;
+  return voicingFromFrets(shifted);
 }
 
 const tonicQuality = (mode: Mode): ChordQuality => (mode === "minor" ? "m" : "maj");

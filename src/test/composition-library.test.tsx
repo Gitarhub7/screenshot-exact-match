@@ -18,17 +18,6 @@ vi.mock("@/hooks/use-guitar", () => ({
     profileGuitar: "western",
   }),
 }));
-vi.mock("@/lib/saved-progressions", () => ({
-  loadSavedProgressions: async () => [],
-  persistProgression: async (
-    _user: string | undefined,
-    item: { title: string; content: unknown; keyId: string },
-  ) => ({
-    ...item,
-    id: "seq-1",
-    createdAt: "2027-01-01T00:00:00.000Z",
-  }),
-}));
 
 afterEach(() => {
   cleanup();
@@ -75,37 +64,10 @@ describe("composition library", () => {
     expect(quality).toHaveValue("add9");
     fireEvent.change(quality, { target: { value: "7" } });
     expect(quality).toHaveValue("7");
-    expect(screen.getByRole("button", { name: "Neu" })).toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Akkordfolge verwenden" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Akkordfolge anlegen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Neu" })).toBeNull();
+    expect(screen.queryByText("Individuelle Akkordfolge")).toBeNull();
+    expect(screen.queryByLabelText("BPM")).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Takte" })).toBeNull();
     expect(screen.getByLabelText("Griffbrett des Akkordbuilders")).toBeInTheDocument();
-  });
-
-  it("builds an individual sequence from the basis dropdown", async () => {
-    renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Akkord" }));
-    fireEvent.click(screen.getByRole("button", { name: "Neu" }));
-    expect(screen.getByText(/Tonart fest:/)).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Modus" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Takte" })).toBeInTheDocument();
-    expect(screen.getByLabelText("BPM")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Tonart" })).toBeNull();
-    fireEvent.change(screen.getByRole("combobox", { name: "Basis" }), { target: { value: "basis:4" } });
-    fireEvent.click(screen.getByRole("button", { name: "Addieren" }));
-    expect(screen.getByRole("button", { name: "G" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "C" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Basis" }), { target: { value: "basis:3" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ersetzen" }));
-    expect(screen.getByRole("button", { name: "F" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Akkordfolge speichern" }));
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent("Akkordfolge gespeichert"),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    expect(screen.getByRole("status")).toHaveTextContent("Akkordfolge gespeichert");
-    expect(screen.getByRole("link", { name: "Übungen öffnen" })).toHaveAttribute(
-      "href",
-      expect.stringContaining("k=C"),
-    );
   });
 });

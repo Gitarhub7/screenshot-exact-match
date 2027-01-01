@@ -3,19 +3,68 @@ import { parseProgressionContent } from "@/music/core/content";
 import type { ProgressionContent, Variant } from "@/music/core/progression";
 import { type ChordQuality, type IntervalName, isChordQuality, isIntervalName } from "@/music/core/theory";
 
+function encodeFrets(frets: readonly (number | null)[]): string {
+  return frets.map((fret) => (fret === null ? "x" : String(fret))).join("-");
+}
+
+function decodeFrets(text: string | undefined): (number | null)[] | undefined {
+  if (!text) return undefined;
+  const parts = text.split("-");
+  if (parts.length !== 6) return undefined;
+  const frets = parts.map((part) => {
+    if (part === "x") return null;
+    if (!/^\d+$/.test(part)) return undefined;
+    const fret = Number(part);
+    return fret >= 0 && fret <= 24 ? fret : undefined;
+  });
+  return frets.every((fret) => fret !== undefined) ? (frets as (number | null)[]) : undefined;
+}
+
+function encodeChord(chord: ProgressionContent["chords"][number]): string {
+  let text = `${chord.root}.${chord.quality}`;
+  if (chord.beats !== undefined || chord.position !== undefined || chord.frets) {
+    text += `@${chord.beats ?? 4}@${chord.position ?? 0}`;
+    if (chord.frets) text += `@${encodeFrets(chord.frets)}`;
+  }
+  return text;
+}
+
 export function encodeProgression(content: ProgressionContent): string {
-  return `${content.mode}~${content.chords.map((chord) => `${chord.root}.${chord.quality}`).join("_")}`;
+  const body = `${content.mode}~${content.chords.map(encodeChord).join("_")}`;
+  if (!content.own) return body;
+  return `own:${content.originalKey ?? ""}~${body}`;
 }
 
 export function decodeProgression(text: string | undefined): ProgressionContent | null {
   if (!text) return null;
-  const [mode, list] = text.split("~");
+  let rest = text;
+  let own = false;
+  let originalKey: string | undefined;
+  if (rest.startsWith("own:")) {
+    own = true;
+    rest = rest.slice(4);
+    const split = rest.indexOf("~");
+    if (split < 0) return null;
+    originalKey = rest.slice(0, split) || undefined;
+    rest = rest.slice(split + 1);
+  }
+  const [mode, list] = rest.split("~");
   if (!list) return null;
   const chords = list.split("_").map((entry) => {
-    const [root, quality] = entry.split(".");
-    return { root, quality };
+    const [spec, beatsText, positionText, fretsText] = entry.split("@");
+    const [root, quality] = (spec ?? "").split(".");
+    const chord: Record<string, unknown> = { root, quality };
+    if (beatsText !== undefined) chord["beats"] = Number(beatsText);
+    if (positionText !== undefined) chord["position"] = Number(positionText);
+    const frets = decodeFrets(fretsText);
+    if (frets) chord["frets"] = frets;
+    return chord;
   });
-  return parseProgressionContent({ mode, chords });
+  return parseProgressionContent({
+    mode,
+    chords,
+    ...(own ? { own: true, originalKey } : {}),
+  });
 }
 
 export function encodeOverrides(overrides: Record<number, ChordQuality>): string | undefined {

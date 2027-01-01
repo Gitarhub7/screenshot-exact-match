@@ -1,17 +1,22 @@
 import { chordRootKey, originalKeyOf } from "@/music/core/builder";
 import type { ChordContent } from "@/music/core/content";
 import {
-  clampBpm,
+  DEFAULT_OWN_BEATS,
+  DEFAULT_OWN_POSITION,
   type ChordSpec,
+  type OwnChordBeats,
   type ProgressionContent,
+  isOwnChordBeats,
 } from "@/music/core/progression";
 import {
+  type ChordQuality,
   type Key,
   type Mode,
   type Naming,
   chordSymbol,
   intervalFromSemitones,
   keyFromPc,
+  keyId,
   notePc,
   parseKeyId,
   transpose,
@@ -19,85 +24,145 @@ import {
 import { encodeProgression } from "@/lib/workspace-params";
 
 export const OWN_SEQUENCE_MIN = 2;
-export const OWN_SEQUENCE_MAX = 8;
+export const OWN_SEQUENCE_MAX = 12;
+export const OWN_SEQUENCE_START = 4;
 
-const MAJOR_BASIS: ChordSpec[] = [
-  { root: "1", quality: "maj" },
-  { root: "2", quality: "m" },
-  { root: "3", quality: "m" },
-  { root: "4", quality: "maj" },
-  { root: "5", quality: "maj" },
-  { root: "6", quality: "m" },
-  { root: "7", quality: "dim" },
+export const OWN_BEAT_OPTIONS: { value: OwnChordBeats; label: string }[] = [
+  { value: 4, label: "4 Viertel" },
+  { value: 3, label: "3 Viertel" },
+  { value: 2, label: "2 Viertel" },
+  { value: 1, label: "1 Viertel" },
+  { value: 0.5, label: "Achtel" },
 ];
 
-const MINOR_BASIS: ChordSpec[] = [
-  { root: "1", quality: "m" },
-  { root: "2", quality: "dim" },
-  { root: "b3", quality: "maj" },
-  { root: "4", quality: "m" },
-  { root: "5", quality: "m" },
-  { root: "b6", quality: "maj" },
-  { root: "b7", quality: "maj" },
+export type OwnChordGroup = "dur" | "moll" | "spezial" | "sus" | "dim" | "7" | "add9";
+
+export const OWN_CHORD_GROUPS: { id: OwnChordGroup; label: string }[] = [
+  { id: "dur", label: "Dur" },
+  { id: "moll", label: "Moll" },
+  { id: "spezial", label: "Spezial" },
+  { id: "sus", label: "sus" },
+  { id: "dim", label: "dim" },
+  { id: "7", label: "7" },
+  { id: "add9", label: "add9" },
 ];
 
-export function basisChords(mode: Mode): ChordSpec[] {
-  return mode === "major" ? MAJOR_BASIS : MINOR_BASIS;
+const GROUP_QUALITIES: Record<OwnChordGroup, ChordQuality[]> = {
+  dur: ["maj"],
+  moll: ["m"],
+  spezial: ["5", "aug", "6", "m6", "mMaj7", "maj7#11"],
+  sus: ["sus2", "sus4"],
+  dim: ["dim", "dim7", "m7b5"],
+  "7": ["7", "maj7", "m7"],
+  add9: ["add9"],
+};
+
+export function qualitiesForGroup(group: OwnChordGroup, showSpecial: boolean): ChordQuality[] {
+  const qualities = GROUP_QUALITIES[group];
+  if (group !== "spezial" || showSpecial) return qualities;
+  return qualities.filter((quality) => quality !== "mMaj7" && quality !== "maj7#11");
 }
 
-/** Keeps the stored tonic and applies the chosen mode. The key itself stays fixed. */
-export function sequenceKey(storedKeyId: string, mode: Mode): Key {
-  const parsed = parseKeyId(storedKeyId);
-  const pc = parsed ? notePc(parsed.tonic) : mode === "major" ? 0 : 9;
-  return keyFromPc(pc, mode);
+export interface OwnSlot {
+  chord: ChordSpec | null;
 }
 
-export function chordSpecFromContent(content: ChordContent, key: Key): ChordSpec {
+export interface OwnSequenceDraft {
+  title: string;
+  tonicPc: number;
+  mode: Mode;
+  slots: OwnSlot[];
+}
+
+export function sequenceKey(tonicPc: number, mode: Mode): Key {
+  return keyFromPc(tonicPc, mode);
+}
+
+export function emptyOwnDraft(mode: Mode = "major", tonicPc = 0): OwnSequenceDraft {
+  return {
+    title: "Eigene Akkordfolge",
+    tonicPc,
+    mode,
+    slots: Array.from({ length: OWN_SEQUENCE_START }, () => ({ chord: null })),
+  };
+}
+
+export function draftFromContent(
+  content: ProgressionContent,
+  keyIdValue: string,
+  title: string,
+): OwnSequenceDraft {
+  const parsed = parseKeyId(keyIdValue);
+  const tonicPc = parsed ? notePc(parsed.tonic) : content.mode === "major" ? 0 : 9;
+  const slots: OwnSlot[] = content.chords.map((chord) => ({ chord: normalizeOwnChord(chord) }));
+  while (slots.length < OWN_SEQUENCE_MIN) slots.push({ chord: null });
+  return {
+    title: title.trim() || "Eigene Akkordfolge",
+    tonicPc,
+    mode: content.mode,
+    slots,
+  };
+}
+
+export function normalizeOwnChord(chord: ChordSpec): ChordSpec {
+  const next: ChordSpec = {
+    root: chord.root,
+    quality: chord.quality,
+    beats: isOwnChordBeats(chord.beats) ? chord.beats : DEFAULT_OWN_BEATS,
+    position: chord.position ?? DEFAULT_OWN_POSITION,
+  };
+  if (chord.frets && chord.frets.length === 6) next.frets = [...chord.frets];
+  return next;
+}
+
+export function filledOwnChords(draft: OwnSequenceDraft): ChordSpec[] {
+  return draft.slots.flatMap((slot) => (slot.chord ? [normalizeOwnChord(slot.chord)] : []));
+}
+
+export function ownDraftError(draft: OwnSequenceDraft): string | null {
+  const filled = filledOwnChords(draft);
+  if (filled.length < OWN_SEQUENCE_MIN) return "Wähle mindestens zwei Akkorde.";
+  if (draft.slots.some((slot) => !slot.chord)) return "Fülle jeden Platzhalter.";
+  if (draft.slots.length > OWN_SEQUENCE_MAX) return "Maximal zwölf Akkorde pro Folge.";
+  return null;
+}
+
+export function contentFromDraft(draft: OwnSequenceDraft): ProgressionContent | null {
+  if (ownDraftError(draft)) return null;
+  const key = sequenceKey(draft.tonicPc, draft.mode);
+  return {
+    mode: draft.mode,
+    own: true,
+    originalKey: keyId(key),
+    chords: filledOwnChords(draft),
+  };
+}
+
+export function chordFromSaved(content: ChordContent, key: Key): ChordSpec {
   const stored = originalKeyOf(content);
   const rootKey = chordRootKey(content, stored);
-  return {
+  const chord: ChordSpec = {
     root: intervalFromSemitones(notePc(rootKey.tonic) - notePc(key.tonic)),
     quality: content.quality,
+    beats: DEFAULT_OWN_BEATS,
+    position: content.position ?? DEFAULT_OWN_POSITION,
+    frets: [...content.frets],
   };
+  return chord;
 }
 
 export function chordSpecLabel(spec: ChordSpec, key: Key, naming: Naming): string {
   return chordSymbol(transpose(key.tonic, spec.root), spec.quality, naming);
 }
 
-export function replaceSequenceChord(
-  content: ProgressionContent,
-  index: number,
-  chord: ChordSpec,
-): ProgressionContent {
-  if (index < 0 || index >= content.chords.length) return content;
-  return {
-    ...content,
-    chords: content.chords.map((entry, current) => (current === index ? chord : entry)),
-  };
-}
-
-export function addSequenceChord(content: ProgressionContent, chord: ChordSpec): ProgressionContent {
-  if (content.chords.length >= OWN_SEQUENCE_MAX) return content;
-  return { ...content, chords: [...content.chords, chord] };
-}
-
-export function removeLastSequenceChord(content: ProgressionContent): ProgressionContent {
-  if (content.chords.length <= 1) return content;
-  return { ...content, chords: content.chords.slice(0, -1) };
-}
-
-export function sequencePracticeHref(input: {
-  content: ProgressionContent;
-  keyId: string;
-  bpm: number;
-  barsPerChord: 1 | 2;
-}): string {
+export function ownPracticeHref(content: ProgressionContent, key: Key): string {
   const params = new URLSearchParams({
-    c: encodeProgression(input.content),
-    k: input.keyId,
-    bpm: String(clampBpm(input.bpm)),
+    c: encodeProgression(content),
+    k: keyId(key),
   });
-  if (input.barsPerChord === 2) params.set("len", "2");
   return `/?${params.toString()}`;
+}
+
+export function beatLabel(beats: OwnChordBeats | undefined): string {
+  return OWN_BEAT_OPTIONS.find((option) => option.value === (beats ?? DEFAULT_OWN_BEATS))?.label ?? "4 Viertel";
 }

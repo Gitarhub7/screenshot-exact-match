@@ -54,16 +54,40 @@ export const MAX_BPM = 220;
 export const clampBpm = (bpm: number): number =>
   Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(bpm)));
 
+/** Allowed durations of one chord in an own sequence, in quarter-note beats. */
+export const OWN_CHORD_BEATS = [4, 3, 2, 1, 0.5] as const;
+export type OwnChordBeats = (typeof OWN_CHORD_BEATS)[number];
+export const DEFAULT_OWN_BEATS: OwnChordBeats = 4;
+export const DEFAULT_OWN_POSITION = 0;
+
+export function isOwnChordBeats(value: unknown): value is OwnChordBeats {
+  return typeof value === "number" && (OWN_CHORD_BEATS as readonly number[]).includes(value);
+}
+
 /** A chord stored as a scale degree: root relative to the key tonic. */
 export interface ChordSpec {
   root: IntervalName;
   quality: ChordQuality;
+  /** Own sequence: duration in quarter-note beats. */
+  beats?: OwnChordBeats;
+  /** Own sequence: hand position, 0 is open. */
+  position?: number;
+  /** Own sequence: exact saved grip, low E first. */
+  frets?: (number | null)[];
 }
 
 export interface ProgressionContent {
   mode: Mode;
   /** One chord per bar (or per two bars, see barsPerChord). */
   chords: ChordSpec[];
+  /** Custom sequence with its own durations, Lage and grips. */
+  own?: boolean;
+  /** Key the own sequence was written in. */
+  originalKey?: string;
+}
+
+export function isOwnProgression(content: ProgressionContent | null | undefined): boolean {
+  return content?.own === true;
 }
 
 export const ARTICULATIONS = [
@@ -315,7 +339,26 @@ export function buildPlan(content: ProgressionContent, options: PlanOptions): Pr
   const pushSegment = (chordIndex: number, chord: ChordSpec, start: number, duration: number) => {
     segments.push({ index: segments.length, chordIndex, chord, start, duration });
   };
-  chords.forEach((spec, chordIndex) => {
+  const own = content.own === true;
+  const ownStarts: number[] = [];
+  if (own) {
+    let cursor = 0;
+    content.chords.forEach((spec, chordIndex) => {
+      const duration = isOwnChordBeats(spec.beats) ? spec.beats : DEFAULT_OWN_BEATS;
+      ownStarts.push(cursor);
+      pushSegment(
+        chordIndex,
+        {
+          ...spec,
+          root: rootOverrides[chordIndex] ?? spec.root,
+          quality: overrides[chordIndex] ?? spec.quality,
+        },
+        cursor,
+        duration,
+      );
+      cursor += duration;
+    });
+  } else chords.forEach((spec, chordIndex) => {
     const start = chordIndex * chordBeats;
     const override = overrides[chordIndex];
     if (override) {
@@ -357,7 +400,35 @@ export function buildPlan(content: ProgressionContent, options: PlanOptions): Pr
     events.push({ id: nextId(), kind: "chord", start, duration: end - start, segment: segment.index });
   };
 
-  const totalBars = chords.length * barsPerChord;
+  const ownBeats = own
+    ? content.chords.reduce(
+        (sum, spec) => sum + (isOwnChordBeats(spec.beats) ? spec.beats : DEFAULT_OWN_BEATS),
+        0,
+      )
+    : 0;
+  const totalBars = own
+    ? Math.max(1, Math.ceil(ownBeats / beatsPerBar - 1e-9))
+    : chords.length * barsPerChord;
+  if (own) {
+    content.chords.forEach((spec, chordIndex) => {
+      const start = ownStarts[chordIndex] ?? 0;
+      const duration = isOwnChordBeats(spec.beats) ? spec.beats : DEFAULT_OWN_BEATS;
+      const step = duration < 1 ? duration : 1;
+      for (let offset = 0; offset < duration - 1e-9; offset += step) {
+        pushStrum(start + offset, Math.min(step, duration - offset));
+      }
+    });
+    events.sort((a, b) => a.start - b.start || a.id - b.id);
+    return {
+      mode: content.mode,
+      meter,
+      variant: "basis",
+      segments,
+      events,
+      totalBeats: totalBars * beatsPerBar,
+      bars: totalBars,
+    };
+  }
   chords.forEach((spec, chordIndex) => {
     for (let bar = 0; bar < barsPerChord; bar++) {
       const barStart = (chordIndex * barsPerChord + bar) * beatsPerBar;
@@ -470,7 +541,7 @@ export function progressionFromSymbols(
     .map((token) => token.trim())
     .filter(Boolean);
   if (tokens.length < 2) return { ok: false, error: "Gib mindestens zwei Akkorde ein, z. B. C G Am F." };
-  if (tokens.length > 8) return { ok: false, error: "Maximal acht Akkorde pro Folge." };
+  if (tokens.length > 12) return { ok: false, error: "Maximal zwölf Akkorde pro Folge." };
   const parsed = [];
   for (const token of tokens) {
     const chord = parseChordSymbol(token, naming);

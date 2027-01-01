@@ -1,21 +1,9 @@
-import {
-  parseChordContent,
-  parseLickContent,
-  parseProgressionContent,
-} from "@/music/core/content";
+import { parseChordContent, parseLickContent } from "@/music/core/content";
 import type { ChordContent, LickContent } from "@/music/core/content";
-import { clampBpm, type ProgressionContent } from "@/music/core/progression";
 
 export type CompositionKind = "lick" | "solo" | "akkord";
 
 export const COMPOSITION_KINDS = ["lick", "solo", "akkord"] as const;
-
-export interface LinkedProgression {
-  title: string;
-  keyId: string;
-  content: ProgressionContent;
-  savedId?: string;
-}
 
 export interface SavedComposition {
   id: string;
@@ -23,7 +11,6 @@ export interface SavedComposition {
   title: string;
   lick?: LickContent;
   chord?: ChordContent;
-  progression?: LinkedProgression;
   createdAt: string;
   updatedAt: string;
 }
@@ -33,19 +20,9 @@ export interface MelodyDraft {
   content: LickContent;
 }
 
-export interface OwnSequenceDraft {
-  title: string;
-  keyId: string;
-  content: ProgressionContent;
-  barsPerChord: 1 | 2;
-  bpm: number;
-  savedId?: string;
-}
-
 export interface ChordDraft {
   title: string;
   content: ChordContent;
-  sequence?: OwnSequenceDraft;
 }
 
 export interface CompositionDrafts {
@@ -73,24 +50,6 @@ function isKind(value: unknown): value is CompositionKind {
   return value === "lick" || value === "solo" || value === "akkord";
 }
 
-function parseLinkedProgression(value: unknown): LinkedProgression | undefined {
-  if (!value || typeof value !== "object") return undefined;
-  const record = value as Record<string, unknown>;
-  const content = parseProgressionContent(record["content"]);
-  if (typeof record["title"] !== "string" || typeof record["keyId"] !== "string" || !content) {
-    return undefined;
-  }
-  const linked: LinkedProgression = {
-    title: record["title"],
-    keyId: record["keyId"],
-    content,
-  };
-  if (typeof record["savedId"] === "string" && record["savedId"].trim()) {
-    linked.savedId = record["savedId"].trim();
-  }
-  return linked;
-}
-
 function parseSavedComposition(entry: unknown): SavedComposition | null {
   if (!entry || typeof entry !== "object") return null;
   const record = entry as Record<string, unknown>;
@@ -115,8 +74,6 @@ function parseSavedComposition(entry: unknown): SavedComposition | null {
   };
   if (lick) saved.lick = lick;
   if (chord) saved.chord = chord;
-  const progression = parseLinkedProgression(record["progression"]);
-  if (progression) saved.progression = progression;
   return saved;
 }
 
@@ -169,7 +126,6 @@ export function saveComposition(
   };
   if (item.lick) saved.lick = item.lick;
   if (item.chord) saved.chord = item.chord;
-  if (item.progression) saved.progression = item.progression;
   const next = current
     ? existing.map((entry) => (entry.id === saved.id ? saved : entry))
     : [saved, ...existing];
@@ -201,38 +157,15 @@ function parseMelodyDraft(value: unknown, fallback: MelodyDraft): MelodyDraft {
   };
 }
 
-function parseOwnSequence(value: unknown): OwnSequenceDraft | undefined {
-  if (!value || typeof value !== "object") return undefined;
-  const record = value as Record<string, unknown>;
-  const content = parseProgressionContent(record["content"]);
-  if (typeof record["title"] !== "string" || typeof record["keyId"] !== "string" || !content) {
-    return undefined;
-  }
-  const sequence: OwnSequenceDraft = {
-    title: record["title"],
-    keyId: record["keyId"],
-    content,
-    barsPerChord: record["barsPerChord"] === 2 ? 2 : 1,
-    bpm: clampBpm(typeof record["bpm"] === "number" ? record["bpm"] : 90),
-  };
-  if (typeof record["savedId"] === "string" && record["savedId"].trim()) {
-    sequence.savedId = record["savedId"].trim();
-  }
-  return sequence;
-}
-
 function parseChordDraft(value: unknown, fallback: ChordDraft): ChordDraft {
   if (!value || typeof value !== "object") return fallback;
   const record = value as Record<string, unknown>;
   const content = parseChordContent(record["content"]);
   if (!content) return fallback;
-  const draft: ChordDraft = {
+  return {
     title: typeof record["title"] === "string" ? record["title"] : fallback.title,
     content,
   };
-  const sequence = parseOwnSequence(record["sequence"]);
-  if (sequence) draft.sequence = sequence;
-  return draft;
 }
 
 export function readCompositionDrafts(

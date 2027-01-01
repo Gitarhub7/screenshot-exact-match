@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,20 +9,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Panel, StateMessage } from "@/components/music/controls";
-import { templatesQuery } from "@/lib/data";
+import { OwnProgressionEditor } from "@/components/music/OwnProgressionEditor";
+import { authUserQuery, templatesQuery } from "@/lib/data";
+import {
+  contentFromDraft,
+  draftFromContent,
+  sequenceKey,
+  type OwnSequenceDraft,
+} from "@/lib/own-progression";
 import {
   customProgressionTitle,
   progressionChordLine,
   progressionRomanLabel,
 } from "@/lib/progressions";
-import type { SavedProgression, SavedProgressionPatch } from "@/lib/saved-progressions";
+import { loadSavedCompositions, type SavedComposition } from "@/lib/saved-compositions";
+import {
+  persistProgression,
+  type SavedProgression,
+  type SavedProgressionPatch,
+} from "@/lib/saved-progressions";
 import { progressionTemplates } from "@/lib/templates";
 import { encodeProgression } from "@/lib/workspace-params";
 import type { WorkspaceSearch } from "@/lib/workspace-search";
-import { progressionFromSymbols } from "@/music/core/progression";
 import { type Naming, keyFromPc, keyId, notePc, parseKeyId } from "@/music/core/theory";
 
 function savedChordLine(entry: SavedProgression, naming: Naming): string {
@@ -40,6 +49,9 @@ export function AllProgressions({
   onPick,
   saved,
   naming,
+  maxFret,
+  showSpecialModes,
+  onSaved,
   onEdit,
   onDelete,
 }: {
@@ -48,63 +60,64 @@ export function AllProgressions({
   onPick: (choice: Pick<WorkspaceSearch, "t" | "c" | "k">) => void;
   saved: SavedProgression[];
   naming: Naming;
+  maxFret: number;
+  showSpecialModes: boolean;
+  onSaved?: () => Promise<void> | void;
   onEdit?: (entry: SavedProgression, patch: SavedProgressionPatch) => Promise<void>;
   onDelete?: (entry: SavedProgression) => Promise<void>;
 }) {
   const { data } = useSuspenseQuery(templatesQuery);
+  const { data: user } = useQuery(authUserQuery);
   const templates = progressionTemplates(data);
-  const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [savedChords, setSavedChords] = useState<SavedComposition[]>([]);
   const [editing, setEditing] = useState<SavedProgression | null>(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editChords, setEditChords] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<SavedProgression | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editorKey, setEditorKey] = useState(0);
+
+  useEffect(() => {
+    if (!open) return;
+    setSavedChords(loadSavedCompositions(user?.id));
+  }, [open, user?.id]);
 
   function startEdit(entry: SavedProgression) {
     setEditing(entry);
-    setEditTitle(entry.title);
-    setEditChords(savedChordLine(entry, naming));
     setEditError(null);
   }
 
-  function openOwn(event: React.FormEvent) {
-    event.preventDefault();
-    const result = progressionFromSymbols(text, naming);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    onPick({ c: encodeProgression(result.value.content), k: keyId(result.value.key) });
-  }
-
-  async function saveEdit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!editing || !onEdit) return;
-    const title = editTitle.trim();
-    if (!title) {
-      setEditError("Gib einen Namen für die Akkordfolge ein.");
-      return;
-    }
-    const result = progressionFromSymbols(editChords, naming);
-    if (!result.ok) {
-      setEditError(result.error);
-      return;
-    }
+  async function saveOwn(draft: OwnSequenceDraft, existing?: SavedProgression) {
+    const content = contentFromDraft(draft);
+    if (!content) return;
+    const key = sequenceKey(draft.tonicPc, draft.mode);
+    const title = draft.title.trim() || progressionChordLine(content, key, naming);
     setBusy(true);
     try {
-      await onEdit(editing, {
-        title,
-        content: result.value.content,
-        keyId: keyId(result.value.key),
-      });
-      setEditing(null);
+      if (existing && onEdit) {
+        await onEdit(existing, { title, content, keyId: keyId(key) });
+        setEditing(null);
+      } else {
+        const stored = await persistProgression(user?.id, {
+          title,
+          content,
+          keyId: keyId(key),
+        });
+        await onSaved?.();
+        onPick({ c: encodeProgression(stored.content), k: stored.keyId });
+        setEditorKey((value) => value + 1);
+      }
     } catch (cause) {
       setEditError(cause instanceof Error ? cause.message : "Speichern fehlgeschlagen.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function openOwn(draft: OwnSequenceDraft) {
+    const content = contentFromDraft(draft);
+    if (!content) return;
+    const key = sequenceKey(draft.tonicPc, draft.mode);
+    onPick({ c: encodeProgression(content), k: keyId(key) });
   }
 
   async function confirmDelete() {
@@ -139,35 +152,18 @@ export function AllProgressions({
             <Panel
               className="mb-5 p-3 sm:p-4"
               title="Eigene Akkordfolge"
-              hint="Tippe zwei bis acht Akkordsymbole. Der erste Akkord bestimmt die Tonart – transponieren kannst du danach."
+              hint="Vier Platzhalter, mindestens zwei und höchstens zwölf Akkorde. Die Tonart folgt der Übung."
             >
-              <form onSubmit={openOwn} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <Label htmlFor="own">Akkorde</Label>
-                  <Input
-                    id="own"
-                    className="h-11"
-                    placeholder={
-                      naming === "german"
-                        ? "z. B. Em C G D oder Hm G D A"
-                        : "z. B. Em C G D or Bm G D A"
-                    }
-                    value={text}
-                    onChange={(e) => {
-                      setText(e.target.value);
-                      setError(null);
-                    }}
-                  />
-                </div>
-                <Button type="submit" variant="secondary" className="h-11">
-                  Varianten zeigen
-                </Button>
-              </form>
-              {error && (
-                <span role="alert" className="mt-3 text-sm text-destructive">
-                  {error}
-                </span>
-              )}
+              <OwnProgressionEditor
+                key={editorKey}
+                naming={naming}
+                maxFret={maxFret}
+                showSpecialModes={showSpecialModes}
+                savedChords={savedChords}
+                busy={busy}
+                onSave={(draft) => saveOwn(draft)}
+                onOpen={openOwn}
+              />
             </Panel>
             {saved.length > 0 && (
               <section className="mb-5">
@@ -236,7 +232,7 @@ export function AllProgressions({
             {templates.length === 0 ? (
               <StateMessage
                 title="Noch keine Vorlagen"
-                text="Es sind keine Akkordfolgen hinterlegt. Gib oben deine eigene Folge ein."
+                text="Es sind keine Akkordfolgen hinterlegt. Lege oben deine eigene Folge an."
               />
             ) : (
               <div className="space-y-5">
@@ -293,52 +289,29 @@ export function AllProgressions({
       </Dialog>
 
       <Dialog open={editing !== null} onOpenChange={(next) => !next && setEditing(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Akkordfolge bearbeiten</DialogTitle>
             <DialogDescription>
-              Name und Akkorde der gespeicherten Folge ändern. Der erste Akkord bestimmt die Tonart.
+              Text, Grundton, Modus und die Platzhalter der gespeicherten Folge ändern.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={(event) => void saveEdit(event)} className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="saved-title">Name</Label>
-              <Input
-                id="saved-title"
-                className="h-11"
-                value={editTitle}
-                onChange={(event) => {
-                  setEditTitle(event.target.value);
-                  setEditError(null);
-                }}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="saved-chords">Akkorde</Label>
-              <Input
-                id="saved-chords"
-                className="h-11"
-                value={editChords}
-                onChange={(event) => {
-                  setEditChords(event.target.value);
-                  setEditError(null);
-                }}
-              />
-            </div>
-            {editError && (
-              <p role="alert" className="text-sm text-destructive">
-                {editError}
-              </p>
-            )}
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
-                Abbrechen
-              </Button>
-              <Button type="submit" disabled={busy}>
-                Speichern
-              </Button>
-            </DialogFooter>
-          </form>
+          {editing && (
+            <OwnProgressionEditor
+              naming={naming}
+              maxFret={maxFret}
+              showSpecialModes={showSpecialModes}
+              savedChords={savedChords}
+              initial={draftFromContent(editing.content, editing.keyId, editing.title)}
+              busy={busy}
+              onSave={(draft) => saveOwn(draft, editing)}
+            />
+          )}
+          {editError && (
+            <p role="alert" className="text-sm text-destructive">
+              {editError}
+            </p>
+          )}
         </DialogContent>
       </Dialog>
 

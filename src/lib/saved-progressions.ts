@@ -286,10 +286,14 @@ export function contentWithChordEdits(
   },
 ): ProgressionContent {
   return {
-    mode: content.mode,
-    chords: content.chords.map((chord, index) => ({
-      root: edits.roots?.[index] ?? chord.root,
-      quality: edits.qualities?.[index] ?? chord.quality,
-    })),
+    ...content,
+    chords: content.chords.map((chord, index) => {
+      const root = edits.roots?.[index] ?? chord.root;
+      const quality = edits.qualities?.[index] ?? chord.quality;
+      const changed = root !== chord.root || quality !== chord.quality;
+      const next = { ...chord, root, quality };
+      if (changed) delete next.frets;
+      return next;
+    }),
   };
 }

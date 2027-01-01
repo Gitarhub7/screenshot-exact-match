@@ -94,7 +94,13 @@ import {
   encodeRootOverrides,
 } from "@/lib/workspace-params";
 import type { WorkspaceSearch } from "@/lib/workspace-search";
-import { type Variant, VARIANTS, clampBpm, romanNumeral } from "@/music/core/progression";
+import {
+  type Variant,
+  VARIANTS,
+  clampBpm,
+  isOwnProgression,
+  romanNumeral,
+} from "@/music/core/progression";
 import {
   CHORD_QUALITIES,
   type ChordQuality,
@@ -227,7 +233,8 @@ export function Workspace({
   const key = parsedKey
     ? keyFromPc(notePc(parsedKey.tonic), mode)
     : keyFromPc(mode === "major" ? 0 : 9, mode);
-  const variant: Variant = search.v ?? "basis";
+  const ownSequence = isOwnProgression(content);
+  const variant: Variant = ownSequence ? "basis" : (search.v ?? "basis");
   const wholeBoard = search.p === -1;
   const position = clampPosition(
     wholeBoard
@@ -243,23 +250,40 @@ export function Workspace({
   const nextExercise = nextOpenExercise(exercisePool, completedSet, true);
   const practiceReady = !authPending && progressReady;
 
+  const realizedContent = useMemo(() => {
+    if (!content) return null;
+    if (!ownSequence) return content;
+    if (Object.keys(overrides).length === 0 && Object.keys(rootOverrides).length === 0) {
+      return content;
+    }
+    return {
+      ...content,
+      chords: content.chords.map((chord, index) => {
+        if (overrides[index] === undefined && rootOverrides[index] === undefined) return chord;
+        const next = { ...chord };
+        delete next.frets;
+        return next;
+      }),
+    };
+  }, [content, ownSequence, overrides, rootOverrides]);
+
   const piece = useMemo(
     () =>
-      content
-        ? realizeProgression(content, key, {
+      realizedContent
+        ? realizeProgression(realizedContent, key, {
             variant,
             meter: player.meter,
-            barsPerChord: player.barsPerChord,
+            barsPerChord: ownSequence ? 1 : player.barsPerChord,
             overrides,
             rootOverrides,
             maxFret,
-            position,
+            position: ownSequence ? 0 : position,
           })
         : null,
     // key is derived from its id
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
-      content && encodeProgression(content),
+      realizedContent && encodeProgression(realizedContent),
       keyId(key),
       variant,
       player.meter,
@@ -268,6 +292,7 @@ export function Workspace({
       rootOverrides,
       maxFret,
       position,
+      ownSequence,
     ],
   );
 
@@ -359,6 +384,11 @@ export function Workspace({
       onOpenChange={(open) => onSearch({ alle: open ? 1 : undefined })}
       saved={savedProgressions}
       naming={naming}
+      maxFret={maxFret}
+      showSpecialModes={showSpecialModes}
+      onSaved={async () => {
+        setSavedProgressions(await loadSavedProgressions(user?.id));
+      }}
       onEdit={async (entry, patch) => {
         const updated = await persistUpdateProgression(user?.id, entry.id, patch);
         setSavedProgressions(await loadSavedProgressions(user?.id));
@@ -608,6 +638,7 @@ export function Workspace({
               }}
             />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              {ownSequence ? null : (
               <Segmented
                 variant="switch"
                 label="Variante"
@@ -622,6 +653,7 @@ export function Workspace({
                   hint: entry.hint,
                 }))}
               />
+              )}
               {chordChanged && (
                 <Button
                   className="h-9"
