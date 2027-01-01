@@ -20,6 +20,7 @@ import {
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { FretboardExerciseCard } from "@/components/music/FretboardExerciseCard";
 import { BoardPracticeTabs } from "@/components/music/PracticeTabs";
+import { OwnProgressionEditor } from "@/components/music/OwnProgressionEditor";
 import { UserBuilderDock } from "@/components/music/UserBuilderDock";
 import { exerciseBuilder } from "@/lib/builder-practice";
 import { useGuitar } from "@/hooks/use-guitar";
@@ -41,6 +42,15 @@ import {
   type FretboardExercise,
 } from "@/lib/fretboard-exercises";
 import { bundledExercises } from "@/lib/bundled-exercises";
+import {
+  contentFromDraft,
+  ownPracticeSearch,
+  sequenceKey,
+  type OwnSequenceDraft,
+} from "@/lib/own-progression";
+import { progressionChordLine } from "@/lib/progressions";
+import { loadSavedCompositions, type SavedComposition } from "@/lib/saved-compositions";
+import { persistProgression } from "@/lib/saved-progressions";
 import { currentPathWithSearch, rememberReturnTo } from "@/lib/session";
 import { authUserQuery, exercisesQuery, templatesQuery } from "@/lib/data";
 import { bundledTemplates } from "@/lib/bundled-templates";
@@ -63,6 +73,7 @@ import {
   isSpecialChordQuality,
   isSpecialScale,
   keyFromPc,
+  keyId,
   mod,
   visibleChordQualityIds,
   visibleScaleIds,
@@ -166,6 +177,9 @@ export function FretboardPractice({
   const [completed, setCompleted] = useState<string[]>([]);
   const [progressReady, setProgressReady] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
+  const [sequenceOpen, setSequenceOpen] = useState(false);
+  const [sequenceBusy, setSequenceBusy] = useState(false);
+  const [savedChords, setSavedChords] = useState<SavedComposition[]>([]);
   const [boardReset, setBoardReset] = useState(0);
   const playbackRef = useRef<Playback | null>(null);
 
@@ -580,6 +594,19 @@ export function FretboardPractice({
             .map((note) => formatNote(note, naming))
             .join(" · ")}`}
         >
+          <div className="mb-3">
+            <Button
+              type="button"
+              variant="secondary"
+              className="h-11"
+              onClick={() => {
+                setSavedChords(loadSavedCompositions(user?.id));
+                setSequenceOpen(true);
+              }}
+            >
+              Akkordfolge bauen
+            </Button>
+          </div>
           {voicings.length > 0 ? (
             <div className="flex max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-2">
               {voicings.map((voicing) => (
@@ -796,6 +823,48 @@ export function FretboardPractice({
               </li>
             ))}
           </ol>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={sequenceOpen} onOpenChange={setSequenceOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Akkordfolge bauen</DialogTitle>
+            <DialogDescription>
+              Setze Akkorde auf die Platzhalter. Höchstens zwölf Akkorde, die Taktzahl folgt der
+              Dauer.
+            </DialogDescription>
+          </DialogHeader>
+          <OwnProgressionEditor
+            naming={naming}
+            maxFret={maxFret}
+            guitarType={guitarType}
+            showSpecialModes={showSpecialModes}
+            savedChords={savedChords}
+            busy={sequenceBusy}
+            onSave={async (draft: OwnSequenceDraft) => {
+              const content = contentFromDraft(draft);
+              if (!content) return;
+              const key = sequenceKey(draft.tonicPc, draft.mode);
+              setSequenceBusy(true);
+              try {
+                await persistProgression(user?.id, {
+                  title: draft.title.trim() || progressionChordLine(content, key, naming),
+                  content,
+                  keyId: keyId(key),
+                });
+              } finally {
+                setSequenceBusy(false);
+              }
+            }}
+            onOpen={(draft: OwnSequenceDraft) => {
+              const content = contentFromDraft(draft);
+              if (!content) return;
+              const key = sequenceKey(draft.tonicPc, draft.mode);
+              setSequenceOpen(false);
+              void navigate({ to: "/", search: ownPracticeSearch(content, key, draft.meter) });
+            }}
+          />
         </DialogContent>
       </Dialog>
     </>

@@ -84,10 +84,30 @@ export interface ProgressionContent {
   own?: boolean;
   /** Key the own sequence was written in. */
   originalKey?: string;
+  /** Meter the own sequence was written in. */
+  meter?: Meter;
 }
 
 export function isOwnProgression(content: ProgressionContent | null | undefined): boolean {
   return content?.own === true;
+}
+
+export function ownChordBeats(spec: ChordSpec): number {
+  return isOwnChordBeats(spec.beats) ? spec.beats : DEFAULT_OWN_BEATS;
+}
+
+/** Total quarter-note length of an own sequence. */
+export function ownSequenceBeats(content: ProgressionContent): number {
+  return content.chords.reduce((sum, spec) => sum + ownChordBeats(spec), 0);
+}
+
+/** Bar count of an own sequence in the given meter. */
+export function ownSequenceBars(content: ProgressionContent, meter: Meter): number {
+  return Math.max(1, Math.ceil(ownSequenceBeats(content) / METERS[meter].beatsPerBar - 1e-9));
+}
+
+export function defaultOwnBeatsForMeter(meter: Meter): OwnChordBeats {
+  return meter === "4/4" ? 4 : 3;
 }
 
 export const ARTICULATIONS = [
@@ -344,7 +364,7 @@ export function buildPlan(content: ProgressionContent, options: PlanOptions): Pr
   if (own) {
     let cursor = 0;
     content.chords.forEach((spec, chordIndex) => {
-      const duration = isOwnChordBeats(spec.beats) ? spec.beats : DEFAULT_OWN_BEATS;
+      const duration = ownChordBeats(spec);
       ownStarts.push(cursor);
       pushSegment(
         chordIndex,
@@ -400,19 +420,11 @@ export function buildPlan(content: ProgressionContent, options: PlanOptions): Pr
     events.push({ id: nextId(), kind: "chord", start, duration: end - start, segment: segment.index });
   };
 
-  const ownBeats = own
-    ? content.chords.reduce(
-        (sum, spec) => sum + (isOwnChordBeats(spec.beats) ? spec.beats : DEFAULT_OWN_BEATS),
-        0,
-      )
-    : 0;
-  const totalBars = own
-    ? Math.max(1, Math.ceil(ownBeats / beatsPerBar - 1e-9))
-    : chords.length * barsPerChord;
+  const totalBars = own ? ownSequenceBars(content, meter) : chords.length * barsPerChord;
   if (own) {
     content.chords.forEach((spec, chordIndex) => {
       const start = ownStarts[chordIndex] ?? 0;
-      const duration = isOwnChordBeats(spec.beats) ? spec.beats : DEFAULT_OWN_BEATS;
+      const duration = ownChordBeats(spec);
       const step = duration < 1 ? duration : 1;
       for (let offset = 0; offset < duration - 1e-9; offset += step) {
         pushStrum(start + offset, Math.min(step, duration - offset));

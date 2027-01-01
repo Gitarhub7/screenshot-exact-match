@@ -32,7 +32,8 @@ function encodeChord(chord: ProgressionContent["chords"][number]): string {
 export function encodeProgression(content: ProgressionContent): string {
   const body = `${content.mode}~${content.chords.map(encodeChord).join("_")}`;
   if (!content.own) return body;
-  return `own:${content.originalKey ?? ""}~${body}`;
+  const meter = content.meter ? `${content.meter}~` : "";
+  return `own:${content.originalKey ?? ""}~${meter}${body}`;
 }
 
 export function decodeProgression(text: string | undefined): ProgressionContent | null {
@@ -48,7 +49,15 @@ export function decodeProgression(text: string | undefined): ProgressionContent 
     originalKey = rest.slice(0, split) || undefined;
     rest = rest.slice(split + 1);
   }
-  const [mode, list] = rest.split("~");
+  const parts = rest.split("~");
+  let meter: string | undefined;
+  let mode = parts[0];
+  let list = parts[1];
+  if (parts.length >= 3 && (parts[0] === "4/4" || parts[0] === "3/4" || parts[0] === "6/8")) {
+    meter = parts[0];
+    mode = parts[1];
+    list = parts[2];
+  }
   if (!list) return null;
   const chords = list.split("_").map((entry) => {
     const [spec, beatsText, positionText, fretsText] = entry.split("@");
@@ -63,7 +72,7 @@ export function decodeProgression(text: string | undefined): ProgressionContent 
   return parseProgressionContent({
     mode,
     chords,
-    ...(own ? { own: true, originalKey } : {}),
+    ...(own ? { own: true, originalKey, ...(meter ? { meter } : {}) } : {}),
   });
 }
 

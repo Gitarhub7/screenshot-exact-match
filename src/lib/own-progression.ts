@@ -4,9 +4,13 @@ import {
   DEFAULT_OWN_BEATS,
   DEFAULT_OWN_POSITION,
   type ChordSpec,
+  type Meter,
   type OwnChordBeats,
   type ProgressionContent,
+  METERS,
+  defaultOwnBeatsForMeter,
   isOwnChordBeats,
+  ownSequenceBars,
 } from "@/music/core/progression";
 import {
   type ChordQuality,
@@ -71,6 +75,7 @@ export interface OwnSequenceDraft {
   title: string;
   tonicPc: number;
   mode: Mode;
+  meter: Meter;
   slots: OwnSlot[];
 }
 
@@ -78,11 +83,16 @@ export function sequenceKey(tonicPc: number, mode: Mode): Key {
   return keyFromPc(tonicPc, mode);
 }
 
-export function emptyOwnDraft(mode: Mode = "major", tonicPc = 0): OwnSequenceDraft {
+export function emptyOwnDraft(
+  mode: Mode = "major",
+  tonicPc = 0,
+  meter: Meter = "4/4",
+): OwnSequenceDraft {
   return {
     title: "Eigene Akkordfolge",
     tonicPc,
     mode,
+    meter,
     slots: Array.from({ length: OWN_SEQUENCE_START }, () => ({ chord: null })),
   };
 }
@@ -91,6 +101,7 @@ export function draftFromContent(
   content: ProgressionContent,
   keyIdValue: string,
   title: string,
+  meter: Meter = "4/4",
 ): OwnSequenceDraft {
   const parsed = parseKeyId(keyIdValue);
   const tonicPc = parsed ? notePc(parsed.tonic) : content.mode === "major" ? 0 : 9;
@@ -100,8 +111,45 @@ export function draftFromContent(
     title: title.trim() || "Eigene Akkordfolge",
     tonicPc,
     mode: content.mode,
+    meter: content.meter ?? meter,
     slots,
   };
+}
+
+export function addOwnSlot(draft: OwnSequenceDraft): OwnSequenceDraft {
+  if (draft.slots.length >= OWN_SEQUENCE_MAX) return draft;
+  return { ...draft, slots: [...draft.slots, { chord: null }] };
+}
+
+export function removeOwnSlot(draft: OwnSequenceDraft, index: number): OwnSequenceDraft {
+  if (draft.slots.length <= OWN_SEQUENCE_MIN) {
+    return {
+      ...draft,
+      slots: draft.slots.map((slot, slotIndex) => (slotIndex === index ? { chord: null } : slot)),
+    };
+  }
+  return { ...draft, slots: draft.slots.filter((_, slotIndex) => slotIndex !== index) };
+}
+
+export function defaultOwnChord(draft: OwnSequenceDraft): ChordSpec {
+  return {
+    root: "1",
+    quality: draft.mode === "minor" ? "m" : "maj",
+    beats: defaultOwnBeatsForMeter(draft.meter),
+    position: DEFAULT_OWN_POSITION,
+  };
+}
+
+export function ownDraftBars(draft: OwnSequenceDraft): number {
+  const content = contentFromDraft(draft);
+  if (!content) {
+    const beats = filledOwnChords(draft).reduce(
+      (sum, chord) => sum + (chord.beats ?? defaultOwnBeatsForMeter(draft.meter)),
+      0,
+    );
+    return Math.max(1, Math.ceil(beats / METERS[draft.meter].beatsPerBar - 1e-9));
+  }
+  return ownSequenceBars(content, draft.meter);
 }
 
 export function normalizeOwnChord(chord: ChordSpec): ChordSpec {
@@ -134,6 +182,7 @@ export function contentFromDraft(draft: OwnSequenceDraft): ProgressionContent | 
     mode: draft.mode,
     own: true,
     originalKey: keyId(key),
+    meter: draft.meter,
     chords: filledOwnChords(draft),
   };
 }
@@ -155,12 +204,27 @@ export function chordSpecLabel(spec: ChordSpec, key: Key, naming: Naming): strin
   return chordSymbol(transpose(key.tonic, spec.root), spec.quality, naming);
 }
 
-export function ownPracticeHref(content: ProgressionContent, key: Key): string {
+export function ownPracticeHref(content: ProgressionContent, key: Key, meter?: Meter): string {
+  const resolved = meter ?? content.meter ?? "4/4";
   const params = new URLSearchParams({
     c: encodeProgression(content),
     k: keyId(key),
   });
+  if (resolved !== "4/4") params.set("m", resolved);
   return `/?${params.toString()}`;
+}
+
+export function ownPracticeSearch(
+  content: ProgressionContent,
+  key: Key,
+  meter?: Meter,
+): { c: string; k: string; m?: Meter } {
+  const resolved = meter ?? content.meter ?? "4/4";
+  return {
+    c: encodeProgression(content),
+    k: keyId(key),
+    ...(resolved !== "4/4" ? { m: resolved } : {}),
+  };
 }
 
 export function beatLabel(beats: OwnChordBeats | undefined): string {

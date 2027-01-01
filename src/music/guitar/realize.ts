@@ -32,6 +32,7 @@ import {
   buildPlan,
   resolveChord,
 } from "../core/progression";
+import { lickBars, lickMeter } from "../core/builder";
 import type { ChordContent, LickContent } from "../core/content";
 import { OPEN_STRING_MIDI, STRING_COUNT, pcAt, pitchAt, positionWindow } from "./fretboard";
 import { type Voicing, voicingFor, voicingFromFrets } from "./voicings";
@@ -347,9 +348,9 @@ const tonicQuality = (mode: Mode): ChordQuality => (mode === "minor" ? "m" : "ma
 
 /** Realizes a lick template (degrees + rhythm + articulation) in a key. */
 export function realizeLick(lick: LickContent, key: Key, setup: GuitarSetup): RealizedPiece {
-  const meter = lick.meter ?? "4/4";
+  const meter = lickMeter(lick);
   const beatsPerBar = METERS[meter].beatsPerBar;
-  const bars = lick.bars && lick.bars > 0 ? lick.bars : Math.max(1, Math.ceil(lick.beats / beatsPerBar));
+  const bars = lickBars(lick);
   const totalBeats = bars * beatsPerBar;
   const chord = { root: "1" as const, quality: tonicQuality(lick.mode) };
   const resolved = resolveChord(key, chord);

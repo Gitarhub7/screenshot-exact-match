@@ -21,10 +21,12 @@ import {
   isLastToneTechnique,
   isLinkedTechnique,
   lastSoundingIndex,
+  lickBars,
   lickMeter,
   markTarget,
   originalKeyOf,
   removeLastEvent,
+  syncLickTiming,
   toggleChordFret,
   validateChordShape,
   validateLick,
@@ -135,7 +137,7 @@ export function MelodyBuilder({
     chords: true,
   };
 
-  const patch = (next: LickContent) => onChange?.(next);
+  const patch = (next: LickContent) => onChange?.(syncLickTiming(next));
   const lastIndex = lastSoundingIndex(content.events);
   const lastNote = lastIndex >= 0 ? content.events[lastIndex] : undefined;
   const realizedLast = piece?.notes.at(-1);
@@ -234,6 +236,21 @@ export function MelodyBuilder({
             label: value === 0 ? "Offene Lage" : `${value}. Bund`,
           }))}
         />
+        {!readOnly && (
+          <CompactSelect
+            toolbar
+            label="Taktart"
+            value={lickMeter(content)}
+            onChange={(meter: Meter) => patch({ ...content, meter })}
+            options={METER_IDS.filter((id) => id === "4/4" || id === "6/8").map((id) => ({
+              value: id,
+              label: id,
+            }))}
+          />
+        )}
+        <p className="flex h-11 items-center text-sm text-muted-foreground">
+          {lickBars(content)} {lickBars(content) === 1 ? "Takt" : "Takte"}
+        </p>
         {!readOnly && (
           <CompactSelect
             toolbar
@@ -571,17 +588,15 @@ export function MelodyProperties({
   content: LickContent;
   onChange: (content: LickContent) => void;
 }) {
-  const set = (patch: Partial<LickContent>) => onChange({ ...content, ...patch });
+  const set = (patch: Partial<LickContent>) => onChange(syncLickTiming({ ...content, ...patch }));
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <CompactSelect
-        label="Takte"
-        value={content.bars ?? 1}
-        onChange={(bars) =>
-          set({ bars, beats: bars * (content.meter === "3/4" || content.meter === "6/8" ? 3 : 4) })
-        }
-        options={[1, 2, 4, 8].map((value) => ({ value, label: String(value) }))}
-      />
+      <p className="text-sm">
+        Takte
+        <span className="mt-1 flex h-8 items-center font-semibold">
+          {lickBars(content)} {lickBars(content) === 1 ? "Takt" : "Takte"}
+        </span>
+      </p>
       <CompactSelect
         label="Taktart"
         value={content.meter ?? "4/4"}

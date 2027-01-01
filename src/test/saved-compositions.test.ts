@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { emptyOwnDraft } from "@/lib/own-progression";
 import { emptyChordContent, emptyLickContent } from "@/music/core/builder";
 import {
   compositionOwnerId,
@@ -27,10 +28,16 @@ describe("saved compositions", () => {
         title: "Eigenes Akkord",
         content: emptyChordContent(),
       },
+      folge: { title: "Eigene Akkordfolge", draft: emptyOwnDraft() },
     };
     writeCompositionDrafts(owner, drafts);
     expect(readCompositionDrafts(owner, drafts).lick.title).toBe("Abendlick");
     expect(readCompositionDrafts(owner, drafts).akkord.title).toBe("Eigenes Akkord");
+    writeCompositionDrafts(owner, {
+      ...drafts,
+      folge: { title: "Sechs Achtel", draft: { ...emptyOwnDraft("major", 0, "6/8"), title: "Sechs Achtel" } },
+    });
+    expect(readCompositionDrafts(owner, drafts).folge.draft.meter).toBe("6/8");
 
     const saved = saveComposition(owner, {
       kind: "lick",

@@ -453,8 +453,8 @@ describe("Übungen page", { timeout: 40000 }, () => {
     expect(dialog.queryByRole("combobox", { name: "Takte" })).toBeNull();
     expect(dialog.getByRole("button", { name: /Platzhalter 1/ })).toBeInTheDocument();
     expect(dialog.getByRole("button", { name: /Platzhalter 4/ })).toBeInTheDocument();
-    fireEvent.click(dialog.getByRole("button", { name: "Letzten Platzhalter entfernen" }));
-    fireEvent.click(dialog.getByRole("button", { name: "Letzten Platzhalter entfernen" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Akkord 4 löschen" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Akkord 3 löschen" }));
     fireEvent.click(dialog.getByRole("button", { name: /Platzhalter 1/ }));
     const first = within(screen.getByRole("dialog", { name: "Akkord wählen" }));
     expect(first.getByRole("button", { name: "Eigene" })).toBeInTheDocument();
@@ -488,6 +488,17 @@ describe("Übungen page", { timeout: 40000 }, () => {
     expect(screen.getByRole("combobox", { name: "Wähle eine Akkordfolge" })).toHaveTextContent(
       "D – A",
     );
+  });
+
+  it("opens the shared sequence builder from the chords tab", () => {
+    const section = renderPage();
+    fireEvent.click(section("Akkorde"));
+    fireEvent.click(screen.getByRole("button", { name: "Akkordfolge bauen" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Akkordfolge bauen" }));
+    expect(dialog.getByRole("button", { name: /Platzhalter 1/ })).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Akkord 1 löschen" })).toBeInTheDocument();
+    expect(dialog.getByRole("combobox", { name: "Taktart" })).toHaveValue("4/4");
+    expect(dialog.getByText(/Die Taktzahl folgt der Dauer/)).toBeInTheDocument();
   });
 
   it("edits and deletes a saved chord progression", async () => {

@@ -56,6 +56,7 @@ export const progressionContentSchema = z.object({
   chords: z.array(chordSpecSchema).min(1).max(16),
   own: z.boolean().optional(),
   originalKey: z.string().optional(),
+  meter: meterSchema.optional(),
 });
 
 /** One event of a lick or solo template. A rest has no degree. */

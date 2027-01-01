@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { emptyChordContent } from "@/music/core/builder";
 import {
+  addOwnSlot,
   chordFromSaved,
   chordSpecLabel,
   contentFromDraft,
   emptyOwnDraft,
+  ownDraftBars,
   ownDraftError,
   ownPracticeHref,
+  removeOwnSlot,
   sequenceKey,
 } from "@/lib/own-progression";
+import { lickBars, syncLickTiming, addNoteFromFret, emptyLickContent } from "@/music/core/builder";
+import { ownSequenceBars } from "@/music/core/progression";
 import { decodeProgression, encodeProgression } from "@/lib/workspace-params";
 import { buildPlan } from "@/music/core/progression";
 import { keyFromPc, parseKeyId } from "@/music/core/theory";
@@ -26,6 +31,7 @@ describe("own chord sequence", () => {
     const content = contentFromDraft(draft);
     expect(content?.own).toBe(true);
     expect(content?.originalKey).toBe("C");
+    expect(content?.meter).toBe("4/4");
     expect(content?.chords).toHaveLength(2);
     expect(content?.chords[1]?.beats).toBe(2);
     expect(content?.chords[1]?.position).toBe(5);
@@ -91,6 +97,7 @@ describe("own chord sequence", () => {
       title: "Eigene Akkordfolge",
       tonicPc: 9,
       mode: "minor",
+      meter: "4/4",
       slots: [
         { chord: { root: "1", quality: "m", beats: 4, position: 0 } },
         { chord: { root: "b6", quality: "maj", beats: 4, position: 0 } },
@@ -100,5 +107,64 @@ describe("own chord sequence", () => {
     expect(ownPracticeHref(content!, keyFromPc(9, "minor"))).toContain("k=Am");
     expect(ownPracticeHref(content!, keyFromPc(9, "minor"))).not.toContain("bpm=");
     expect(ownPracticeHref(content!, keyFromPc(9, "minor"))).not.toContain("len=");
+    expect(ownPracticeHref(content!, keyFromPc(9, "minor"), "6/8")).toContain("m=6%2F8");
+    const sixEight = contentFromDraft({
+      title: "Eigene Akkordfolge",
+      tonicPc: 0,
+      mode: "major",
+      meter: "6/8",
+      slots: [
+        { chord: { root: "1", quality: "maj", beats: 3, position: 0 } },
+        { chord: { root: "5", quality: "maj", beats: 3, position: 0 } },
+      ],
+    });
+    expect(sixEight?.meter).toBe("6/8");
+    expect(decodeProgression(encodeProgression(sixEight!))?.meter).toBe("6/8");
+    expect(ownPracticeHref(sixEight!, keyFromPc(0, "major"))).toContain("m=6%2F8");
+  });
+
+  it("caps a sequence at twelve chords and removes a slot with the delete control", () => {
+    let draft = emptyOwnDraft();
+    for (let step = 0; step < 12; step++) draft = addOwnSlot(draft);
+    expect(draft.slots).toHaveLength(12);
+    expect(addOwnSlot(draft).slots).toHaveLength(12);
+    draft = removeOwnSlot(draft, 0);
+    expect(draft.slots).toHaveLength(11);
+  });
+
+  it("counts bars from chord duration in 4/4 and 6/8", () => {
+    const draft = {
+      ...emptyOwnDraft("major", 0, "4/4"),
+      slots: [
+        { chord: { root: "1" as const, quality: "maj" as const, beats: 4 as const, position: 0 } },
+        { chord: { root: "5" as const, quality: "maj" as const, beats: 4 as const, position: 0 } },
+      ],
+    };
+    expect(ownDraftBars(draft)).toBe(2);
+    expect(ownDraftBars({ ...draft, meter: "6/8" })).toBe(3);
+    const content = contentFromDraft(draft)!;
+    expect(ownSequenceBars(content, "4/4")).toBe(2);
+    expect(ownSequenceBars(content, "6/8")).toBe(3);
+    const plan68 = buildPlan(content, { variant: "basis", meter: "6/8", barsPerChord: 1 });
+    expect(plan68.bars).toBe(3);
+    expect(plan68.totalBeats).toBe(9);
+    const plan44 = buildPlan(content, { variant: "basis", meter: "4/4", barsPerChord: 1 });
+    expect(plan44.bars).toBe(2);
+    expect(plan44.totalBeats).toBe(8);
+  });
+
+  it("grows lick bars from the written duration", () => {
+    const start = emptyLickContent("lick");
+    expect(lickBars(start)).toBe(1);
+    const grown = addNoteFromFret(start, keyFromPc(9, "minor"), { string: 5, fret: 5 }, 4);
+    expect(lickBars(grown)).toBeGreaterThan(1);
+    const sixEight = syncLickTiming({ ...emptyLickContent("solo"), meter: "6/8" });
+    expect(sixEight.bars).toBe(6);
+    expect(sixEight.beats).toBe(16);
+    const back = syncLickTiming({ ...sixEight, meter: "4/4" });
+    expect(lickBars(back)).toBe(4);
+    const lickSix = syncLickTiming({ ...emptyLickContent("lick"), meter: "6/8" });
+    expect(lickBars(lickSix)).toBe(2);
+    expect(lickBars(syncLickTiming({ ...lickSix, meter: "4/4" }))).toBe(1);
   });
 });

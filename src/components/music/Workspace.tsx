@@ -179,7 +179,7 @@ export function Workspace({
   const [editChord, setEditChord] = useState<number | null>(null);
   const [player, setPlayer] = useState<PlayerSettings>({
     bpm: clampBpm(search.bpm ?? 90),
-    meter: search.m ?? "4/4",
+    meter: search.m ?? (content?.own && content.meter ? content.meter : "4/4"),
     barsPerChord: 1,
     countInBars: 1,
     beat: false,
@@ -215,6 +215,12 @@ export function Workspace({
   useEffect(() => {
     void loadSavedProgressions(user?.id).then(setSavedProgressions);
   }, [user?.id]);
+
+  useEffect(() => {
+    const next = search.m ?? (content?.own ? content.meter : undefined);
+    if (!next) return;
+    setPlayer((state) => (state.meter === next ? state : { ...state, meter: next }));
+  }, [search.m, content?.own, content?.meter]);
 
   useEffect(() => {
     if (signedIn && !profile) return;
@@ -421,6 +427,7 @@ export function Workspace({
           ov: undefined,
           rt: undefined,
           alle: undefined,
+          m: undefined,
           ...choice,
         });
       }}

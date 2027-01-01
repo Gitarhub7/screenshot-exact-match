@@ -302,7 +302,7 @@ export function defaultPageDocument(page: PageId): PageDocument {
     theorie: {},
     komposition: {
       title: "Komposition",
-      lead: "Baue eigene Licks, Solos und Akkordgriffe. Tippe Töne, höre die Idee und exportiere den Tab.",
+      lead: "Baue eigene Licks, Solos, Akkordgriffe und Akkordfolgen. Tippe Töne, höre die Idee und exportiere den Tab.",
     },
     dashboard: {
       title: "Dashboard",

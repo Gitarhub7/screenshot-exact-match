@@ -7,7 +7,7 @@ import { str } from "@/lib/workspace-params";
 function parseCompositionSearch(search: Record<string, unknown>): CompositionSearch {
   const art = search["art"];
   const parsed: CompositionSearch = {};
-  if (art === "lick" || art === "solo" || art === "akkord") parsed.art = art;
+  if (art === "lick" || art === "solo" || art === "akkord" || art === "folge") parsed.art = art;
   const id = str(search["id"]);
   if (id) parsed.id = id;
   return parsed;

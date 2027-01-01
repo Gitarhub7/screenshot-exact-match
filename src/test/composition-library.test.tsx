@@ -48,6 +48,53 @@ describe("composition library", () => {
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     expect(screen.getByText("Abendlick")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Öffnen" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Anderer Name" } });
+    fireEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+    expect(screen.getByLabelText("Name")).toHaveValue("Abendlick");
+  });
+
+  it("opens a saved solo, chord and keeps every library open button working", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Solo" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Abendsolo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    fireEvent.click(screen.getByRole("button", { name: "Akkord" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "C Griff" } });
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Neu" } });
+    const openButtons = screen.getAllByRole("button", { name: "Öffnen" });
+    expect(openButtons).toHaveLength(2);
+    fireEvent.click(openButtons[1]!);
+    expect(screen.getByLabelText("Name")).toHaveValue("Abendsolo");
+    fireEvent.click(screen.getAllByRole("button", { name: "Öffnen" })[0]!);
+    expect(screen.getByLabelText("Name")).toHaveValue("C Griff");
+  });
+
+  it("builds a chord sequence in the shared composition builder", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Akkordfolge" }));
+    expect(screen.getByRole("button", { name: /Platzhalter 1/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Platzhalter hinzufügen" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Taktart" })).toBeInTheDocument();
+  });
+
+  it("opens a saved chord sequence from the library", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Akkordfolge" }));
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Meine Folge" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Taktart" }), { target: { value: "6/8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Akkord 4 löschen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Akkord 3 löschen" }));
+    fireEvent.click(screen.getByRole("button", { name: /Platzhalter 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
+    fireEvent.click(screen.getByRole("button", { name: /Platzhalter 2/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await waitFor(() => expect(screen.getByText("Meine Folge")).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Andere Folge" } });
+    fireEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+    expect(screen.getByLabelText("Text")).toHaveValue("Meine Folge");
+    expect(screen.getByRole("combobox", { name: "Taktart" })).toHaveValue("6/8");
   });
 
   it("lets the chord builder choose root, power, sus, add and sevenths", () => {
@@ -69,5 +116,24 @@ describe("composition library", () => {
     expect(screen.queryByLabelText("BPM")).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Takte" })).toBeNull();
     expect(screen.getByLabelText("Griffbrett des Akkordbuilders")).toBeInTheDocument();
+  });
+
+  it("opens a saved item from the composition search id", async () => {
+    const { saveComposition } = await import("@/lib/saved-compositions");
+    const { emptyLickContent } = await import("@/music/core/builder");
+    const saved = saveComposition("guest", {
+      kind: "lick",
+      title: "Suchlick",
+      lick: emptyLickContent("lick"),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(["auth-user"], null);
+    client.setQueryData(["profile", "optional"], null);
+    render(
+      <QueryClientProvider client={client}>
+        <CompositionPage search={{ art: "lick", id: saved.id }} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue("Suchlick"));
   });
 });

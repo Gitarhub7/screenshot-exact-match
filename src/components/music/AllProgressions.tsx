@@ -11,10 +11,12 @@ import {
 } from "@/components/ui/dialog";
 import { Panel, StateMessage } from "@/components/music/controls";
 import { OwnProgressionEditor } from "@/components/music/OwnProgressionEditor";
+import { useGuitar } from "@/hooks/use-guitar";
 import { authUserQuery, templatesQuery } from "@/lib/data";
 import {
   contentFromDraft,
   draftFromContent,
+  ownPracticeSearch,
   sequenceKey,
   type OwnSequenceDraft,
 } from "@/lib/own-progression";
@@ -57,7 +59,7 @@ export function AllProgressions({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onPick: (choice: Pick<WorkspaceSearch, "t" | "c" | "k">) => void;
+  onPick: (choice: Pick<WorkspaceSearch, "t" | "c" | "k" | "m">) => void;
   saved: SavedProgression[];
   naming: Naming;
   maxFret: number;
@@ -68,6 +70,7 @@ export function AllProgressions({
 }) {
   const { data } = useSuspenseQuery(templatesQuery);
   const { data: user } = useQuery(authUserQuery);
+  const { guitarType } = useGuitar();
   const templates = progressionTemplates(data);
   const [savedChords, setSavedChords] = useState<SavedComposition[]>([]);
   const [editing, setEditing] = useState<SavedProgression | null>(null);
@@ -103,7 +106,7 @@ export function AllProgressions({
           keyId: keyId(key),
         });
         await onSaved?.();
-        onPick({ c: encodeProgression(stored.content), k: stored.keyId });
+        onPick({ c: encodeProgression(stored.content), k: stored.keyId, m: draft.meter });
         setEditorKey((value) => value + 1);
       }
     } catch (cause) {
@@ -117,7 +120,7 @@ export function AllProgressions({
     const content = contentFromDraft(draft);
     if (!content) return;
     const key = sequenceKey(draft.tonicPc, draft.mode);
-    onPick({ c: encodeProgression(content), k: keyId(key) });
+    onPick(ownPracticeSearch(content, key, draft.meter));
   }
 
   async function confirmDelete() {
@@ -158,6 +161,7 @@ export function AllProgressions({
                 key={editorKey}
                 naming={naming}
                 maxFret={maxFret}
+                guitarType={guitarType}
                 showSpecialModes={showSpecialModes}
                 savedChords={savedChords}
                 busy={busy}
@@ -300,6 +304,7 @@ export function AllProgressions({
             <OwnProgressionEditor
               naming={naming}
               maxFret={maxFret}
+              guitarType={guitarType}
               showSpecialModes={showSpecialModes}
               savedChords={savedChords}
               initial={draftFromContent(editing.content, editing.keyId, editing.title)}

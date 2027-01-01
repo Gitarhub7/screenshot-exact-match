@@ -138,18 +138,32 @@ export const DURATION_OPTIONS = [
   { value: 4, label: "Ganze" },
 ] as const;
 
-export function lickBars(content: LickContent): number {
-  if (content.bars && content.bars > 0) return content.bars;
-  const meter = content.meter ?? "4/4";
-  return Math.max(1, Math.ceil(content.beats / METERS[meter].beatsPerBar));
-}
-
 export function lickMeter(content: LickContent): Meter {
   return content.meter ?? "4/4";
 }
 
+/** Sounding length in quarter-note beats, at least the stored form. */
+export function lickDurationBeats(content: LickContent): number {
+  return Math.max(content.beats, nextEventStart(content.events));
+}
+
+/** Bar count follows the sounding duration and the meter. */
+export function lickBars(content: LickContent): number {
+  const beatsPerBar = METERS[lickMeter(content)].beatsPerBar;
+  return Math.max(1, Math.ceil(lickDurationBeats(content) / beatsPerBar - 1e-9));
+}
+
 export function lickBeats(content: LickContent): number {
   return lickBars(content) * METERS[lickMeter(content)].beatsPerBar;
+}
+
+/** Writes bars from the musical duration and meter. Beats stay the unpadded form length. */
+export function syncLickTiming(content: LickContent): LickContent {
+  const meter = lickMeter(content);
+  const beatsPerBar = METERS[meter].beatsPerBar;
+  const beats = Math.max(lickDurationBeats(content), beatsPerBar);
+  const bars = Math.max(1, Math.ceil(beats / beatsPerBar - 1e-9));
+  return { ...content, meter, bars, beats };
 }
 
 export function originalKeyOf(content: { originalKey?: string; mode: Mode }): Key {
@@ -190,20 +204,24 @@ export function addNoteFromFret(
     fret: place.fret,
   };
   if (articulation) event.articulation = articulation;
-  return { ...content, events: [...content.events, event], beats: Math.max(content.beats, start + duration) };
+  return syncLickTiming({
+    ...content,
+    events: [...content.events, event],
+    beats: Math.max(content.beats, start + duration),
+  });
 }
 
 export function addRest(content: LickContent, duration: number): LickContent {
   const start = nextEventStart(content.events);
-  return {
+  return syncLickTiming({
     ...content,
     events: [...content.events, { start, duration }],
     beats: Math.max(content.beats, start + duration),
-  };
+  });
 }
 
 export function removeLastEvent(content: LickContent): LickContent {
-  return { ...content, events: content.events.slice(0, -1) };
+  return syncLickTiming({ ...content, events: content.events.slice(0, -1) });
 }
 
 export function markTarget(content: LickContent, index: number): LickContent {

@@ -1,9 +1,17 @@
-import { parseChordContent, parseLickContent } from "@/music/core/content";
+import { parseChordContent, parseLickContent, parseProgressionContent } from "@/music/core/content";
 import type { ChordContent, LickContent } from "@/music/core/content";
+import {
+  emptyOwnDraft,
+  normalizeOwnChord,
+  type OwnSequenceDraft,
+  type OwnSlot,
+} from "@/lib/own-progression";
+import { METER_IDS, type Meter } from "@/music/core/progression";
+import type { Mode } from "@/music/core/theory";
 
-export type CompositionKind = "lick" | "solo" | "akkord";
+export type CompositionKind = "lick" | "solo" | "akkord" | "folge";
 
-export const COMPOSITION_KINDS = ["lick", "solo", "akkord"] as const;
+export const COMPOSITION_KINDS = ["lick", "solo", "akkord", "folge"] as const;
 
 export interface SavedComposition {
   id: string;
@@ -25,10 +33,16 @@ export interface ChordDraft {
   content: ChordContent;
 }
 
+export interface SequenceDraft {
+  title: string;
+  draft: OwnSequenceDraft;
+}
+
 export interface CompositionDrafts {
   lick: MelodyDraft;
   solo: MelodyDraft;
   akkord: ChordDraft;
+  folge: SequenceDraft;
 }
 
 const LIBRARY_KEY = "gitarhub.savedCompositions";
@@ -47,7 +61,7 @@ function draftKey(ownerId: string): string {
 }
 
 function isKind(value: unknown): value is CompositionKind {
-  return value === "lick" || value === "solo" || value === "akkord";
+  return value === "lick" || value === "solo" || value === "akkord" || value === "folge";
 }
 
 function parseSavedComposition(entry: unknown): SavedComposition | null {
@@ -143,7 +157,47 @@ export function deleteComposition(ownerId: string, id: string): void {
 export function defaultCompositionTitle(kind: CompositionKind): string {
   if (kind === "solo") return "Eigenes Solo";
   if (kind === "akkord") return "Eigener Akkord";
+  if (kind === "folge") return "Eigene Akkordfolge";
   return "Eigenes Lick";
+}
+
+function parseMeter(value: unknown): Meter {
+  return typeof value === "string" && (METER_IDS as string[]).includes(value) ? (value as Meter) : "4/4";
+}
+
+function parseSequenceDraft(value: unknown, fallback: SequenceDraft): SequenceDraft {
+  if (!value || typeof value !== "object") return fallback;
+  const record = value as Record<string, unknown>;
+  const draftValue = record["draft"];
+  if (!draftValue || typeof draftValue !== "object") return fallback;
+  const draftRecord = draftValue as Record<string, unknown>;
+  const mode: Mode = draftRecord["mode"] === "minor" ? "minor" : "major";
+  const tonicPc =
+    typeof draftRecord["tonicPc"] === "number" && Number.isInteger(draftRecord["tonicPc"])
+      ? Math.min(11, Math.max(0, draftRecord["tonicPc"]))
+      : 0;
+  const slotsRaw = Array.isArray(draftRecord["slots"]) ? draftRecord["slots"] : [];
+  const base = emptyOwnDraft(mode, tonicPc, parseMeter(draftRecord["meter"]));
+  const slots: OwnSlot[] = [];
+  for (const slot of slotsRaw) {
+    if (!slot || typeof slot !== "object") continue;
+    const chord = (slot as Record<string, unknown>)["chord"];
+    if (chord === null || chord === undefined) {
+      slots.push({ chord: null });
+      continue;
+    }
+    const parsed = parseProgressionContent({ mode, chords: [chord] });
+    const spec = parsed?.chords[0];
+    slots.push({ chord: spec ? normalizeOwnChord(spec) : null });
+  }
+  return {
+    title: typeof record["title"] === "string" ? record["title"] : fallback.title,
+    draft: {
+      ...base,
+      title: typeof draftRecord["title"] === "string" ? draftRecord["title"] : base.title,
+      slots: slots.length >= 2 ? slots.slice(0, 12) : fallback.draft.slots,
+    },
+  };
 }
 
 function parseMelodyDraft(value: unknown, fallback: MelodyDraft): MelodyDraft {
@@ -181,6 +235,7 @@ export function readCompositionDrafts(
       lick: parseMelodyDraft(parsed["lick"], fallback.lick),
       solo: parseMelodyDraft(parsed["solo"], fallback.solo),
       akkord: parseChordDraft(parsed["akkord"], fallback.akkord),
+      folge: parseSequenceDraft(parsed["folge"], fallback.folge),
     };
   } catch {
     return fallback;
