@@ -14,6 +14,7 @@ import {
   SCALES,
   chordNotes,
   chordSymbol,
+  formatNote,
   chordToneByRole,
   CHORD_QUALITIES,
   interval,
@@ -74,6 +75,8 @@ export interface ChordSpec {
   position?: number;
   /** Own sequence: exact saved grip, low E first. */
   frets?: (number | null)[];
+  /** Own sequence: free recognition label. Absent on catalog chords and older saves. */
+  typeLabel?: string;
 }
 
 export interface ProgressionContent {
@@ -189,8 +192,30 @@ export function resolveChord(key: Key, spec: ChordSpec): ResolvedChord {
   return { root, quality: spec.quality, notes: chordNotes(root, spec.quality) };
 }
 
+/** Root plus a free type label, or the standard symbol when no custom label is stored. */
+export function chordDisplayName(
+  root: Note,
+  quality: ChordQuality,
+  naming: Naming,
+  typeLabel?: string,
+): string {
+  if (typeLabel === undefined) return chordSymbol(root, quality, naming);
+  const rootName = formatNote(root, naming);
+  const trimmed = typeLabel.trim();
+  return trimmed.length > 0 ? `${rootName} ${trimmed}` : rootName;
+}
+
 export function chordSpecSymbol(key: Key, spec: ChordSpec, naming: Naming = "international"): string {
-  return chordSymbol(transpose(key.tonic, spec.root), spec.quality, naming);
+  return chordDisplayName(transpose(key.tonic, spec.root), spec.quality, naming, spec.typeLabel);
+}
+
+/** Catalog names keep a simplified realized quality; custom labels stay unchanged. */
+export function realizedChordSymbol(
+  spec: ChordSpec,
+  resolved: { root: Note; quality: ChordQuality },
+  naming: Naming = "international",
+): string {
+  return chordDisplayName(resolved.root, resolved.quality, naming, spec.typeLabel);
 }
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];

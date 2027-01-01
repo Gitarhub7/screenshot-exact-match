@@ -60,6 +60,15 @@ describe("saved compositions", () => {
     expect(loaded[0]?.title).toBe("C5");
     expect(loadSavedCompositions(undefined)).toEqual([]);
   });
+
+  it("loads an older chord save that has no free type label", () => {
+    const legacy = { ...emptyChordContent(), quality: "7" as const };
+    saveComposition("guest", { kind: "akkord", title: "Altes G7", chord: legacy });
+    const loaded = loadSavedCompositions(undefined)[0];
+    expect(loaded?.chord?.quality).toBe("7");
+    expect(loaded?.chord?.typeLabel).toBeUndefined();
+    expect(loaded?.chord?.frets).toEqual(legacy.frets);
+  });
 });
 
 describe("power chords and free roots", () => {

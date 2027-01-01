@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
 import { CompactSelect } from "@/components/music/controls";
 import { Fretboard } from "@/components/music/Fretboard";
@@ -32,7 +33,7 @@ import {
   validateLick,
 } from "@/music/core/builder";
 import type { ChordContent, LickContent } from "@/music/core/content";
-import { METER_IDS, type Articulation, type Meter } from "@/music/core/progression";
+import { METER_IDS, chordDisplayName, type Articulation, type Meter } from "@/music/core/progression";
 import { cn } from "@/lib/utils";
 import {
   CHORD_QUALITIES,
@@ -424,6 +425,7 @@ export function ChordBuilder({
   readOnly = false,
   allowExport = false,
   showSpecialModes = false,
+  customType = false,
   onChange,
 }: {
   content: ChordContent;
@@ -432,6 +434,7 @@ export function ChordBuilder({
   readOnly?: boolean;
   allowExport?: boolean;
   showSpecialModes?: boolean;
+  customType?: boolean;
   onChange?: (content: ChordContent) => void;
 }) {
   const storedKey = originalKeyOf(content);
@@ -442,11 +445,14 @@ export function ChordBuilder({
   const key = keyFromPc(pc, content.mode);
   const root = chordRootKey(content, key);
   const qualities = visibleChordQualityIds(showSpecialModes);
-  const check = validateChordShape(content, key, maxFret);
+  const check = validateChordShape(content, key, maxFret, customType ? { matchFormula: false } : undefined);
   const voicing = voicingFromFrets(content.frets);
   const lage = clampPosition(content.position ?? 0, maxFret);
   const [low, high] = lageWindow(lage, maxFret);
   const piece = voicing ? realizeChordContent(content, key, { maxFret, position: lage }) : null;
+  const chordName = customType
+    ? chordDisplayName(root.tonic, content.quality, naming, content.typeLabel)
+    : chordSymbol(root.tonic, content.quality, naming);
   const markers: FretMarker[] = [];
   for (let string = 0; string < 6; string++) {
     for (let fret = low; fret <= high; fret++) {
@@ -484,16 +490,29 @@ export function ChordBuilder({
             label: formatNote(keyFromPc(value, content.mode).tonic, naming),
           }))}
         />
-        <CompactSelect
-          toolbar
-          label="Akkordtyp"
-          value={content.quality}
-          onChange={(quality: ChordQuality) => onChange?.({ ...content, quality })}
-          options={qualities.map((id) => ({
-            value: id,
-            label: CHORD_QUALITIES[id].label,
-          }))}
-        />
+        {customType ? (
+          <label className="flex min-w-0 flex-col gap-1 text-[11px] text-muted-foreground">
+            Akkordtyp
+            <Input
+              aria-label="Akkordtyp"
+              className="h-8"
+              value={content.typeLabel ?? ""}
+              disabled={readOnly}
+              onChange={(event) => onChange?.({ ...content, typeLabel: event.target.value })}
+            />
+          </label>
+        ) : (
+          <CompactSelect
+            toolbar
+            label="Akkordtyp"
+            value={content.quality}
+            onChange={(quality: ChordQuality) => onChange?.({ ...content, quality })}
+            options={qualities.map((id) => ({
+              value: id,
+              label: CHORD_QUALITIES[id].label,
+            }))}
+          />
+        )}
       </div>
       <Fretboard
         markers={markers}
@@ -519,8 +538,9 @@ export function ChordBuilder({
           voicing={voicing}
           root={root.tonic}
           quality={content.quality}
-          name={chordSymbol(root.tonic, content.quality, naming)}
+          name={chordName}
           naming={naming}
+          {...(customType ? { labels: "builder" as const } : {})}
         />
       )}
       {piece && (
@@ -536,8 +556,8 @@ export function ChordBuilder({
             className="h-8"
             onClick={() =>
               downloadText(
-                `${chordSymbol(root.tonic, content.quality, naming) || "akkord"}.svg`,
-                tabSvg(piece, naming, chordSymbol(root.tonic, content.quality, naming)),
+                `${chordName || "akkord"}.svg`,
+                tabSvg(piece, naming, chordName),
                 "image/svg+xml",
               )
             }
@@ -549,8 +569,8 @@ export function ChordBuilder({
             className="h-8"
             onClick={() =>
               downloadText(
-                `${chordSymbol(root.tonic, content.quality, naming) || "akkord"}.pdf`,
-                tabPdf(piece, naming, chordSymbol(root.tonic, content.quality, naming)),
+                `${chordName || "akkord"}.pdf`,
+                tabPdf(piece, naming, chordName),
                 "application/pdf",
               )
             }

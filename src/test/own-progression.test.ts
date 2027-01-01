@@ -41,6 +41,7 @@ describe("own chord sequence", () => {
     const key = sequenceKey(0, "major");
     const saved = chordFromSaved(emptyChordContent(), key);
     expect(saved.frets).toEqual([null, 3, 2, 0, 1, 0]);
+    expect(saved.typeLabel).toBeUndefined();
     expect(chordSpecLabel(saved, key, "international")).toBe("C");
     const content = {
       mode: "major" as const,

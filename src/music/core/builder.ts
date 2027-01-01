@@ -330,7 +330,9 @@ export function validateChordShape(
   content: ChordContent,
   key: Key,
   maxFret = content.maxFret ?? 15,
+  options?: { matchFormula?: boolean },
 ): ChordCheck {
+  const matchFormula = options?.matchFormula !== false;
   const issues: string[] = [];
   const voicing = voicingFromFrets(content.frets);
   if (!voicing) {
@@ -341,7 +343,7 @@ export function validateChordShape(
       fingers: 0,
       span: 0,
       bassIsRoot: false,
-      missing: [...chordFormula(content.quality)],
+      missing: matchFormula ? [...chordFormula(content.quality)] : [],
     };
   }
   const rootPc = mod(notePc(key.tonic) + interval(content.root).semitones, 12);
@@ -353,24 +355,26 @@ export function validateChordShape(
     if (fret > maxFret) issues.push(`Saite ${string + 1}: Bund ${fret} liegt über dem Maximalbund.`);
     pcs.add(pcAt(string, fret));
   });
-  const chordPcs = formula.map((name) => mod(rootPc + interval(name).semitones, 12));
-  for (const pc of pcs) {
-    if (!chordPcs.includes(pc)) issues.push("Ein gegriffener Ton gehört nicht zum Akkord.");
-  }
-  const missing = required.filter(
-    (name) => !pcs.has(mod(rootPc + interval(name).semitones, 12)),
-  );
-  if (missing.length > 0) {
-    issues.push(`Es fehlen Akkordtöne: ${missing.join(", ")}.`);
+  const missing = matchFormula
+    ? required.filter((name) => !pcs.has(mod(rootPc + interval(name).semitones, 12)))
+    : [];
+  if (matchFormula) {
+    const chordPcs = formula.map((name) => mod(rootPc + interval(name).semitones, 12));
+    for (const pc of pcs) {
+      if (!chordPcs.includes(pc)) issues.push("Ein gegriffener Ton gehört nicht zum Akkord.");
+    }
+    if (missing.length > 0) {
+      issues.push(`Es fehlen Akkordtöne: ${missing.join(", ")}.`);
+    }
   }
   const span = voicing.highFret - voicing.lowFret;
   if (span > 4) issues.push("Die Griffspanne ist größer als vier Bünde.");
   if (voicing.fingers > 4) issues.push("Der Griff braucht mehr als vier Finger.");
   const bassIsRoot = voicing.bassPc === rootPc;
-  if (!content.allowInversion && !bassIsRoot) {
+  if (matchFormula && !content.allowInversion && !bassIsRoot) {
     issues.push("Der Bass soll der Grundton sein, außer Umkehrungen sind erlaubt.");
   }
-  const minStrings = formula.length <= 2 ? 2 : 3;
+  const minStrings = matchFormula ? (formula.length <= 2 ? 2 : 3) : 2;
   if (voicing.strings < minStrings) {
     issues.push(
       minStrings === 2 ? "Mindestens zwei Saiten sollen klingen." : "Mindestens drei Saiten sollen klingen.",

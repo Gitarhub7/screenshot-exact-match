@@ -97,20 +97,14 @@ describe("composition library", () => {
     expect(screen.getByRole("combobox", { name: "Taktart" })).toHaveValue("6/8");
   });
 
-  it("lets the chord builder choose root, power, sus, add and sevenths", () => {
+  it("lets the chord builder choose a root and a free type label", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Akkord" }));
     expect(screen.getByRole("combobox", { name: "Grundton" })).toBeInTheDocument();
-    const quality = screen.getByRole("combobox", { name: "Akkordtyp" });
-    expect(quality).toBeInTheDocument();
-    fireEvent.change(quality, { target: { value: "5" } });
-    expect(quality).toHaveValue("5");
-    fireEvent.change(quality, { target: { value: "sus4" } });
-    expect(quality).toHaveValue("sus4");
-    fireEvent.change(quality, { target: { value: "add9" } });
-    expect(quality).toHaveValue("add9");
-    fireEvent.change(quality, { target: { value: "7" } });
-    expect(quality).toHaveValue("7");
+    expect(screen.queryByRole("combobox", { name: "Akkordtyp" })).toBeNull();
+    const typeField = screen.getByRole("textbox", { name: "Akkordtyp" });
+    fireEvent.change(typeField, { target: { value: "Klangholz" } });
+    expect(typeField).toHaveValue("Klangholz");
     expect(screen.queryByRole("button", { name: "Neu" })).toBeNull();
     expect(screen.queryByText("Individuelle Akkordfolge")).toBeNull();
     expect(screen.queryByLabelText("BPM")).toBeNull();

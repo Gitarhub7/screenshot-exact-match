@@ -13,8 +13,7 @@ import {
 } from "@/lib/tab-scroll";
 import { readPlaybackBeat } from "@/music/audio/clock";
 import type { Naming } from "@/music/core/theory";
-import { ARTICULATION_LABELS, ARTICULATIONS } from "@/music/core/progression";
-import { chordSymbol } from "@/music/core/theory";
+import { ARTICULATION_LABELS, ARTICULATIONS, realizedChordSymbol } from "@/music/core/progression";
 import { STRING_COUNT, stringName } from "@/music/guitar/fretboard";
 import type { RealizedPiece } from "@/music/guitar/realize";
 import { buildTab, type TabBar } from "@/music/guitar/tab";
@@ -93,7 +92,7 @@ const TabStrip = memo(function TabStrip({
                   y={12}
                   className="fill-primary font-sans text-[12px] font-semibold"
                 >
-                  {chordSymbol(segment.resolved.root, segment.resolved.quality, naming)}
+                  {realizedChordSymbol(segment.chord, segment.resolved, naming)}
                 </text>
               );
             })}

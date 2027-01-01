@@ -430,7 +430,12 @@ function ChordSlotDialog({
                       setPosition(chord.position ?? DEFAULT_OWN_POSITION);
                     }}
                   >
-                    {item.title}
+                    <span className="block font-medium">{item.title}</span>
+                    {item.chord && (
+                      <span className="block text-xs text-muted-foreground">
+                        {chordSpecLabel(chordFromSaved(item.chord, key), key, naming)}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}

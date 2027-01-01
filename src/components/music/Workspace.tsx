@@ -99,6 +99,7 @@ import {
   VARIANTS,
   clampBpm,
   isOwnProgression,
+  realizedChordSymbol,
   romanNumeral,
 } from "@/music/core/progression";
 import {
@@ -108,7 +109,6 @@ import {
   visibleChordQualityIds,
   type ChordToneRole,
   allKeys,
-  chordSymbol,
   formatKey,
   isChordQuality,
   isIntervalName,
@@ -371,7 +371,7 @@ export function Workspace({
     () =>
       piece
         ? piece.segments.map((segment) => {
-            const chordName = chordSymbol(segment.resolved.root, segment.resolved.quality, naming);
+            const chordName = realizedChordSymbol(segment.chord, segment.resolved, naming);
             return {
               segment,
               caption: romanNumeral(segment.chord, mode),

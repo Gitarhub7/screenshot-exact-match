@@ -6,7 +6,8 @@ import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { PracticeTabs } from "@/components/music/PracticeTabs";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { FretboardLayers } from "@/lib/fretboard-layers";
-import { chordRolePc, chordSymbol, type ChordToneRole, type Naming } from "@/music/core/theory";
+import { realizedChordSymbol } from "@/music/core/progression";
+import { chordRolePc, type ChordToneRole, type Naming } from "@/music/core/theory";
 import { defaultPracticeTabRole, type PracticeTabSet } from "@/music/guitar/practice-tabs";
 import type { RealizedPiece, RealizedSegment } from "@/music/guitar/realize";
 import type { FretMarker } from "@/music/guitar/tab";
@@ -120,7 +121,7 @@ export const FretboardBox = memo(function FretboardBox({
       {diagrams.map(({ segment, caption, editLabel, onEdit }, diagramIndex) => {
         const current = segment.index === focusIndex;
         const next = nextIndex === segment.index && !current;
-        const chordName = chordSymbol(segment.resolved.root, segment.resolved.quality, naming);
+        const chordName = realizedChordSymbol(segment.chord, segment.resolved, naming);
         return (
           <div key={segment.index} className="flex shrink-0 flex-col items-center gap-1">
             <ChordDiagram

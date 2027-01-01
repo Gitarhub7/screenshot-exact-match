@@ -52,7 +52,7 @@ function emptyDrafts(): CompositionDrafts {
   return {
     lick: { title: defaultCompositionTitle("lick"), content: emptyLickContent("lick") },
     solo: { title: defaultCompositionTitle("solo"), content: emptyLickContent("solo") },
-    akkord: { title: defaultCompositionTitle("akkord"), content: emptyChordContent() },
+    akkord: { title: defaultCompositionTitle("akkord"), content: { ...emptyChordContent(), typeLabel: "" } },
     folge: { title: folge.title, draft: folge },
   };
 }
@@ -345,7 +345,7 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
               naming={naming}
               maxFret={maxFret}
               allowExport
-              showSpecialModes={showSpecialModes}
+              customType
               onChange={(content: ChordContent) =>
                 setDrafts((current) => ({ ...current, akkord: { ...current.akkord, content } }))
               }

@@ -8,6 +8,7 @@ import {
   type OwnChordBeats,
   type ProgressionContent,
   METERS,
+  chordSpecSymbol,
   defaultOwnBeatsForMeter,
   isOwnChordBeats,
   ownSequenceBars,
@@ -17,13 +18,11 @@ import {
   type Key,
   type Mode,
   type Naming,
-  chordSymbol,
   intervalFromSemitones,
   keyFromPc,
   keyId,
   notePc,
   parseKeyId,
-  transpose,
 } from "@/music/core/theory";
 import { encodeProgression } from "@/lib/workspace-params";
 
@@ -160,6 +159,7 @@ export function normalizeOwnChord(chord: ChordSpec): ChordSpec {
     position: chord.position ?? DEFAULT_OWN_POSITION,
   };
   if (chord.frets && chord.frets.length === 6) next.frets = [...chord.frets];
+  if (chord.typeLabel !== undefined) next.typeLabel = chord.typeLabel;
   return next;
 }
 
@@ -197,11 +197,12 @@ export function chordFromSaved(content: ChordContent, key: Key): ChordSpec {
     position: content.position ?? DEFAULT_OWN_POSITION,
     frets: [...content.frets],
   };
+  if (content.typeLabel !== undefined) chord.typeLabel = content.typeLabel;
   return chord;
 }
 
 export function chordSpecLabel(spec: ChordSpec, key: Key, naming: Naming): string {
-  return chordSymbol(transpose(key.tonic, spec.root), spec.quality, naming);
+  return chordSpecSymbol(key, spec, naming);
 }
 
 export function ownPracticeHref(content: ProgressionContent, key: Key, meter?: Meter): string {

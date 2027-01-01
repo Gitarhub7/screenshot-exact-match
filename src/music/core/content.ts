@@ -49,6 +49,7 @@ const chordSpecSchema = z.object({
   beats: ownBeatsSchema.optional(),
   position: z.number().int().min(0).max(24).optional(),
   frets: z.array(fretSchema).length(6).optional(),
+  typeLabel: z.string().optional(),
 });
 
 export const progressionContentSchema = z.object({
@@ -137,6 +138,8 @@ export interface ChordContent {
   guitarType?: "western" | "electric";
   techniques?: string[];
   allowInversion?: boolean;
+  /** Free recognition label for a custom composition chord. Absent on older saves. */
+  typeLabel?: string;
 }
 
 export const chordContentSchema = z.object({
@@ -151,6 +154,7 @@ export const chordContentSchema = z.object({
   guitarType: z.enum(["western", "electric"]).optional(),
   techniques: z.array(z.string()).optional(),
   allowInversion: z.boolean().optional(),
+  typeLabel: z.string().optional(),
 });
 
 export interface ExerciseContent {

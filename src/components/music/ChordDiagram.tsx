@@ -7,6 +7,8 @@ import {
   chordNotes,
   formatNote,
   functionOverChord,
+  intervalFromSemitones,
+  mod,
   notePc,
 } from "@/music/core/theory";
 import { pcAt } from "@/music/guitar/fretboard";
@@ -21,7 +23,7 @@ interface Props {
   caption?: string;
   active?: boolean;
   next?: boolean;
-  labels?: LabelMode;
+  labels?: LabelMode | "builder";
   naming?: Naming;
   onClick?: () => void;
   /** Pitch class of a fixed exercise target tone; matching grip notes are marked. */
@@ -30,15 +32,22 @@ interface Props {
   compact?: boolean;
 }
 
+/** Builder grip: root and its octaves as the note name, every other tone as an interval. */
+export function builderDiagramLabel(pc: number, root: Note, naming: Naming): string {
+  if (pc === notePc(root)) return formatNote(root, naming);
+  return intervalFromSemitones(mod(pc - notePc(root), 12));
+}
+
 function markerLabel(
   string: number,
   fret: number,
   root: Note,
   quality: ChordQuality,
-  labels: LabelMode,
+  labels: LabelMode | "builder",
   naming: Naming,
 ): string {
   const pc = pcAt(string, fret);
+  if (labels === "builder") return builderDiagramLabel(pc, root, naming);
   if (labels === "intervals") return functionOverChord(root, quality, pc);
   const note = chordNotes(root, quality).find((entry) => notePc(entry) === pc);
   return note ? formatNote(note, naming) : functionOverChord(root, quality, pc);

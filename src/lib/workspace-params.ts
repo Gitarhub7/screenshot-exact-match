@@ -22,9 +22,17 @@ function decodeFrets(text: string | undefined): (number | null)[] | undefined {
 
 function encodeChord(chord: ProgressionContent["chords"][number]): string {
   let text = `${chord.root}.${chord.quality}`;
-  if (chord.beats !== undefined || chord.position !== undefined || chord.frets) {
+  if (
+    chord.beats !== undefined ||
+    chord.position !== undefined ||
+    chord.frets ||
+    chord.typeLabel !== undefined
+  ) {
     text += `@${chord.beats ?? 4}@${chord.position ?? 0}`;
-    if (chord.frets) text += `@${encodeFrets(chord.frets)}`;
+    if (chord.frets || chord.typeLabel !== undefined) {
+      text += `@${chord.frets ? encodeFrets(chord.frets) : ""}`;
+    }
+    if (chord.typeLabel !== undefined) text += `@${encodeURIComponent(chord.typeLabel)}`;
   }
   return text;
 }
@@ -60,13 +68,20 @@ export function decodeProgression(text: string | undefined): ProgressionContent 
   }
   if (!list) return null;
   const chords = list.split("_").map((entry) => {
-    const [spec, beatsText, positionText, fretsText] = entry.split("@");
+    const [spec, beatsText, positionText, fretsText, typeText] = entry.split("@");
     const [root, quality] = (spec ?? "").split(".");
     const chord: Record<string, unknown> = { root, quality };
     if (beatsText !== undefined) chord["beats"] = Number(beatsText);
     if (positionText !== undefined) chord["position"] = Number(positionText);
     const frets = decodeFrets(fretsText);
     if (frets) chord["frets"] = frets;
+    if (typeText !== undefined) {
+      try {
+        chord["typeLabel"] = decodeURIComponent(typeText);
+      } catch {
+        chord["typeLabel"] = typeText;
+      }
+    }
     return chord;
   });
   return parseProgressionContent({
