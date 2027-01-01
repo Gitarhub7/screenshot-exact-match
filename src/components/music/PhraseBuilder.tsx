@@ -26,7 +26,10 @@ import {
   lickMeter,
   markTarget,
   originalKeyOf,
+  parseMelodyBars,
   removeLastEvent,
+  setLickBars,
+  changeLickMeter,
   syncLickTiming,
   toggleChordFret,
   validateChordShape,
@@ -102,6 +105,12 @@ export function MelodyBuilder({
   const [pending, setPending] = useState<Articulation | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [beat, setBeat] = useState<number | null>(null);
+  const [barDraft, setBarDraft] = useState(String(lickBars(content)));
+  const [barError, setBarError] = useState<string | null>(null);
+  useEffect(() => {
+    setBarDraft(String(lickBars(content)));
+    setBarError(null);
+  }, [content.bars, content.beats, content.meter, content.events]);
   const key = useMemo(() => keyFromPc(pc, content.mode), [pc, content.mode]);
   const lage = clampPosition(position, maxFret);
   const piece = useMemo(() => {
@@ -139,6 +148,21 @@ export function MelodyBuilder({
   };
 
   const patch = (next: LickContent) => onChange?.(syncLickTiming(next));
+  const applyBars = (bars: number) => {
+    const next = setLickBars(content, bars);
+    onChange?.(next);
+    setBarDraft(String(lickBars(next)));
+    setBarError(null);
+  };
+  const commitBarDraft = () => {
+    const parsed = parseMelodyBars(barDraft);
+    if (!parsed.ok) {
+      setBarError(parsed.message);
+      setBarDraft(String(lickBars(content)));
+      return;
+    }
+    applyBars(parsed.bars);
+  };
   const lastIndex = lastSoundingIndex(content.events);
   const lastNote = lastIndex >= 0 ? content.events[lastIndex] : undefined;
   const realizedLast = piece?.notes.at(-1);
@@ -242,16 +266,60 @@ export function MelodyBuilder({
             toolbar
             label="Taktart"
             value={lickMeter(content)}
-            onChange={(meter: Meter) => patch({ ...content, meter })}
+            onChange={(meter: Meter) => onChange?.(changeLickMeter(content, meter))}
             options={METER_IDS.filter((id) => id === "4/4" || id === "6/8").map((id) => ({
               value: id,
               label: id,
             }))}
           />
         )}
-        <p className="flex h-11 items-center text-sm text-muted-foreground">
-          {lickBars(content)} {lickBars(content) === 1 ? "Takt" : "Takte"}
-        </p>
+        {!readOnly ? (
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[11px] text-muted-foreground">Takte</span>
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Taktzahl">
+              {[1, 2, 3, 4].map((bars) => (
+                <button
+                  key={bars}
+                  type="button"
+                  aria-pressed={lickBars(content) === bars}
+                  aria-label={`${bars} ${bars === 1 ? "Takt" : "Takte"}`}
+                  onClick={() => applyBars(bars)}
+                  className={cn(
+                    "h-11 min-w-11 rounded-md border px-2 text-sm font-semibold",
+                    lickBars(content) === bars
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-secondary",
+                  )}
+                >
+                  {bars}
+                </button>
+              ))}
+              <Input
+                aria-label="Takte"
+                inputMode="numeric"
+                className="h-11 w-16"
+                value={barDraft}
+                onChange={(event) => setBarDraft(event.target.value)}
+                onBlur={commitBarDraft}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    commitBarDraft();
+                  }
+                }}
+              />
+            </div>
+            {barError && (
+              <p className="text-xs text-destructive" role="alert">
+                {barError}
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="flex h-11 items-center text-sm text-muted-foreground">
+            {lickBars(content)} {lickBars(content) === 1 ? "Takt" : "Takte"}
+          </p>
+        )}
         {!readOnly && (
           <CompactSelect
             toolbar

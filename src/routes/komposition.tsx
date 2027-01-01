@@ -7,7 +7,16 @@ import { str } from "@/lib/workspace-params";
 function parseCompositionSearch(search: Record<string, unknown>): CompositionSearch {
   const art = search["art"];
   const parsed: CompositionSearch = {};
-  if (art === "lick" || art === "solo" || art === "akkord" || art === "folge") parsed.art = art;
+  if (
+    art === "lick" ||
+    art === "riff" ||
+    art === "solo" ||
+    art === "akkord" ||
+    art === "folge" ||
+    art === "song"
+  ) {
+    parsed.art = art;
+  }
   const id = str(search["id"]);
   if (id) parsed.id = id;
   return parsed;
@@ -19,7 +28,7 @@ export const Route = createFileRoute("/komposition")({
       { title: `Komposition – ${APP_NAME}` },
       {
         name: "description",
-        content: "Eigene Licks, Solos und Akkordgriffe im Builder setzen.",
+        content: "Eigene Licks, Riffs, Solos, Akkorde, Akkordfolgen und Songs im Builder setzen.",
       },
     ],
   }),

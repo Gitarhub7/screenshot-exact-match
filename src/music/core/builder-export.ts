@@ -45,9 +45,9 @@ export function tabSvg(piece: RealizedPiece, naming: Naming, title: string): str
   return parts.join("");
 }
 
-export function tabPdf(piece: RealizedPiece, naming: Naming, title: string): string {
+export function tabTextLines(piece: RealizedPiece, naming: Naming): string[] {
   const bars = buildTab(piece);
-  const lines = [title, ""];
+  const lines: string[] = [];
   for (const bar of bars) {
     lines.push(`Takt ${bar.index + 1}`);
     for (let string = STRING_COUNT - 1; string >= 0; string--) {
@@ -59,7 +59,32 @@ export function tabPdf(piece: RealizedPiece, naming: Naming, title: string): str
     }
     lines.push("");
   }
+  return lines;
+}
+
+export function tabPdf(piece: RealizedPiece, naming: Naming, title: string): string {
+  return pdfFromLines([title, "", ...tabTextLines(piece, naming)]);
+}
+
+export function pdfFromLines(lines: string[]): string {
   return simplePdf(lines);
+}
+
+export function svgFromLines(title: string, lines: string[]): string {
+  const width = Math.max(320, ...lines.map((line) => 24 + line.length * 7), title.length * 8);
+  const height = 48 + lines.length * 16;
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    `<rect width="100%" height="100%" fill="#f6efe4"/>`,
+    `<text x="12" y="22" font-family="sans-serif" font-size="16" fill="#3b2a1a">${escapeXml(title)}</text>`,
+  ];
+  lines.forEach((line, index) => {
+    parts.push(
+      `<text x="12" y="${44 + index * 16}" font-family="monospace" font-size="12" fill="#2a1c12">${escapeXml(line)}</text>`,
+    );
+  });
+  parts.push("</svg>");
+  return parts.join("");
 }
 
 function escapeXml(value: string): string {

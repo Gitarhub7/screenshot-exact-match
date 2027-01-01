@@ -104,8 +104,10 @@ describe("composition chord builder labels", () => {
     const { writeCompositionDrafts } = await import("@/lib/saved-compositions");
     const { emptyLickContent } = await import("@/music/core/builder");
     const { emptyOwnDraft } = await import("@/lib/own-progression");
+    const { emptySongDraft } = await import("@/lib/song");
     writeCompositionDrafts("guest", {
       lick: { title: "Eigenes Lick", content: emptyLickContent("lick") },
+      riff: { title: "Eigenes Riff", content: emptyLickContent("riff"), repeats: 1 },
       solo: { title: "Eigenes Solo", content: emptyLickContent("solo") },
       akkord: {
         title: "D Beispiel",
@@ -117,6 +119,7 @@ describe("composition chord builder labels", () => {
         },
       },
       folge: { title: "Eigene Akkordfolge", draft: emptyOwnDraft() },
+      song: emptySongDraft(),
     });
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Akkord" }));

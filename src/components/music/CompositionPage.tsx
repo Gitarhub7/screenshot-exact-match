@@ -3,11 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { AppHeader } from "@/components/AppHeader";
 import { OwnProgressionEditor } from "@/components/music/OwnProgressionEditor";
 import { ChordBuilder, MelodyBuilder } from "@/components/music/PhraseBuilder";
+import { SongBuilder } from "@/components/music/SongBuilder";
 import { PageHeader, Panel, Segmented } from "@/components/music/controls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useGuitar } from "@/hooks/use-guitar";
-import { emptyChordContent, emptyLickContent } from "@/music/core/builder";
+import { emptyChordContent, emptyLickContent, parseMelodyRepeats } from "@/music/core/builder";
 import { usePageContent } from "@/hooks/use-page-content";
 import { fieldText } from "@/lib/page-content";
 import { authUserQuery } from "@/lib/data";
@@ -33,6 +34,11 @@ import {
   type SavedComposition,
 } from "@/lib/saved-compositions";
 import {
+  compactSongContent,
+  emptySongDraft,
+  songHasPlayableTrack,
+} from "@/lib/song";
+import {
   loadSavedProgressions,
   persistDeleteProgression,
   persistProgression,
@@ -51,17 +57,25 @@ function emptyDrafts(): CompositionDrafts {
   const folge = emptyOwnDraft();
   return {
     lick: { title: defaultCompositionTitle("lick"), content: emptyLickContent("lick") },
+    riff: { title: defaultCompositionTitle("riff"), content: emptyLickContent("riff"), repeats: 1 },
     solo: { title: defaultCompositionTitle("solo"), content: emptyLickContent("solo") },
     akkord: { title: defaultCompositionTitle("akkord"), content: { ...emptyChordContent(), typeLabel: "" } },
     folge: { title: folge.title, draft: folge },
+    song: emptySongDraft(),
   };
 }
 
 function kindLabel(kind: CompositionKind): string {
   if (kind === "solo") return "Solo";
+  if (kind === "riff") return "Riff";
   if (kind === "akkord") return "Akkord";
   if (kind === "folge") return "Akkordfolge";
+  if (kind === "song") return "Song";
   return "Lick";
+}
+
+function isMelodyKind(kind: CompositionKind): kind is "lick" | "riff" | "solo" {
+  return kind === "lick" || kind === "riff" || kind === "solo";
 }
 
 export function CompositionPage({ search }: { search?: CompositionSearch }) {
@@ -77,6 +91,8 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
   const [draftState, setDraftState] = useState("Entwurf bereit");
   const [busy, setBusy] = useState(false);
   const [sequenceEpoch, setSequenceEpoch] = useState(0);
+  const [repeatDraft, setRepeatDraft] = useState("1");
+  const [repeatError, setRepeatError] = useState<string | null>(null);
   const holdDraftState = useRef(false);
 
   useEffect(() => {
@@ -87,6 +103,11 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
     setLibrary(loadSavedCompositions(user?.id));
     void loadSavedProgressions(user?.id).then(setSequences);
   }, [authPending, ownerId, user?.id]);
+
+  useEffect(() => {
+    setRepeatDraft(String(drafts.riff.repeats ?? 1));
+    setRepeatError(null);
+  }, [drafts.riff.repeats]);
 
   useEffect(() => {
     if (authPending) return;
@@ -114,15 +135,7 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
     if (!item) return;
     setActiveId(item.id);
     setKind(item.kind);
-    setDrafts((current) => {
-      if (item.kind === "akkord" && item.chord) {
-        return { ...current, akkord: { title: item.title, content: item.chord } };
-      }
-      if (item.lick) {
-        return { ...current, [item.kind]: { title: item.title, content: item.lick } };
-      }
-      return current;
-    });
+    setDrafts((current) => applySavedItem(current, item));
   }, [authPending, search?.art, search?.id, user?.id]);
 
   useEffect(() => {
@@ -142,14 +155,20 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
       ? drafts.akkord.title
       : kind === "solo"
         ? drafts.solo.title
-        : kind === "folge"
-          ? drafts.folge.title
-          : drafts.lick.title;
+        : kind === "riff"
+          ? drafts.riff.title
+          : kind === "folge"
+            ? drafts.folge.title
+            : kind === "song"
+              ? drafts.song.title
+              : drafts.lick.title;
 
   const setTitle = (next: string) => {
     setDrafts((current) => {
       if (kind === "akkord") return { ...current, akkord: { ...current.akkord, title: next } };
       if (kind === "solo") return { ...current, solo: { ...current.solo, title: next } };
+      if (kind === "riff") return { ...current, riff: { ...current.riff, title: next } };
+      if (kind === "song") return { ...current, song: { ...current.song, title: next } };
       if (kind === "folge") {
         return {
           ...current,
@@ -198,6 +217,26 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
       await saveSequence(drafts.folge.draft);
       return;
     }
+    if (kind === "song") {
+      const content = compactSongContent(drafts.song.content);
+      if (!songHasPlayableTrack(content)) {
+        holdDraftState.current = true;
+        setDraftState("Wähle mindestens eine Spur in einem Abschnitt, bevor du den Song speicherst.");
+        return;
+      }
+      const saved = saveComposition(ownerId, {
+        ...(activeId ? { id: activeId } : {}),
+        kind: "song",
+        title: drafts.song.title,
+        song: content,
+      });
+      setActiveId(saved.id);
+      setDrafts((current) => ({ ...current, song: { ...current.song, content } }));
+      setLibrary(loadSavedCompositions(user?.id));
+      holdDraftState.current = true;
+      setDraftState("In der Bibliothek gespeichert");
+      return;
+    }
     const payload =
       kind === "akkord"
         ? {
@@ -209,8 +248,11 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
         : {
             ...(activeId ? { id: activeId } : {}),
             kind,
-            title: kind === "solo" ? drafts.solo.title : drafts.lick.title,
-            lick: kind === "solo" ? drafts.solo.content : drafts.lick.content,
+            title:
+              kind === "solo" ? drafts.solo.title : kind === "riff" ? drafts.riff.title : drafts.lick.title,
+            lick:
+              kind === "solo" ? drafts.solo.content : kind === "riff" ? drafts.riff.content : drafts.lick.content,
+            ...(kind === "riff" ? { repeats: drafts.riff.repeats ?? 1 } : {}),
           };
     const saved = saveComposition(ownerId, payload);
     setActiveId(saved.id);
@@ -223,13 +265,7 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
     setActiveId(item.id);
     setKind(item.kind);
     holdDraftState.current = true;
-    setDrafts((current) => {
-      if (item.kind === "akkord" && item.chord) {
-        return { ...current, akkord: { title: item.title, content: item.chord } };
-      }
-      if (!item.lick) return current;
-      return { ...current, [item.kind]: { title: item.title, content: item.lick } };
-    });
+    setDrafts((current) => applySavedItem(current, item));
     setDraftState("Gespeicherten Tab geöffnet");
   };
 
@@ -255,6 +291,20 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
     }));
   };
 
+  const commitRepeats = () => {
+    const parsed = parseMelodyRepeats(repeatDraft);
+    if (!parsed.ok) {
+      setRepeatError(parsed.message);
+      setRepeatDraft(String(drafts.riff.repeats ?? 1));
+      return;
+    }
+    setRepeatError(null);
+    setDrafts((current) => ({ ...current, riff: { ...current.riff, repeats: parsed.repeats } }));
+  };
+
+  const melodyContent =
+    kind === "solo" ? drafts.solo.content : kind === "riff" ? drafts.riff.content : drafts.lick.content;
+
   return (
     <div className="min-h-screen overflow-x-hidden pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-24">
       <AppHeader />
@@ -264,13 +314,13 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
           lead={fieldText(
             page,
             "lead",
-            "Baue eigene Licks, Solos, Akkordgriffe und Akkordfolgen. Tippe Töne, höre die Idee und exportiere den Tab.",
+            "Baue eigene Licks, Riffs, Solos, Akkordgriffe, Akkordfolgen und Songs. Tippe Töne, höre die Idee und exportiere den Tab.",
           )}
         />
         <Segmented
           variant="switch"
           label="Kompositionsart"
-          className="flex w-full sm:inline-flex sm:w-auto [&>button]:flex-auto sm:[&>button]:flex-none"
+          className="flex w-full flex-wrap sm:inline-flex sm:w-auto [&>button]:flex-auto sm:[&>button]:flex-none"
           value={kind}
           onChange={(next) => {
             setKind(next);
@@ -278,9 +328,11 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
           }}
           options={[
             { value: "lick", label: "Lick" },
+            { value: "riff", label: "Riff" },
             { value: "solo", label: "Solo" },
             { value: "akkord", label: "Akkord" },
             { value: "folge", label: "Akkordfolge" },
+            { value: "song", label: "Song" },
           ]}
         />
         <Panel
@@ -289,9 +341,13 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
               ? "Eigener Akkord"
               : kind === "solo"
                 ? "Eigenes Solo"
-                : kind === "folge"
-                  ? "Eigene Akkordfolge"
-                  : "Eigenes Lick"
+                : kind === "riff"
+                  ? "Eigenes Riff"
+                  : kind === "folge"
+                    ? "Eigene Akkordfolge"
+                    : kind === "song"
+                      ? "Eigener Song"
+                      : "Eigenes Lick"
           }
         >
           {kind !== "folge" && (
@@ -305,6 +361,25 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
                   onChange={(event) => setTitle(event.target.value)}
                 />
               </label>
+              {kind === "riff" && (
+                <label className="w-28 text-sm">
+                  Wiederholung
+                  <Input
+                    aria-label="Wiederholung"
+                    className="mt-1 h-11"
+                    inputMode="numeric"
+                    value={repeatDraft}
+                    onChange={(event) => setRepeatDraft(event.target.value)}
+                    onBlur={commitRepeats}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        commitRepeats();
+                      }
+                    }}
+                  />
+                </label>
+              )}
               <Button className="h-11" disabled={busy} onClick={() => void saveCurrent()}>
                 Speichern
               </Button>
@@ -312,6 +387,18 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
                 {draftState}
               </p>
             </div>
+          )}
+          {kind === "riff" && (
+            <p className="mb-3 text-sm text-muted-foreground">
+              {(drafts.riff.repeats ?? 1) === 1
+                ? "1× spielen"
+                : `${drafts.riff.repeats ?? 1}× spielen`}
+            </p>
+          )}
+          {repeatError && kind === "riff" && (
+            <p className="mb-3 text-xs text-destructive" role="alert">
+              {repeatError}
+            </p>
           )}
           {kind === "folge" && (
             <p className="mb-3 text-xs text-muted-foreground" role="status">
@@ -350,10 +437,24 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
                 setDrafts((current) => ({ ...current, akkord: { ...current.akkord, content } }))
               }
             />
+          ) : kind === "song" ? (
+            <SongBuilder
+              draft={drafts.song}
+              naming={naming}
+              maxFret={maxFret}
+              guitarType={guitarType}
+              library={library}
+              sequences={sequences}
+              onChange={(song) => setDrafts((current) => ({ ...current, song }))}
+              onCreateKind={(next) => {
+                setKind(next);
+                setActiveId(undefined);
+              }}
+            />
           ) : (
             <MelodyBuilder
               title={title}
-              content={kind === "solo" ? drafts.solo.content : drafts.lick.content}
+              content={melodyContent}
               naming={naming}
               maxFret={maxFret}
               guitarType={guitarType}
@@ -362,7 +463,9 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
                 setDrafts((current) =>
                   kind === "solo"
                     ? { ...current, solo: { ...current.solo, content } }
-                    : { ...current, lick: { ...current.lick, content } },
+                    : kind === "riff"
+                      ? { ...current, riff: { ...current.riff, content } }
+                      : { ...current, lick: { ...current.lick, content } },
                 )
               }
             />
@@ -370,7 +473,7 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
         </Panel>
         <Panel
           title="Eigene Bibliothek"
-          hint="Gespeicherte Licks, Solos, Akkorde und Akkordfolgen öffnest du hier wieder."
+          hint="Gespeicherte Licks, Riffs, Solos, Akkorde, Akkordfolgen und Songs öffnest du hier wieder."
         >
           {library.length === 0 && sequences.length === 0 ? (
             <p className="text-sm text-muted-foreground">Noch nichts gespeichert.</p>
@@ -383,7 +486,10 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
                 >
                   <div>
                     <p className="font-medium">{item.title}</p>
-                    <p className="text-xs text-muted-foreground">{kindLabel(item.kind)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {kindLabel(item.kind)}
+                      {item.kind === "riff" && item.repeats ? ` · ${item.repeats}×` : ""}
+                    </p>
                   </div>
                   <div className="flex gap-2">
                     <Button
@@ -449,4 +555,23 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
       </main>
     </div>
   );
+}
+
+function applySavedItem(current: CompositionDrafts, item: SavedComposition): CompositionDrafts {
+  if (item.kind === "akkord" && item.chord) {
+    return { ...current, akkord: { title: item.title, content: item.chord } };
+  }
+  if (item.kind === "song" && item.song) {
+    return { ...current, song: { title: item.title, content: item.song } };
+  }
+  if (item.lick && isMelodyKind(item.kind)) {
+    if (item.kind === "riff") {
+      return {
+        ...current,
+        riff: { title: item.title, content: item.lick, repeats: item.repeats ?? 1 },
+      };
+    }
+    return { ...current, [item.kind]: { title: item.title, content: item.lick } };
+  }
+  return current;
 }

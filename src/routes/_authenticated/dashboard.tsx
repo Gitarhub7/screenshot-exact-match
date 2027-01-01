@@ -229,10 +229,10 @@ function Dashboard() {
         )}
       />
 
-      <Panel title="Eigene Bibliothek" hint="Gespeicherte Licks, Solos und Akkorde aus der Komposition." className="mb-5 dashboard-panel">
+      <Panel title="Eigene Bibliothek" hint="Gespeicherte Licks, Riffs, Solos, Akkorde und Songs aus der Komposition." className="mb-5 dashboard-panel">
         {library.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Noch keine eigenen Tabs. In der Komposition speicherst du Lick, Solo oder Akkord.
+            Noch keine eigenen Tabs. In der Komposition speicherst du Lick, Riff, Solo, Akkord oder Song.
           </p>
         ) : (
           <ul className="space-y-2">
@@ -241,7 +241,15 @@ function Dashboard() {
                 <span>
                   {item.title}
                   <span className="ml-2 text-xs text-muted-foreground">
-                    {item.kind === "akkord" ? "Akkord" : item.kind === "solo" ? "Solo" : "Lick"}
+                    {item.kind === "akkord"
+                      ? "Akkord"
+                      : item.kind === "solo"
+                        ? "Solo"
+                        : item.kind === "riff"
+                          ? "Riff"
+                          : item.kind === "song"
+                            ? "Song"
+                            : "Lick"}
                   </span>
                 </span>
                 <Button asChild variant="secondary" className="h-10">
@@ -313,7 +321,7 @@ function Dashboard() {
               Komposition
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Eigene Licks, Solos und Akkorde schreiben und in der Bibliothek öffnen.
+              Eigene Licks, Riffs, Solos, Akkorde und Songs schreiben und in der Bibliothek öffnen.
             </p>
             <p className="mt-3 text-xs font-medium tracking-wide text-primary/90">
               {library.length} gespeicherte Tabs

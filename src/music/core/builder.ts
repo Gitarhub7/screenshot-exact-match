@@ -142,28 +142,110 @@ export function lickMeter(content: LickContent): Meter {
   return content.meter ?? "4/4";
 }
 
+/** Technical ceiling well above usual solo lengths. */
+export const MELODY_BAR_MAX = 64;
+export const MELODY_REPEAT_MAX = 16;
+
+export function melodyBarMessage(): string {
+  return `Bitte eine Taktzahl zwischen 1 und ${MELODY_BAR_MAX} eingeben.`;
+}
+
+export function parseMelodyBars(raw: string): { ok: true; bars: number } | { ok: false; message: string } {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return { ok: false, message: melodyBarMessage() };
+  const bars = Number(trimmed);
+  if (!Number.isInteger(bars) || bars < 1 || bars > MELODY_BAR_MAX) {
+    return { ok: false, message: melodyBarMessage() };
+  }
+  return { ok: true, bars };
+}
+
+export function parseMelodyRepeats(
+  raw: string,
+): { ok: true; repeats: number } | { ok: false; message: string } {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return { ok: false, message: `Bitte eine Wiederholung zwischen 1 und ${MELODY_REPEAT_MAX} eingeben.` };
+  }
+  const repeats = Number(trimmed);
+  if (!Number.isInteger(repeats) || repeats < 1 || repeats > MELODY_REPEAT_MAX) {
+    return { ok: false, message: `Bitte eine Wiederholung zwischen 1 und ${MELODY_REPEAT_MAX} eingeben.` };
+  }
+  return { ok: true, repeats };
+}
+
 /** Sounding length in quarter-note beats, at least the stored form. */
 export function lickDurationBeats(content: LickContent): number {
   return Math.max(content.beats, nextEventStart(content.events));
 }
 
-/** Bar count follows the sounding duration and the meter. */
+function barsFromBeats(beats: number, beatsPerBar: number): number {
+  return Math.max(1, Math.ceil(beats / beatsPerBar - 1e-9));
+}
+
+/** Chosen form length, never shorter than the written notes and rests. */
 export function lickBars(content: LickContent): number {
   const beatsPerBar = METERS[lickMeter(content)].beatsPerBar;
-  return Math.max(1, Math.ceil(lickDurationBeats(content) / beatsPerBar - 1e-9));
+  const musicalBeats = lickDurationBeats(content);
+  const fromDuration = barsFromBeats(musicalBeats, beatsPerBar);
+  const stored = content.bars && content.bars >= 1 ? content.bars : fromDuration;
+  if (stored > fromDuration && musicalBeats + 1e-9 >= stored * beatsPerBar) {
+    return Math.min(MELODY_BAR_MAX, stored);
+  }
+  return Math.min(MELODY_BAR_MAX, fromDuration);
 }
 
 export function lickBeats(content: LickContent): number {
   return lickBars(content) * METERS[lickMeter(content)].beatsPerBar;
 }
 
-/** Writes bars from the musical duration and meter. Beats stay the unpadded form length. */
+/**
+ * Keeps the chosen form length and grows it when notes or rests run past the end.
+ * Beats stay the unpadded musical length, at least the chosen bars.
+ */
 export function syncLickTiming(content: LickContent): LickContent {
   const meter = lickMeter(content);
   const beatsPerBar = METERS[meter].beatsPerBar;
-  const beats = Math.max(lickDurationBeats(content), beatsPerBar);
-  const bars = Math.max(1, Math.ceil(beats / beatsPerBar - 1e-9));
-  return { ...content, meter, bars, beats };
+  const eventEnd = nextEventStart(content.events);
+  const requestedBars =
+    content.bars && content.bars >= 1 ? Math.min(MELODY_BAR_MAX, Math.round(content.bars)) : 0;
+  const musicalBeats = Math.max(content.beats, eventEnd, beatsPerBar);
+  const neededBars = barsFromBeats(Math.max(musicalBeats, eventEnd), beatsPerBar);
+  const paddedForm =
+    requestedBars > neededBars && musicalBeats + 1e-9 >= requestedBars * beatsPerBar;
+  const bars = Math.min(MELODY_BAR_MAX, paddedForm ? requestedBars : neededBars);
+  const beats = paddedForm ? Math.max(musicalBeats, requestedBars * beatsPerBar) : musicalBeats;
+  return { ...content, meter, bars, beats: Math.max(beats, eventEnd) };
+}
+
+/** Sets the form length. Content past the chosen bars grows the count instead of being cut. */
+export function setLickBars(content: LickContent, bars: number): LickContent {
+  const meter = lickMeter(content);
+  const beatsPerBar = METERS[meter].beatsPerBar;
+  const eventEnd = nextEventStart(content.events);
+  const neededBars = barsFromBeats(Math.max(eventEnd, beatsPerBar), beatsPerBar);
+  const nextBars = Math.min(MELODY_BAR_MAX, Math.max(1, Math.round(bars), neededBars));
+  return {
+    ...content,
+    meter,
+    bars: nextBars,
+    beats: Math.max(eventEnd, nextBars * beatsPerBar),
+  };
+}
+
+/** Meter change keeps the musical beat length and recomputes the bar count. */
+export function changeLickMeter(content: LickContent, meter: Meter): LickContent {
+  const previousMeter = lickMeter(content);
+  const previousBeatsPerBar = METERS[previousMeter].beatsPerBar;
+  const formBeats = Math.max(
+    content.beats,
+    nextEventStart(content.events),
+    (content.bars && content.bars >= 1 ? content.bars : 1) * previousBeatsPerBar,
+    previousBeatsPerBar,
+  );
+  const beatsPerBar = METERS[meter].beatsPerBar;
+  const bars = Math.min(MELODY_BAR_MAX, barsFromBeats(formBeats, beatsPerBar));
+  return { ...content, meter, bars, beats: formBeats };
 }
 
 export function originalKeyOf(content: { originalKey?: string; mode: Mode }): Key {
@@ -236,7 +318,7 @@ export function markTarget(content: LickContent, index: number): LickContent {
   };
 }
 
-export function emptyLickContent(type: "lick" | "solo"): LickContent {
+export function emptyLickContent(type: "lick" | "solo" | "riff"): LickContent {
   const bars = type === "solo" ? 4 : 1;
   return {
     mode: "minor",

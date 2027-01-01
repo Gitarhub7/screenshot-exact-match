@@ -6,12 +6,20 @@ import {
   type OwnSequenceDraft,
   type OwnSlot,
 } from "@/lib/own-progression";
+import {
+  clampRepeats,
+  emptySongDraft,
+  parseSongContent,
+  parseSongDraft,
+  type SongContent,
+  type SongDraft,
+} from "@/lib/song";
 import { METER_IDS, type Meter } from "@/music/core/progression";
 import type { Mode } from "@/music/core/theory";
 
-export type CompositionKind = "lick" | "solo" | "akkord" | "folge";
+export type CompositionKind = "lick" | "riff" | "solo" | "akkord" | "folge" | "song";
 
-export const COMPOSITION_KINDS = ["lick", "solo", "akkord", "folge"] as const;
+export const COMPOSITION_KINDS = ["lick", "riff", "solo", "akkord", "folge", "song"] as const;
 
 export interface SavedComposition {
   id: string;
@@ -19,6 +27,8 @@ export interface SavedComposition {
   title: string;
   lick?: LickContent;
   chord?: ChordContent;
+  song?: SongContent;
+  repeats?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -26,6 +36,7 @@ export interface SavedComposition {
 export interface MelodyDraft {
   title: string;
   content: LickContent;
+  repeats?: number;
 }
 
 export interface ChordDraft {
@@ -40,9 +51,11 @@ export interface SequenceDraft {
 
 export interface CompositionDrafts {
   lick: MelodyDraft;
+  riff: MelodyDraft;
   solo: MelodyDraft;
   akkord: ChordDraft;
   folge: SequenceDraft;
+  song: SongDraft;
 }
 
 const LIBRARY_KEY = "gitarhub.savedCompositions";
@@ -61,7 +74,18 @@ function draftKey(ownerId: string): string {
 }
 
 function isKind(value: unknown): value is CompositionKind {
-  return value === "lick" || value === "solo" || value === "akkord" || value === "folge";
+  return (
+    value === "lick" ||
+    value === "riff" ||
+    value === "solo" ||
+    value === "akkord" ||
+    value === "folge" ||
+    value === "song"
+  );
+}
+
+function isMelodyKind(kind: CompositionKind): boolean {
+  return kind === "lick" || kind === "riff" || kind === "solo";
 }
 
 function parseSavedComposition(entry: unknown): SavedComposition | null {
@@ -78,7 +102,11 @@ function parseSavedComposition(entry: unknown): SavedComposition | null {
   }
   const lick = parseLickContent(record["lick"]);
   const chord = parseChordContent(record["chord"]);
-  if (record["kind"] === "akkord" ? !chord : !lick) return null;
+  const song = parseSongContent(record["song"]);
+  if (record["kind"] === "akkord" && !chord) return null;
+  if (record["kind"] === "song" && !song) return null;
+  if (isMelodyKind(record["kind"]) && !lick) return null;
+  if (record["kind"] === "folge") return null;
   const saved: SavedComposition = {
     id: record["id"],
     kind: record["kind"],
@@ -88,6 +116,8 @@ function parseSavedComposition(entry: unknown): SavedComposition | null {
   };
   if (lick) saved.lick = lick;
   if (chord) saved.chord = chord;
+  if (song) saved.song = song;
+  if (typeof record["repeats"] === "number") saved.repeats = clampRepeats(record["repeats"]);
   return saved;
 }
 
@@ -140,6 +170,8 @@ export function saveComposition(
   };
   if (item.lick) saved.lick = item.lick;
   if (item.chord) saved.chord = item.chord;
+  if (item.song) saved.song = item.song;
+  if (item.repeats !== undefined) saved.repeats = clampRepeats(item.repeats);
   const next = current
     ? existing.map((entry) => (entry.id === saved.id ? saved : entry))
     : [saved, ...existing];
@@ -156,8 +188,10 @@ export function deleteComposition(ownerId: string, id: string): void {
 
 export function defaultCompositionTitle(kind: CompositionKind): string {
   if (kind === "solo") return "Eigenes Solo";
+  if (kind === "riff") return "Eigenes Riff";
   if (kind === "akkord") return "Eigener Akkord";
   if (kind === "folge") return "Eigene Akkordfolge";
+  if (kind === "song") return "Eigener Song";
   return "Eigenes Lick";
 }
 
@@ -205,10 +239,13 @@ function parseMelodyDraft(value: unknown, fallback: MelodyDraft): MelodyDraft {
   const record = value as Record<string, unknown>;
   const content = parseLickContent(record["content"]);
   if (!content) return fallback;
-  return {
+  const draft: MelodyDraft = {
     title: typeof record["title"] === "string" ? record["title"] : fallback.title,
     content,
   };
+  if (typeof record["repeats"] === "number") draft.repeats = clampRepeats(record["repeats"]);
+  else if (fallback.repeats !== undefined) draft.repeats = fallback.repeats;
+  return draft;
 }
 
 function parseChordDraft(value: unknown, fallback: ChordDraft): ChordDraft {
@@ -233,9 +270,11 @@ export function readCompositionDrafts(
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     return {
       lick: parseMelodyDraft(parsed["lick"], fallback.lick),
+      riff: parseMelodyDraft(parsed["riff"], fallback.riff),
       solo: parseMelodyDraft(parsed["solo"], fallback.solo),
       akkord: parseChordDraft(parsed["akkord"], fallback.akkord),
       folge: parseSequenceDraft(parsed["folge"], fallback.folge),
+      song: parseSongDraft(parsed["song"], fallback.song ?? emptySongDraft()),
     };
   } catch {
     return fallback;
