@@ -384,16 +384,16 @@ describe("practice page Lage dropdown", () => {
       ).toBeTruthy();
       fireEvent.click(within(variants).getByRole("button", { name: "Aufgepeppt" }));
       expect(onSearch).toHaveBeenCalledWith({ v: "aufgepeppt", p: undefined });
-      const player = within(screen.getByTestId("mini-player"));
+      const player = within(screen.getByTestId("practice-player"));
       expect(player.getByRole("button", { name: "Loop starten" })).toBeEnabled();
       fireEvent.click(player.getByRole("button", { name: "Tempo erhöhen" }));
       expect(player.getByTestId("bpm")).toHaveTextContent("95");
       const meter = player.getByRole("combobox", { name: "Taktart" });
       fireEvent.change(meter, { target: { value: "3/4" } });
       expect(meter).toHaveValue("3/4");
-      const metronome = player.getByRole("button", { name: "Metronom" });
-      fireEvent.click(metronome);
-      expect(metronome).toHaveAttribute("aria-pressed", "true");
+      expect(player.queryByRole("button", { name: "Metronom" })).toBeNull();
+      expect(player.queryByRole("button", { name: "Beat" })).toBeNull();
+      expect(player.queryByRole("button", { name: "Akkorde" })).toBeNull();
     } finally {
       cleanup();
       vi.unstubAllGlobals();

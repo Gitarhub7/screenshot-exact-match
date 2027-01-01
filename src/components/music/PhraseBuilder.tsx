@@ -74,7 +74,6 @@ export function MelodyBuilder({
   guitarType,
   readOnly = false,
   allowExport = false,
-  stickyPlayer = true,
   onChange,
 }: {
   title: string;
@@ -84,8 +83,6 @@ export function MelodyBuilder({
   guitarType: GuitarType;
   readOnly?: boolean;
   allowExport?: boolean;
-  /** Keep the player at the viewport edge. Off when another mini player is already on the page. */
-  stickyPlayer?: boolean;
   onChange?: (content: LickContent) => void;
 }) {
   const storedKey = originalKeyOf(content);
@@ -302,7 +299,6 @@ export function MelodyBuilder({
           <TabView piece={piece} naming={naming} beat={beat} />
           <TabLegend piece={piece} />
           <PracticePlayer
-            mini={stickyPlayer}
             piece={piece}
             settings={player}
             guitarType={guitarType}

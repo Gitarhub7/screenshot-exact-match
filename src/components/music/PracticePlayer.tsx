@@ -7,7 +7,6 @@ import { type Playback, audioSupported, startPlayback, unlockAudio } from "@/mus
 import { backingAudioEvents, guitarAudioEvents } from "@/music/audio/schedule";
 import type { GuitarType } from "@/music/guitar/fretboard";
 import type { RealizedPiece } from "@/music/guitar/realize";
-import { cn } from "@/lib/utils";
 import { CompactSelect, SETTINGS_LABEL } from "./controls";
 
 export interface PlayerSettings {
@@ -33,15 +32,11 @@ interface Props {
   leading?: ReactNode;
   /** Accessible name of the whole bar. */
   label?: string;
-  /** Homepage: show Beat and Backing switches next to Play. */
-  backingToggles?: boolean;
-  /** Guest homepage: Start/Stop/Abbrechen/Neustart, 4/4 fixed, Beat and Akkorde hidden. */
+  /** Guest homepage: Start/Stop/Abbrechen/Neustart, 4/4 fixed. */
   startMode?: boolean;
   onCancel?: () => void;
   onPlayingChange?: (playing: boolean) => void;
   onCount?: (count: number | null) => void;
-  /** Compact sticky bar that stays reachable while scrolling. */
-  mini?: boolean;
 }
 
 export function formatDuration(seconds: number): string {
@@ -66,7 +61,7 @@ function piecePlaybackKey(piece: RealizedPiece): string {
   ].join("|");
 }
 
-/** Metronome and generated backing loop. Audio starts only on a tap. */
+/** Generated backing loop. Audio starts only on a tap. */
 export function PracticePlayer({
   piece,
   settings,
@@ -77,17 +72,14 @@ export function PracticePlayer({
   onElapsed,
   leading,
   label = "Begleitloop",
-  backingToggles = false,
   startMode = false,
   onCancel,
   onPlayingChange,
   onCount,
-  mini = false,
 }: Props) {
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [metronome, setMetronome] = useState(false);
   const band = startMode ? false : settings.beat;
   const guitar = startMode ? true : settings.chords;
   const [count, setCount] = useState<number | null>(null);
@@ -109,7 +101,7 @@ export function PracticePlayer({
   pieceRef.current = piece;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const playbackKey = `${piecePlaybackKey(piece)}|${settings.bpm}|${settings.meter}|${settings.countInBars}|${band}|${guitar}|${metronome}|${guitarType}`;
+  const playbackKey = `${piecePlaybackKey(piece)}|${settings.bpm}|${settings.meter}|${settings.countInBars}|${band}|${guitar}|${guitarType}`;
 
   const halt = useCallback(() => {
     playback.current?.stop();
@@ -143,7 +135,7 @@ export function PracticePlayer({
         bpm: currentSettings.bpm,
         meter: startMode ? "4/4" : currentSettings.meter,
         countInBars: currentSettings.countInBars,
-        metronome: startMode ? false : metronome,
+        metronome: false,
         loop: true,
         guitarType,
         onBeat: (nextBeat) => {
@@ -169,7 +161,7 @@ export function PracticePlayer({
     } finally {
       setStarting(false);
     }
-  }, [metronome, guitarType, startMode]);
+  }, [guitarType, startMode]);
 
   // Restart with the new music or settings while playing; never auto-start.
   const playingRef = useRef(false);
@@ -248,42 +240,19 @@ export function PracticePlayer({
     setCanPlay(audioSupported());
   }, []);
 
-  const toggleClass = (pressed: boolean) =>
-    cn(
-      mini
-        ? "min-h-7 whitespace-nowrap rounded-full px-2 text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        : "min-h-8 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-      pressed ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-    );
-
   return (
-    <div
-      className={cn(
-        "min-w-0",
-        mini &&
-          (startMode
-            ? "fixed inset-x-0 bottom-2 z-20 border-t border-border bg-background/95 px-4 py-1.5 backdrop-blur-md sm:left-1/2 sm:right-auto sm:w-[min(72rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-lg sm:border sm:px-2"
-            : "fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-background/95 px-4 py-1.5 backdrop-blur-md md:bottom-2 md:left-1/2 md:right-auto md:w-[min(72rem,calc(100%-2rem))] md:-translate-x-1/2 md:rounded-lg md:border md:px-2"),
-      )}
-      data-testid={mini ? "mini-player" : undefined}
-    >
+    <div className="min-w-0" data-testid="practice-player">
       <div
         role="group"
         aria-label={label}
-        className={cn(
-          "flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5",
-          mini && "md:justify-center",
-        )}
+        className="flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5"
       >
         {leading}
         {canPlay && (
           <div
             role="group"
             aria-label="Begleitloop"
-            className={cn(
-              "flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5",
-              mini ? "justify-center" : "justify-start",
-            )}
+            className="flex min-w-0 flex-wrap items-end justify-start gap-x-2 gap-y-1.5"
           >
             <div className="flex shrink-0 items-end gap-1.5">
               {startMode ? (
@@ -392,45 +361,6 @@ export function PracticePlayer({
               <p className="flex h-8 items-center text-sm font-semibold" data-testid="fixed-meter">
                 Taktart 4/4
               </p>
-            )}
-            {!startMode && (
-              <div
-                role="group"
-                aria-label="Begleitung"
-                className="inline-flex shrink-0 gap-0.5 rounded-full border border-border bg-secondary p-0.5"
-              >
-                <button
-                  type="button"
-                  aria-pressed={metronome}
-                  aria-label="Metronom"
-                  onClick={() => setMetronome((value) => !value)}
-                  className={toggleClass(metronome)}
-                >
-                  Metronom
-                </button>
-                {backingToggles && (
-                  <>
-                    <button
-                      type="button"
-                      aria-pressed={settings.beat}
-                      aria-label="Beat"
-                      onClick={() => onSettings({ beat: !settings.beat })}
-                      className={toggleClass(settings.beat)}
-                    >
-                      Beat
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={settings.chords}
-                      aria-label="Akkorde"
-                      onClick={() => onSettings({ chords: !settings.chords })}
-                      className={toggleClass(settings.chords)}
-                    >
-                      Akkorde
-                    </button>
-                  </>
-                )}
-              </div>
             )}
           </div>
         )}

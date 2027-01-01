@@ -279,9 +279,13 @@ describe("Übungen page", { timeout: 20000 }, () => {
     const tabSwitch = screen.getByRole("group", { name: "Tab-Inhalt" });
     expect(tab.compareDocumentPosition(tabSwitch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId("practice-tab-dock")).toContainElement(tabSwitch);
-    expect(screen.getByTestId("mini-player").className).toMatch(/md:left-1\/2/);
-    expect(screen.getByTestId("mini-player").className).toMatch(/md:-translate-x-1\/2/);
-    expect(screen.getByRole("button", { name: "Metronom" }).className).toMatch(/text-xs/);
+    expect(screen.queryByTestId("mini-player")).toBeNull();
+    const player = within(screen.getByTestId("practice-player"));
+    expect(player.getByRole("button", { name: "Loop starten" })).toBeInTheDocument();
+    expect(player.queryByRole("button", { name: "Metronom" })).toBeNull();
+    expect(player.queryByRole("button", { name: "Beat" })).toBeNull();
+    expect(player.queryByRole("button", { name: "Akkorde" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Einstellungen" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
     expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
     vi.unstubAllGlobals();

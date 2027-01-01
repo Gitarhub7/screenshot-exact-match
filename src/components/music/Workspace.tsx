@@ -446,7 +446,7 @@ export function Workspace({
   };
 
   return (
-    <div className="min-w-0 space-y-2 pb-20">
+    <div className="min-w-0 space-y-2">
       {!hintOpen && <p className="sr-only">{APP_LEAD}</p>}
       {hintOpen && (
         <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card/80 px-3 py-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -812,12 +812,10 @@ export function Workspace({
       </Dialog>
 
       <PracticePlayer
-        mini
         label="Begleitloop"
         piece={piece}
         settings={player}
         guitarType={guitarType}
-        backingToggles
         onSettings={(patch) => setPlayer((state) => ({ ...state, ...patch }))}
         onBeat={(next) => setBeat((prev) => (uiBeatChanged(prev, next) ? next : prev))}
       />

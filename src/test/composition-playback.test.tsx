@@ -98,7 +98,6 @@ function MelodyHarness() {
       naming="international"
       maxFret={15}
       guitarType="western"
-      stickyPlayer={false}
       onChange={setContent}
     />
   );
@@ -138,7 +137,9 @@ describe("builder playback", () => {
     expect(screen.getByRole("button", { name: "Vibrato" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Weitere" })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Artikulation" })).toBeNull();
-    expect(screen.getByTestId("mini-player")).toBeInTheDocument();
+    expect(screen.queryByTestId("mini-player")).toBeNull();
+    expect(screen.getByTestId("practice-player")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Metronom" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Vibrato" }));
     expect(screen.getByText(/~ Vibrato/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Vibrato" })).toHaveAttribute("aria-pressed", "false");

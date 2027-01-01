@@ -19,7 +19,7 @@ export function CompositionPage() {
   const [chord, setChord] = useState<ChordContent>(() => emptyChordContent());
 
   return (
-    <div className="min-h-screen overflow-x-hidden pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-24">
+    <div className="min-h-screen overflow-x-hidden pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-8">
       <AppHeader />
       <main className="mx-auto w-full max-w-[90rem] min-w-0 space-y-3 px-4 py-3 sm:px-8 sm:py-5">
         <PageHeader

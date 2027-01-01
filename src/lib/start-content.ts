@@ -152,7 +152,7 @@ export const START_FAQ = [
   },
   {
     question: "Gibt es Backing Tracks?",
-    answer: `Ja. Zu jeder Akkordfolge läuft ein Begleitloop mit Akkorden, auf Wunsch mit Beat und Metronom. Das Tempo stellst du zwischen ${MIN_BPM} und ${MAX_BPM} BPM ein. Im Profil wählst du außerdem Einzähler und Takte pro Akkord.`,
+    answer: `Ja. Zu jeder Akkordfolge läuft ein Begleitloop. Akkorde und Beat stellst du im Profil ein. Das Tempo stellst du zwischen ${MIN_BPM} und ${MAX_BPM} BPM ein. Im Profil wählst du außerdem Einzähler und Takte pro Akkord.`,
   },
   {
     question: `Kann ich ${APP_NAME} kostenlos testen?`,
