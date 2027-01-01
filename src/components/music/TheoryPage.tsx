@@ -29,7 +29,6 @@ import { fieldText } from "@/lib/page-content";
 import {
   AREA_LABEL,
   CHAPTER_EXERCISES,
-  LEARNING_PATH,
   THEORY_CHAPTERS,
   type TheoryChapterIcon,
 } from "@/lib/theory-curriculum";
@@ -47,6 +46,7 @@ import {
   diatonicTriads,
   fifthFretTable,
   firstRootFret,
+  formulaHint,
   formulaMarkers,
   inWindow,
   intervalSemitoneHint,
@@ -109,7 +109,6 @@ function TheoryChapter({
   index,
   title,
   icon,
-  tags,
   open,
   onOpenChange,
   children,
@@ -118,7 +117,6 @@ function TheoryChapter({
   index: number;
   title: string;
   icon: TheoryChapterIcon;
-  tags: readonly string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
@@ -127,28 +125,19 @@ function TheoryChapter({
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} className="theory-chapter">
       <div id={id} className="scroll-mt-24">
-        <div className="px-3 py-3 sm:px-4">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
-              <Icon className="size-4 shrink-0 text-primary" aria-hidden />
-              {index}. {title}
-            </h2>
-            <CollapsibleTrigger
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-md"
-              aria-label={open ? `${title} zuklappen` : `${title} aufklappen`}
-            >
-              <ChevronDown
-                className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
-              />
-            </CollapsibleTrigger>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {tags.map((tag) => (
-              <span key={tag} className="theory-tag">
-                {tag}
-              </span>
-            ))}
-          </div>
+        <div className="flex items-start justify-between gap-3 px-3 py-3 sm:px-4">
+          <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
+            <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+            {index}. {title}
+          </h2>
+          <CollapsibleTrigger
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md"
+            aria-label={open ? `${title} zuklappen` : `${title} aufklappen`}
+          >
+            <ChevronDown
+              className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+            />
+          </CollapsibleTrigger>
         </div>
         <CollapsibleContent className="border-t border-border px-3 py-3 sm:px-4">
           {open ? children : null}
@@ -270,7 +259,7 @@ function ChordReadout({
   return (
     <>
       <p className="mt-3 text-sm">
-        {THEORY_CHORDS[chord].label} von {tonicName}: {THEORY_CHORDS[chord].formula.join(" – ")}
+        {THEORY_CHORDS[chord].label} von {tonicName}: {formulaHint(THEORY_CHORDS[chord].formula)}
       </p>
       <ul className="mt-3 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
         {tones.map((tone) => (
@@ -280,7 +269,7 @@ function ChordReadout({
           >
             <span className="font-semibold">{tone.note}</span>
             <span className="mt-0.5 block text-muted-foreground">
-              {tone.label} · {tone.interval}
+              {tone.label} · {tone.interval} · {intervalSemitoneHint(tone.interval)}
             </span>
           </li>
         ))}
@@ -462,42 +451,23 @@ export function TheoryPage() {
           </nav>
         </div>
 
-        <Fold title="Lernweg in acht Schritten">
-          <ol className="grid gap-2 sm:grid-cols-2">
-            {LEARNING_PATH.map((item, index) => (
-              <li
-                key={item.step}
-                className="rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
-              >
-                <span className="font-semibold">
-                  {index + 1}. {item.step}
-                </span>
-                <span className="mt-0.5 block text-muted-foreground">
-                  Kapitel {item.chapters} · {item.exercise}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </Fold>
-
         <TheoryChapter
           id="toene"
           index={1}
           title="Töne, Bünde, 5. Bund"
           icon="tones"
-          tags={THEORY_CHAPTERS[0].tags}
           open={chapterOpen("toene")}
           onOpenChange={(open) => setChapterOpen("toene", open)}
         >
           <div>
             <Points
               items={[
-                "Ein Bund nach oben ist ein Halbton, zwei Bünde ein Ganzton.",
-                "Zwölf Bünde auf derselben Saite sind eine Oktave.",
+                "Ein Bund nach oben ist 1 Halbton, zwei Bünde sind 2 Halbtöne.",
+                "Zwölf Bünde auf derselben Saite sind 12 Halbtöne, eine Oktave.",
                 "Leere Saiten: E – A – D – G – B – E.",
                 "Drei Anker reichen: leere Saite, 5. Bund, 12. Bund.",
-                "Vom 5. Bund klingt fast jede Saite wie die nächste höhere leere Saite.",
-                "Ausnahme G-Saite: 5. Bund ist C, B liegt im 4. Bund.",
+                "Vom 5. Bund, also 5 Halbtöne höher, klingt fast jede Saite wie die nächste höhere leere Saite.",
+                "Ausnahme G-Saite: 5. Bund ist C, 5 Halbtöne. B liegt im 4. Bund, 4 Halbtöne.",
               ]}
             />
             <p className="mt-2 font-display text-lg font-semibold">
@@ -509,8 +479,8 @@ export function TheoryPage() {
                   <tr className="text-muted-foreground">
                     <th className="py-1 pr-3 font-medium">Saite</th>
                     <th className="py-1 pr-3 font-medium">Leer</th>
-                    <th className="py-1 pr-3 font-medium">5. Bund</th>
-                    <th className="py-1 font-medium">12. Bund</th>
+                    <th className="py-1 pr-3 font-medium">5. Bund, 5 Halbtöne</th>
+                    <th className="py-1 font-medium">12. Bund, 12 Halbtöne</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -537,22 +507,26 @@ export function TheoryPage() {
             <ExerciseHint chapter="toene" />
             <Fold title="Fortgeschritten: weitere schnelle Wege">
               <ul className="list-disc space-y-1 pl-5 text-sm">
-                <li>7. Bund der tiefen E-Saite ist B, derselbe Ton wie die leere B-Saite.</li>
                 <li>
-                  3. Bund ist der kleine Terzschritt von der leeren Saite, 4. Bund der große
-                  Terzschritt.
+                  7. Bund der tiefen E-Saite ist B, 7 Halbtöne, derselbe Ton wie die leere B-Saite.
                 </li>
-                <li>Ein Ton liegt zwölf Bünde weiter noch einmal.</li>
                 <li>
-                  Derselbe Ton liegt oft zwei Saiten höher und zwei Bünde Richtung Korpus. Kreuzt
-                  die Form die B-Saite, wird daraus zwei Saiten und drei Bünde.
+                  3. Bund ist die kleine Terz, 3 Halbtöne von der leeren Saite. 4. Bund ist die
+                  große Terz, 4 Halbtöne.
+                </li>
+                <li>Ein Ton liegt zwölf Bünde weiter noch einmal, das sind 12 Halbtöne.</li>
+                <li>
+                  Derselbe Ton liegt oft zwei Saiten höher und zwei Bünde Richtung Korpus, zusammen
+                  12 Halbtöne. Kreuzt die Form die B-Saite, wird daraus zwei Saiten und drei Bünde,
+                  weiter 12 Halbtöne.
                 </li>
               </ul>
             </Fold>
             <Fold title="Profi: Griffbrett festigen">
               <p className="text-sm">
-                Finde denselben Ton über Oktavsprünge und baue danach die Pentatonik. Spiele den
-                Quintenzirkel auf einer Saite: B E A D G C F. Gehe chromatisch und wechsle dabei die
+                Finde denselben Ton über Oktavsprünge von 12 Halbtönen und baue danach die
+                Pentatonik. Spiele den Quintenzirkel auf einer Saite: B E A D G C F, jeweils 7
+                Halbtöne weiter. Gehe chromatisch in 1-Halbton-Schritten und wechsle dabei die
                 Saite, damit jeder Bund einen Namen bekommt.
               </p>
             </Fold>
@@ -564,21 +538,22 @@ export function TheoryPage() {
           index={2}
           title="Der G–B-Übergang"
           icon="warp"
-          tags={THEORY_CHAPTERS[1].tags}
           open={chapterOpen("warp")}
           onOpenChange={(open) => setChapterOpen("warp", open)}
         >
           <div>
             <Points
               items={[
-                "Die meisten Nachbarsaiten liegen fünf Halbtöne auseinander.",
-                "G zu B sind nur vier Halbtöne.",
-                "Jede Form von G nach B rutscht einen Bund Richtung Korpus.",
-                "Prüfstein: A im 5. Bund der tiefen E-Saite, Quinte E im 7. Bund der A-Saite.",
-                "Von C im 5. Bund der G-Saite liegt die Quinte G im 8. Bund der B-Saite.",
+                "Die meisten Nachbarsaiten liegen 5 Halbtöne auseinander.",
+                "G zu B sind nur 4 Halbtöne.",
+                "Jede Form von G nach B rutscht einen Bund Richtung Korpus, also 1 Halbton extra.",
+                "Prüfstein: A im 5. Bund der tiefen E-Saite, Quinte E 7 Halbtöne höher im 7. Bund der A-Saite.",
+                "Von C im 5. Bund der G-Saite liegt die Quinte G 7 Halbtöne höher im 8. Bund der B-Saite.",
               ]}
             />
-            <p className="mt-2 font-display text-lg font-semibold">G zu B, ein Bund extra.</p>
+            <p className="mt-2 font-display text-lg font-semibold">
+              G zu B, ein Bund extra, 1 Halbton.
+            </p>
             <Board
               markers={warpFifthMarkers(naming)}
               low={4}
@@ -591,18 +566,19 @@ export function TheoryPage() {
             <ExerciseHint chapter="warp" />
             <Fold title="Fortgeschritten: Richtung und Oktavform">
               <p className="text-sm">
-                Richtung Korpus, also G nach B, rutscht die Form einen Bund Richtung Korpus.
-                Richtung Sattel, also B nach G, rutscht sie einen Bund Richtung Sattel. Deshalb
-                sieht ein Dur-Griff auf den mittleren Saiten anders aus als derselbe Griff eine
-                Saite tiefer, und deshalb verschiebt sich die Oktavform an der B-Saite.
+                Richtung Korpus, also G nach B, rutscht die Form einen Bund Richtung Korpus, 1
+                Halbton. Richtung Sattel, also B nach G, rutscht sie einen Bund Richtung Sattel,
+                ebenfalls 1 Halbton. Deshalb sieht ein Dur-Griff auf den mittleren Saiten anders aus
+                als derselbe Griff eine Saite tiefer, und deshalb verschiebt sich die Oktavform an
+                der B-Saite.
               </p>
             </Fold>
             <Fold title="Profi: Versatz in längeren Mustern">
               <p className="text-sm">
                 Der Satz gilt für Intervalle, Dreiklänge, Barré-Formen, Pentatonik-Lagen und drei
                 Töne pro Saite. Beim Muster drei Töne pro Saite verschiebt der Übergang von Stufe 4
-                nach 7 die Hand um einen Bund. Liegt dieser Übergang auf G–B, kommen Musterversatz
-                und G–B-Versatz zusammen.
+                nach 7 die Hand um einen Bund, 1 Halbton. Liegt dieser Übergang auf G–B, kommen
+                Musterversatz und G–B-Versatz zusammen, zusammen 2 Halbtöne.
               </p>
             </Fold>
           </div>
@@ -613,17 +589,17 @@ export function TheoryPage() {
           index={3}
           title="Intervalle"
           icon="intervals"
-          tags={THEORY_CHAPTERS[2].tags}
           open={chapterOpen("intervalle")}
           onOpenChange={(open) => setChapterOpen("intervalle", open)}
         >
           <div>
             <Points
               items={[
-                "Ein Intervall ist der Abstand vom Grundton.",
+                "Ein Intervall ist der Abstand vom Grundton, gezählt in Halbtönen.",
                 "Die Zahl zählt die Buchstaben, das Vorzeichen die Halbtöne.",
                 "Auf derselben Saite ist die Bundzahl gleich der Halbtonzahl.",
                 "Kleine Terz: 3 Halbtöne. Große Terz: 4 Halbtöne. Quinte: 7 Halbtöne.",
+                "6 Halbtöne haben zwei Namen: übermäßige Quarte #4 und verminderte Quinte b5.",
               ]}
             />
             <div className="mt-3 overflow-x-auto">
@@ -672,30 +648,38 @@ export function TheoryPage() {
                 legend="chord"
               />
               <p className="mt-2 text-sm text-muted-foreground">
-                Griffbrett: {INTERVAL_LABELS[intervalName]} liegt {interval(intervalName).semitones}{" "}
-                Bünde über dem Grundton, wenn beide Töne auf derselben Saite sitzen.
+                Griffbrett: {INTERVAL_LABELS[intervalName]} liegt{" "}
+                {intervalSemitoneHint(intervalName)} über dem Grundton, auf derselben Saite also{" "}
+                {interval(intervalName).semitones} Bünde.
               </p>
             </div>
             <ExerciseHint chapter="intervalle" />
             <Fold title="Fortgeschritten: Intervalle über die Saiten">
               <ul className="list-disc space-y-1 pl-5 text-sm">
-                <li>Quarte: gleicher Bund zur nächsten höheren Saite.</li>
+                <li>Quarte: gleicher Bund zur nächsten höheren Saite, 5 Halbtöne.</li>
                 <li>
-                  Große Terz: ein Bund Richtung Sattel. Kleine Terz: zwei Bünde Richtung Sattel.
+                  Große Terz: ein Bund Richtung Sattel, 4 Halbtöne. Kleine Terz: zwei Bünde Richtung
+                  Sattel, 3 Halbtöne.
                 </li>
                 <li>
-                  Quinte: zwei Bünde Richtung Korpus. Kleine Septime: drei Bünde Richtung Sattel.
+                  Quinte: zwei Bünde Richtung Korpus, 7 Halbtöne. Kleine Septime: drei Bünde
+                  Richtung Sattel, 10 Halbtöne.
                 </li>
-                <li>Kreuzt dasselbe Intervall G nach B, kommt ein Bund Richtung Korpus dazu.</li>
+                <li>
+                  Kreuzt dasselbe Intervall G nach B, kommt ein Bund Richtung Korpus dazu, 1
+                  Halbton.
+                </li>
               </ul>
             </Fold>
             <Fold title="Profi: Oktavformen und Komplemente">
               <p className="text-sm">
-                Zwei Saiten höher und zwei Bünde Richtung Korpus ergeben die Oktave, solange die
-                B-Saite nicht in der Form liegt. Liegt die B-Saite darin, sind es drei Bünde. Die
-                Rückform zwei Saiten höher und drei Bünde Richtung Sattel bleibt auch über die
-                B-Saite gleich. Kleine Terz und große Sexte ergeben zusammen eine Oktave, Quarte und
-                Quinte ebenfalls. None ist die Sekunde eine Oktave höher.
+                Zwei Saiten höher und zwei Bünde Richtung Korpus ergeben die Oktave, 12 Halbtöne,
+                solange die B-Saite nicht in der Form liegt. Liegt die B-Saite darin, sind es drei
+                Bünde, weiter 12 Halbtöne. Die Rückform zwei Saiten höher und drei Bünde Richtung
+                Sattel bleibt auch über die B-Saite gleich, ebenfalls 12 Halbtöne. Kleine Terz, 3
+                Halbtöne, und große Sexte, 9 Halbtöne, ergeben zusammen eine Oktave. Quarte, 5
+                Halbtöne, und Quinte, 7 Halbtöne, ebenfalls. None ist die Sekunde eine Oktave höher,
+                14 Halbtöne.
               </p>
               <Board
                 markers={octaveShapeMarkers(naming)}
@@ -715,25 +699,24 @@ export function TheoryPage() {
           index={4}
           title="Tonleiter bauen"
           icon="scale"
-          tags={THEORY_CHAPTERS[3].tags}
           open={chapterOpen("tonleiter")}
           onOpenChange={(open) => setChapterOpen("tonleiter", open)}
         >
           <div>
             <Points
               items={[
-                "Eine Tonleiter ist eine feste Folge aus Ganz- und Halbtönen.",
-                "Die Stufen heißen 1 bis 7. Nach der 7 kommt wieder die 1.",
-                "Dur: 1 – 2 – 3 – 4 – 5 – 6 – 7 mit 2 2 1 2 2 2 1.",
-                "Natürliches Moll: 1 – 2 – b3 – 4 – 5 – b6 – b7 mit 2 1 2 2 1 2 2.",
+                "Eine Tonleiter ist eine feste Folge aus 2 Halbtönen und 1 Halbton.",
+                "Die Stufen heißen 1 bis 7. Nach der 7 kommt wieder die 1, 12 Halbtöne höher.",
+                "Dur: 1 – 2 – 3 – 4 – 5 – 6 – 7 mit 2 2 1 2 2 2 1 Halbtönen.",
+                "Natürliches Moll: 1 – 2 – b3 – 4 – 5 – b6 – b7 mit 2 1 2 2 1 2 2 Halbtönen.",
                 "Dur und Moll nutzen 7 von 12 Tönen.",
-                "Halbton-Eselsbrücke Moll: zwischen 2 und 3 sowie zwischen 5 und 6.",
-                "Halbton-Eselsbrücke Dur: zwischen 3 und 4 sowie zwischen 7 und 8.",
+                "Halbton-Eselsbrücke Moll: 1 Halbton zwischen 2 und 3 sowie zwischen 5 und 6.",
+                "Halbton-Eselsbrücke Dur: 1 Halbton zwischen 3 und 4 sowie zwischen 7 und 8.",
               ]}
             />
             <p className="mt-3 font-display text-xl font-semibold">{steps.notes.join(" · ")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {tonicName} {SCALES[scale].label}: {steps.formula}
+              {tonicName} {SCALES[scale].label}: {formulaHint(SCALES[scale].formula)}
             </p>
             <ol className="mt-3 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
               {steps.steps.map((step) => (
@@ -760,9 +743,10 @@ export function TheoryPage() {
             <ExerciseHint chapter="tonleiter" />
             <Fold title="Fortgeschritten: vom Grundton aus zählen">
               <p className="text-sm">
-                Wer den Grundton kennt, zählt die Formel in Halbtönen ab: 2 = 2, b3 = 3, 3 = 4, 4 =
-                5, 5 = 7, b6 = 8, 6 = 9, b7 = 10, 7 = 11. Dieselbe Zählung gilt auf einer Saite und,
-                mit dem G–B-Versatz, über die Saiten.
+                Wer den Grundton kennt, zählt die Formel in Halbtönen ab: 2 = 2 Halbtöne, b3 = 3
+                Halbtöne, 3 = 4 Halbtöne, 4 = 5 Halbtöne, 5 = 7 Halbtöne, b6 = 8 Halbtöne, 6 = 9
+                Halbtöne, b7 = 10 Halbtöne, 7 = 11 Halbtöne. Dieselbe Zählung gilt auf einer Saite
+                und, mit dem G–B-Versatz von 1 Halbton, über die Saiten.
               </p>
             </Fold>
             <Fold title="Spezielle Tonleitern">
@@ -775,16 +759,16 @@ export function TheoryPage() {
                     <article key={id}>
                       <h3 className="font-semibold">{SCALES[id].label}</h3>
                       <p className="mt-1 text-sm">
-                        {built.formula} · {built.notes.join(" · ")}
+                        {formulaHint(SCALES[id].formula)} · {built.notes.join(" · ")}
                       </p>
                       <p className="mt-1 text-sm text-muted-foreground">{built.pattern}</p>
                     </article>
                   );
                 })}
                 <p className="text-sm text-muted-foreground">
-                  Harmonisch Moll hebt die Septime zum Leitton. Die Pentatonik lässt die
-                  Halbtonschritte der vollen Leiter weg. Blues setzt die Blue Note b5 zwischen 4 und
-                  5.
+                  Harmonisch Moll hebt die Septime zum Leitton, 11 Halbtöne. Die Pentatonik lässt
+                  die 1-Halbton-Schritte der vollen Leiter weg. Blues setzt die Blue Note b5, 6
+                  Halbtöne, zwischen 4 und 5.
                 </p>
               </div>
             </Fold>
@@ -796,7 +780,6 @@ export function TheoryPage() {
           index={5}
           title={`${tonicName}-${mode === "major" ? "Dur" : "Moll"}`}
           icon="key"
-          tags={THEORY_CHAPTERS[4].tags}
           open={chapterOpen("tonart")}
           onOpenChange={(open) => setChapterOpen("tonart", open)}
         >
@@ -806,12 +789,12 @@ export function TheoryPage() {
                 mode === "minor"
                   ? [
                       `${tonicName}-Moll ist natürliches Moll.`,
-                      "Dieselben Töne wie die Dur-Tonart eine kleine Terz höher.",
+                      "Dieselben Töne wie die Dur-Tonart 3 Halbtöne höher.",
                       "Der Grundton wechselt, der Tonvorrat bleibt.",
                     ]
                   : [
                       `${tonicName}-Dur ist die Dur-Leiter.`,
-                      "Die parallele Molltonart beginnt eine kleine Terz tiefer.",
+                      "Die parallele Molltonart beginnt 3 Halbtöne tiefer.",
                       "Beide nutzen dieselben Töne.",
                     ]
               }
@@ -824,7 +807,7 @@ export function TheoryPage() {
                 .join(", ")}
             </p>
             <p className="mt-2 text-sm">
-              Pentatonik: {pentSteps.notes.join(" – ")}. {pentSteps.formula}
+              Pentatonik: {pentSteps.notes.join(" – ")}. {formulaHint(SCALES[pentatonic].formula)}
             </p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[20rem] text-left text-sm">
@@ -865,8 +848,9 @@ export function TheoryPage() {
             <Fold title="Fortgeschritten: Lage am 5. Bund">
               <p className="text-sm">
                 Auf dem Griffbrett beginnt der sichtbare Weg oft am Bund, auf dem der Grundton der
-                tiefen E-Saite liegt. Die erste Moll-Pentatonik-Lage sitzt um diesen Bund. Die Übung
-                Moll in einer Lage nutzt bei A-Moll Lage 5.
+                tiefen E-Saite liegt. Bei A ist das der 5. Bund, 5 Halbtöne über der leeren Saite.
+                Die erste Moll-Pentatonik-Lage sitzt um diesen Bund. Die Übung Moll in einer Lage
+                nutzt bei A-Moll Lage 5.
               </p>
             </Fold>
           </div>
@@ -877,18 +861,17 @@ export function TheoryPage() {
           index={6}
           title="Skalen spielen"
           icon="pattern"
-          tags={THEORY_CHAPTERS[5].tags}
           open={chapterOpen("skalen")}
           onOpenChange={(open) => setChapterOpen("skalen", open)}
         >
           <div>
             <Points
               items={[
-                "Eine Lage ist ein Handbereich von etwa vier Bünden.",
+                "Eine Lage ist ein Handbereich von etwa vier Bünden, auf derselben Saite 4 Halbtöne.",
                 "Der Grundton in der Lage ist der Anker.",
                 "Pentatonik wiederholt sich alle fünf Saiten.",
-                "Rechteck: zwei Nachbarsaiten, je zwei Töne im Abstand von drei Bünden.",
-                "Stapel: drei Nachbarsaiten mit Abständen von zwei Bünden.",
+                "Rechteck: zwei Nachbarsaiten, je zwei Töne im Abstand von drei Bünden, 3 Halbtöne.",
+                "Stapel: drei Nachbarsaiten mit Abständen von zwei Bünden, 2 Halbtöne.",
                 "Rechteck und Stapel wechseln sich senkrecht und waagerecht ab.",
               ]}
             />
@@ -905,17 +888,19 @@ export function TheoryPage() {
             <Fold title="Fortgeschritten: fünf Lagen und die volle Leiter">
               <p className="text-sm">
                 Die fünf Lagen entstehen, indem dasselbe Fünf-Saiten-Muster die Saiten
-                hinaufwandert. Am G–B-Übergang springt das Muster um einen Bund. Natürliches Moll
-                und Dur füllen die Pentatonik-Lücke: in der Moll-Lage kommen 2 und b6 dazu, in der
-                Dur-Lage 4 und 7.
+                hinaufwandert. Am G–B-Übergang springt das Muster um einen Bund, 1 Halbton.
+                Natürliches Moll und Dur füllen die Pentatonik-Lücke: in der Moll-Lage kommen 2, 2
+                Halbtöne, und b6, 8 Halbtöne, dazu, in der Dur-Lage 4, 5 Halbtöne, und 7, 11
+                Halbtöne.
               </p>
             </Fold>
             <Fold title="Profi: drei Töne pro Saite und Lage wechseln">
               <p className="text-sm">
-                Drei Fingerbilder reichen: 1–2–4, 1–3–4 und 1–3–5. Aufwärts folgen die Startstufen
-                7–3–6–2–5–1–4, abwärts 4–1–5–2–6–3–7. Dieselbe Form zwei Bünde höher klingt einen
-                Ganzton höher. Ein Motiv eine Quarte höher liegt eine Saite höher, mit G–B-Versatz
-                falls nötig.
+                Drei Fingerbilder reichen: 1–2–4 mit 1 dann 2 Halbtönen, 1–3–4 mit 2 dann 1 Halbton
+                und 1–3–5 mit 2 dann 2 Halbtönen. Aufwärts folgen die Startstufen 7–3–6–2–5–1–4,
+                abwärts 4–1–5–2–6–3–7. Dieselbe Form zwei Bünde höher klingt 2 Halbtöne höher. Ein
+                Motiv eine Quarte höher, 5 Halbtöne, liegt eine Saite höher, mit G–B-Versatz von 1
+                Halbton falls nötig.
               </p>
             </Fold>
           </div>
@@ -926,18 +911,17 @@ export function TheoryPage() {
           index={7}
           title="Dreiklänge"
           icon="triad"
-          tags={THEORY_CHAPTERS[6].tags}
           open={chapterOpen("dreiklaenge")}
           onOpenChange={(open) => setChapterOpen("dreiklaenge", open)}
         >
           <div>
             <Points
               items={[
-                "Ein Dreiklang stapelt zwei Terzen über dem Grundton.",
-                "Dur ist 1 – 3 – 5, Moll ist 1 – b3 – 5.",
-                "Ausgangston A auf Saite E, Bund 5.",
+                "Ein Dreiklang stapelt zwei Terzen über dem Grundton, 3 oder 4 Halbtöne.",
+                "Dur ist 1 – 3 – 5, also 0 – 4 – 7 Halbtöne. Moll ist 1 – b3 – 5, also 0 – 3 – 7 Halbtöne.",
+                "Ausgangston A auf Saite E, Bund 5, 5 Halbtöne über der leeren Saite.",
                 "Terz und Quinte liegen auf den Nachbarsaiten.",
-                "Grundton auf der G-Saite: wieder ein Bund extra.",
+                "Grundton auf der G-Saite: wieder ein Bund extra, 1 Halbton.",
               ]}
             />
             <Segmented
@@ -954,8 +938,8 @@ export function TheoryPage() {
             <ExerciseHint chapter="dreiklaenge" />
             <Fold title="Spezialakkorde: vermindert und übermäßig">
               <p className="text-sm">
-                Vermindert stapelt zwei kleine Terzen: 1 – b3 – b5. Übermäßig stapelt zwei große
-                Terzen: 1 – 3 – #5.
+                Vermindert stapelt zwei kleine Terzen: 1 – b3 – b5, also 0 – 3 – 6 Halbtöne.
+                Übermäßig stapelt zwei große Terzen: 1 – 3 – #5, also 0 – 4 – 8 Halbtöne.
               </p>
               <div className="mt-3">
                 <Segmented
@@ -973,25 +957,25 @@ export function TheoryPage() {
             </Fold>
             <Fold title="Fortgeschritten: Umkehrungen und hohe Saiten">
               <p className="text-sm">
-                Grundstellung ist 1 – 3 – 5, erste Umkehrung 3 – 5 – 1, zweite Umkehrung 5 – 1 – 3.
-                Geschlossene Lage heißt: die drei Töne liegen so nah wie möglich beieinander. Auf B
-                und hoher E fehlt oft die nächste höhere Saite. Der Dreiklang liegt dann auf G, B
-                und hoher E.
+                Grundstellung ist 1 – 3 – 5, also 0 – 4 – 7 Halbtöne, erste Umkehrung 3 – 5 – 1,
+                zweite Umkehrung 5 – 1 – 3. Geschlossene Lage heißt: die drei Töne liegen so nah wie
+                möglich beieinander. Auf B und hoher E fehlt oft die nächste höhere Saite. Der
+                Dreiklang liegt dann auf G, B und hoher E.
               </p>
             </Fold>
             <Fold title="Profi: schnelle Änderungen">
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 <li>
-                  Vom Dur-Dreiklang: Terz einen Bund tiefer wird Moll, Quinte einen Bund höher wird
-                  übermäßig.
+                  Vom Dur-Dreiklang: Terz einen Bund tiefer, 1 Halbton, wird Moll. Quinte einen Bund
+                  höher, 1 Halbton, wird übermäßig.
                 </li>
                 <li>
-                  Grundton einen Bund tiefer ergibt einen großen Septklang in der Nähe, zwei Bünde
-                  tiefer Dominantsept.
+                  Grundton einen Bund tiefer, 1 Halbton, ergibt einen großen Septklang in der Nähe.
+                  Zwei Bünde tiefer, 2 Halbtöne, ergeben Dominantsept.
                 </li>
                 <li>
-                  Vom Moll-Dreiklang: Terz einen Bund höher wird Dur, Quinte einen Bund tiefer wird
-                  vermindert.
+                  Vom Moll-Dreiklang: Terz einen Bund höher, 1 Halbton, wird Dur. Quinte einen Bund
+                  tiefer, 1 Halbton, wird vermindert.
                 </li>
               </ul>
             </Fold>
@@ -1003,7 +987,6 @@ export function TheoryPage() {
           index={8}
           title="Akkorde in allen Lagen"
           icon="chords"
-          tags={THEORY_CHAPTERS[7].tags}
           open={chapterOpen("lagen")}
           onOpenChange={(open) => setChapterOpen("lagen", open)}
         >
@@ -1048,14 +1031,15 @@ export function TheoryPage() {
               <p className="text-sm">
                 Die fünf offenen Formen C, A, G, E und D lassen sich den Hals hinaufschieben. Barré
                 macht aus der E-Form und der A-Form bewegliche Griffe. F-Dur im 1. Bund ist die
-                E-Form. Zwei Bünde höher wird daraus G-Dur, die Form bleibt.
+                E-Form. Zwei Bünde höher, 2 Halbtöne, wird daraus G-Dur, die Form bleibt.
               </p>
             </Fold>
             <Fold title="Profi: drei Saitengruppen und Zielton">
               <p className="text-sm">
                 Für jeden Akkord gibt es die tiefe Gruppe E A D, die mittlere A D G und die hohe G B
                 E oder D G B. In jeder Gruppe erscheinen Grundstellung und Umkehrungen. Über jedem
-                Akkord sind 1, 3 und 5 die stabilen Töne. Die Terz entscheidet Dur oder Moll.
+                Akkord sind 1, 3 und 5 die stabilen Töne, 0, 3 oder 4 und 7 Halbtöne. Die Terz
+                entscheidet Dur oder Moll.
               </p>
             </Fold>
           </div>
@@ -1066,15 +1050,14 @@ export function TheoryPage() {
           index={9}
           title="Septakkorde und vermindert"
           icon="seventh"
-          tags={THEORY_CHAPTERS[8].tags}
           open={chapterOpen("septimen")}
           onOpenChange={(open) => setChapterOpen("septimen", open)}
         >
           <div>
             <Points
               items={[
-                "Ein Septakkord setzt eine dritte Terz auf den Dreiklang.",
-                `In ${tonicName}-Moll ist die Septime zugleich b7 der Tonart.`,
+                "Ein Septakkord setzt eine dritte Terz auf den Dreiklang, 3 oder 4 Halbtöne.",
+                `In ${tonicName}-Moll ist die Septime zugleich b7 der Tonart, 10 Halbtöne.`,
                 "Guide-Tones sind Terz und Septime.",
                 "Sie sagen dem Ohr, welcher Akkord gerade klingt.",
               ]}
@@ -1092,11 +1075,27 @@ export function TheoryPage() {
                   </thead>
                   <tbody>
                     {[
-                      ["maj7", "1 – 3 – 5 – 7", "Dur mit großer Septime"],
-                      ["m7", "1 – b3 – 5 – b7", "Moll mit kleiner Septime"],
-                      ["7", "1 – 3 – 5 – b7", "Dominantsept, Zug nach Hause"],
-                      ["Vermindert", "1 – b3 – b5", "Dreiklang ohne Septime"],
-                      ["m7b5", "1 – b3 – b5 – b7", "Halbvermindert"],
+                      [
+                        "maj7",
+                        formulaHint(THEORY_CHORDS.maj7.formula),
+                        "Dur mit großer Septime, 11 Halbtöne",
+                      ],
+                      [
+                        "m7",
+                        formulaHint(THEORY_CHORDS.m7.formula),
+                        "Moll mit kleiner Septime, 10 Halbtöne",
+                      ],
+                      [
+                        "7",
+                        formulaHint(THEORY_CHORDS["7"].formula),
+                        "Dominantsept, Zug nach Hause",
+                      ],
+                      [
+                        "Vermindert",
+                        formulaHint(THEORY_CHORDS.dim.formula),
+                        "Dreiklang ohne Septime",
+                      ],
+                      ["m7b5", formulaHint(THEORY_CHORDS.m7b5.formula), "Halbvermindert"],
                     ].map(([name, formula, color]) => (
                       <tr key={name} className="border-t border-border">
                         <td className="py-1.5 pr-3 font-semibold">{name}</td>
@@ -1131,9 +1130,10 @@ export function TheoryPage() {
             </Fold>
             <Fold title="Profi: Guide-Tones">
               <p className="text-sm">
-                Die Quinte darf fehlen, die Terz selten. Über der Gastfolge reicht oft der Weg vom
-                Akkordton zur Septime des nächsten Akkords. Am7 ist A – C – E – G. G7 ist G – B – D
-                – F: die kleine Septime F zieht nach E.
+                Die Quinte, 7 Halbtöne, darf fehlen, die Terz selten. Über der Gastfolge reicht oft
+                der Weg vom Akkordton zur Septime des nächsten Akkords. Am7 ist A – C – E – G, mit
+                b7 bei 10 Halbtönen. G7 ist G – B – D – F: die kleine Septime F, 10 Halbtöne, zieht
+                nach E.
               </p>
             </Fold>
           </div>
@@ -1144,7 +1144,6 @@ export function TheoryPage() {
           index={10}
           title="Akkordvariationen"
           icon="variation"
-          tags={THEORY_CHAPTERS[9].tags}
           open={chapterOpen("variationen")}
           onOpenChange={(open) => setChapterOpen("variationen", open)}
         >
@@ -1152,9 +1151,9 @@ export function TheoryPage() {
             <Points
               items={[
                 "Variationen behalten den Grundton und tauschen die Farbe.",
-                "Sus2 ist 1 – 2 – 5, Sus4 ist 1 – 4 – 5, Powerchord ist 1 – 5.",
+                "Sus2 ist 1 – 2 – 5, also 0 – 2 – 7 Halbtöne. Sus4 ist 1 – 4 – 5, also 0 – 5 – 7 Halbtöne. Powerchord ist 1 – 5, also 0 – 7 Halbtöne.",
                 "Formel behalten, Grundton suchen, Form verschieben.",
-                "Am G–B-Übergang den Versatz prüfen.",
+                "Am G–B-Übergang den Versatz von 1 Halbton prüfen.",
               ]}
             />
             <ChordPicker
@@ -1179,9 +1178,9 @@ export function TheoryPage() {
             <ExerciseHint chapter="variationen" />
             <Fold title="Fortgeschritten: Add9">
               <p className="text-sm">
-                Add9 ist 1 – 3 – 5 – 9: Dur plus None. Cadd9 legt die None auf C-Dur. Aufpeppen in
-                der Übung meint genau diese Farben: aus Am wird Am7, aus C wird Cadd9, aus D wird
-                Dsus4.
+                Add9 ist 1 – 3 – 5 – 9, also 0 – 4 – 7 – 14 Halbtöne: Dur plus None. Cadd9 legt die
+                None auf C-Dur. Aufpeppen in der Übung meint genau diese Farben: aus Am wird Am7,
+                aus C wird Cadd9, aus D wird Dsus4.
               </p>
               <ChordReadout
                 chord="add9"
@@ -1214,7 +1213,6 @@ export function TheoryPage() {
           index={11}
           title="Licks, Solos, Improvisation"
           icon="lick"
-          tags={THEORY_CHAPTERS[10].tags}
           open={chapterOpen("licks")}
           onOpenChange={(open) => setChapterOpen("licks", open)}
         >
@@ -1254,8 +1252,8 @@ export function TheoryPage() {
                 Frei spielen heißt: Puls halten, Tonvorrat halten, Zielton des aktuellen Akkords
                 treffen. Die Pentatonik ist der sichere Weg. Der Akkordton ist die Entscheidung.
                 Eigene Licks, Solos und Griffe speichert die Komposition. Der Übungstab folgt
-                Tonart, Akkordfolge und Lage; Suchübungen behalten den Backingtab, damit die
-                Lösung verdeckt bleibt.
+                Tonart, Akkordfolge und Lage; Suchübungen behalten den Backingtab, damit die Lösung
+                verdeckt bleibt.
               </p>
             </Fold>
           </div>
@@ -1267,7 +1265,6 @@ export function TheoryPage() {
             index={12}
             title="Kirchentonarten"
             icon="modes"
-            tags={THEORY_CHAPTERS[11].tags}
             open={chapterOpen("modi")}
             onOpenChange={(open) => setChapterOpen("modi", open)}
           >
@@ -1275,8 +1272,8 @@ export function TheoryPage() {
               <Fold title="Kirchentonarten und spezielle Tonleitern">
                 <p className="text-sm">
                   Jede Kirchentonart ist die Dur-Leiter, gelesen von einer anderen Stufe. Ionisch
-                  ist Dur, Äolisch ist natürliches Moll. Helligkeit, jeweils ein Halbton
-                  Unterschied: Lydisch, Ionisch, Mixolydisch, Dorisch, Äolisch, Phrygisch, Lokrisch.
+                  ist Dur, Äolisch ist natürliches Moll. Helligkeit, jeweils 1 Halbton Unterschied:
+                  Lydisch, Ionisch, Mixolydisch, Dorisch, Äolisch, Phrygisch, Lokrisch.
                 </p>
                 <Accordion
                   type="single"
@@ -1302,6 +1299,7 @@ export function TheoryPage() {
                         <AccordionTrigger>{SCALES[id].label}</AccordionTrigger>
                         <AccordionContent>
                           <p className="font-semibold">{built.notes.join(" · ")}</p>
+                          <p className="mt-1 text-sm">{formulaHint(SCALES[id].formula)}</p>
                           <p className="mt-1 text-muted-foreground">{built.pattern}</p>
                           <div className="mt-3">
                             <Fretboard
@@ -1324,8 +1322,9 @@ export function TheoryPage() {
                   <p className="text-sm">
                     Sechs Leitern sind Pentatonik plus zwei Fülltöne im Rechteck. Lydisch und
                     Dorisch setzen beide rechts, Mixolydisch und Phrygisch beide links, Ionisch und
-                    Äolisch versetzt. Lokrisch hat die verminderte Quinte. Über den Stufen 1, 4 und
-                    5 liegt in Dur die große Terz, über 2, 3, 6 und 7 die kleine Terz.
+                    Äolisch versetzt. Lokrisch hat die verminderte Quinte, 6 Halbtöne. Über den
+                    Stufen 1, 4 und 5 liegt in Dur die große Terz, 4 Halbtöne, über 2, 3, 6 und 7
+                    die kleine Terz, 3 Halbtöne.
                   </p>
                 </Fold>
               </Fold>
@@ -1362,11 +1361,12 @@ function TriadGrid({
               {triad.chordName} von Saite {triad.stringLabel}
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Ausgangston {triad.rootName} auf Saite {triad.stringLabel}, Bund {TRIAD_START_FRET}.{" "}
+              Ausgangston {triad.rootName} auf Saite {triad.stringLabel}, Bund {TRIAD_START_FRET}, 5
+              Halbtöne.{" "}
               {triad.tones
                 .map(
                   (tone) =>
-                    `${tone.note} (${tone.interval}) Saite ${stringName(tone.string, naming)} Bund ${tone.fret}`,
+                    `${tone.note} (${tone.interval}, ${intervalSemitoneHint(tone.interval)}) Saite ${stringName(tone.string, naming)} Bund ${tone.fret}`,
                 )
                 .join(" · ")}
             </p>

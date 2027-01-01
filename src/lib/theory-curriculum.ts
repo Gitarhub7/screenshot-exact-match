@@ -1,6 +1,6 @@
 /**
- * Learning-path copy for /theorie. Formulas stay in theory-content; this file
- * holds the German chapter texts, mnemonics and exercise titles.
+ * Chapter copy for /theorie. Formulas stay in theory-content; this file
+ * holds the German chapter titles and exercise hints.
  */
 
 export type PracticeArea = "skala" | "akkorde" | "akkordfolge";
@@ -11,33 +11,22 @@ export interface TheoryExerciseHint {
 }
 
 export const THEORY_CHAPTERS = [
-  { id: "toene", title: "Töne, Bünde, 5. Bund", icon: "tones", tags: ["Griffbrett", "Anker"] },
-  { id: "warp", title: "Der G–B-Übergang", icon: "warp", tags: ["G–B", "Versatz"] },
-  { id: "intervalle", title: "Intervalle", icon: "intervals", tags: ["Halbton", "Abstand"] },
-  { id: "tonleiter", title: "Tonleiter bauen", icon: "scale", tags: ["Dur", "Moll"] },
-  { id: "tonart", title: "A-Moll", icon: "key", tags: ["Leitbeispiel"] },
-  { id: "skalen", title: "Skalen spielen", icon: "pattern", tags: ["Lage", "Pentatonik"] },
-  { id: "dreiklaenge", title: "Dreiklänge", icon: "triad", tags: ["1–3–5"] },
-  { id: "lagen", title: "Akkorde in allen Lagen", icon: "chords", tags: ["Formel"] },
-  { id: "septimen", title: "Septakkorde und vermindert", icon: "seventh", tags: ["Farbe"] },
-  { id: "variationen", title: "Akkordvariationen", icon: "variation", tags: ["Sus", "Power"] },
-  { id: "licks", title: "Licks, Solos, Improvisation", icon: "lick", tags: ["Zielton"] },
-  { id: "modi", title: "Kirchentonarten", icon: "modes", tags: ["Spezial"] },
+  { id: "toene", title: "Töne, Bünde, 5. Bund", icon: "tones" },
+  { id: "warp", title: "Der G–B-Übergang", icon: "warp" },
+  { id: "intervalle", title: "Intervalle", icon: "intervals" },
+  { id: "tonleiter", title: "Tonleiter bauen", icon: "scale" },
+  { id: "tonart", title: "A-Moll", icon: "key" },
+  { id: "skalen", title: "Skalen spielen", icon: "pattern" },
+  { id: "dreiklaenge", title: "Dreiklänge", icon: "triad" },
+  { id: "lagen", title: "Akkorde in allen Lagen", icon: "chords" },
+  { id: "septimen", title: "Septakkorde und vermindert", icon: "seventh" },
+  { id: "variationen", title: "Akkordvariationen", icon: "variation" },
+  { id: "licks", title: "Licks, Solos, Improvisation", icon: "lick" },
+  { id: "modi", title: "Kirchentonarten", icon: "modes" },
 ] as const;
 
 export type TheoryChapterId = (typeof THEORY_CHAPTERS)[number]["id"];
 export type TheoryChapterIcon = (typeof THEORY_CHAPTERS)[number]["icon"];
-
-export const LEARNING_PATH = [
-  { step: "Töne finden", chapters: "1 und 2", exercise: "Saiten vorwärts benennen" },
-  { step: "Abstände hören und greifen", chapters: "3", exercise: "Quinte finden" },
-  { step: "Leiter bauen", chapters: "4 und 5", exercise: "Tonleitern aus Intervallen bauen" },
-  { step: "Muster spielen", chapters: "6", exercise: "Moll-Pentatonik in einer Lage" },
-  { step: "Akkord bauen", chapters: "7 und 8", exercise: "C-Dur als Arpeggio" },
-  { step: "Farbe dazunehmen", chapters: "9 und 10", exercise: "Septakkord aus Intervallen bauen" },
-  { step: "Über die Folge zielen", chapters: "11", exercise: "Grundton als Anker" },
-  { step: "Lick, Solo, frei", chapters: "11", exercise: "Drei Töne, viel Luft" },
-] as const;
 
 export const CHAPTER_EXERCISES: Record<(typeof THEORY_CHAPTERS)[number]["id"], TheoryExerciseHint> =
   {

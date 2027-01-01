@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  INTERVAL_SEMITONES,
   THEORY_CHORDS,
   THEORY_CHORD_IDS,
   THEORY_DEFAULT_MODE,
   THEORY_DEFAULT_PC,
+  THEORY_INTERVALS,
   diatonicTriads,
   fifthFretTable,
+  formulaHint,
   intervalSemitoneHint,
   namedScaleSteps,
   triadFromString,
@@ -25,25 +28,25 @@ describe("theory content", () => {
     const major = namedScaleSteps(mustParseNote("C"), "major", "international");
     expect(major.notes).toEqual(["C", "D", "E", "F", "G", "A", "B"]);
     expect(major.steps.map((step) => step.label)).toEqual([
-      "Ganzton",
-      "Ganzton",
-      "Halbton",
-      "Ganzton",
-      "Ganzton",
-      "Ganzton",
-      "Halbton",
+      "2 Halbtöne",
+      "2 Halbtöne",
+      "1 Halbton",
+      "2 Halbtöne",
+      "2 Halbtöne",
+      "2 Halbtöne",
+      "1 Halbton",
     ]);
 
     const minor = namedScaleSteps(mustParseNote("A"), "naturalMinor", "international");
     expect(minor.notes).toEqual(["A", "B", "C", "D", "E", "F", "G"]);
     expect(minor.steps.map((step) => step.label)).toEqual([
-      "Ganzton",
-      "Halbton",
-      "Ganzton",
-      "Ganzton",
-      "Halbton",
-      "Ganzton",
-      "Ganzton",
+      "2 Halbtöne",
+      "1 Halbton",
+      "2 Halbtöne",
+      "2 Halbtöne",
+      "1 Halbton",
+      "2 Halbtöne",
+      "2 Halbtöne",
     ]);
   });
 
@@ -51,6 +54,18 @@ describe("theory content", () => {
     expect(intervalSemitoneHint("5")).toBe("7 Halbtöne");
     expect(intervalSemitoneHint("b3")).toBe("3 Halbtöne");
     expect(intervalSemitoneHint("3")).toBe("4 Halbtöne");
+    expect(intervalSemitoneHint("#4")).toBe("6 Halbtöne");
+    expect(intervalSemitoneHint("b5")).toBe("6 Halbtöne");
+  });
+
+  it("lists both tritone names in the first interval table", () => {
+    expect(THEORY_INTERVALS).toContain("#4");
+    expect(THEORY_INTERVALS).toContain("b5");
+    expect(INTERVAL_SEMITONES.filter((row) => row.semitones === 6).map((row) => row.name)).toEqual([
+      "#4",
+      "b5",
+    ]);
+    expect(formulaHint(["1", "3", "5"])).toBe("1 (0 Halbtöne) – 3 (4 Halbtöne) – 5 (7 Halbtöne)");
   });
 
   it("lists the requested chord formulas", () => {

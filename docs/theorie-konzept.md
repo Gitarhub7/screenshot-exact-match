@@ -162,7 +162,8 @@ Ein Intervall ist der Abstand vom Grundton. Die Zahl zählt die Buchstaben, das 
 | 3 | kleine Terz | b3 | drei Bünde |
 | 4 | große Terz | 3 | vier Bünde |
 | 5 | reine Quarte | 4 | fünf Bünde |
-| 6 | Tritonus | #4 / b5 | sechs Bünde |
+| 6 | übermäßige Quarte | #4 | sechs Bünde |
+| 6 | verminderte Quinte | b5 | sechs Bünde |
 | 7 | reine Quinte | 5 | sieben Bünde |
 | 8 | kleine Sexte | b6 | acht Bünde |
 | 9 | große Sexte | 6 | neun Bünde |
@@ -613,20 +614,11 @@ Dorisch über Am wäre A – B – C – D – E – F# – G: natürliches Moll
 
 Harmonisierung in Terzen: über den Stufen 1, 4 und 5 liegt in Dur die große Terz, über 2, 3, 6 und 7 die kleine Terz. Wer eine Melodie auf einer Saite spielt und die Terz der Nachbarsaite dazunimmt, hört die Stufe.
 
-## Lernweg in acht Schritten
+## Kapitelwahl
 
-Jeder Schritt nennt Theorie-Abschnitt und die erste Übung. Spätere Übungen desselben Abschnitts folgen, sobald die erste sitzt.
+Oben bleibt das Kapitel-Dropdown. Die zwölf Abschnitte bleiben die Reihenfolge der Seite. Jeder Abschnitt nennt die passende Plattformübung.
 
-1. Töne finden. Abschnitte 1 und 2. Übung: Saiten vorwärts benennen, danach Offene Saiten benennen.
-2. Abstände hören und greifen. Abschnitt 3. Übung: Quinte finden.
-3. Leiter bauen. Abschnitte 4 und 5. Übung: Tonleitern aus Intervallen bauen, danach A-Moll über zwei Oktaven.
-4. Muster spielen. Abschnitt 6. Übung: Moll-Pentatonik in einer Lage.
-5. Akkord bauen. Abschnitte 7 und 8. Übung: C-Dur als Arpeggio, danach Dreiklang aus Intervallen bauen.
-6. Farbe dazunehmen. Abschnitte 9 und 10. Übung: Septakkord aus Intervallen bauen.
-7. Über die Folge zielen. Abschnitt 11, Anfang. Übung: Grundton als Anker, danach Lande auf der Terz.
-8. Lick, Solo, frei. Abschnitt 11. Übung: Drei Töne, viel Luft, später Ein-Takt-Lick in der Pentatonik und Freie Improvisation über die Folge.
-
-Gäste ohne Anmeldung sehen die Theorie-Seite und die freien Übungen. Ohne Login bleibt die erste Übung jeder Stufe frei, und nur bis Stufe 4. Der Lernweg startet deshalb mit freien Übungen: Saiten vorwärts benennen, Quinte finden, Tonleitern aus Intervallen bauen, C-Dur als Arpeggio, Grundton als Anker, Lande auf der Terz, Drei Töne viel Luft.
+Gäste ohne Anmeldung sehen die Theorie-Seite und die freien Übungen. Ohne Login bleibt die erste Übung jeder Stufe frei, und nur bis Stufe 4.
 
 ## Was die Umsetzung später ändert
 

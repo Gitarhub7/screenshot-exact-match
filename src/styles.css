@@ -272,16 +272,6 @@
   box-shadow: var(--shadow-soft);
 }
 
-.theory-tag {
-  border-radius: 999px;
-  border: 1px solid oklch(0.72 0.04 65 / 22%);
-  background: oklch(0.24 0.03 52 / 80%);
-  padding: 0.1rem 0.5rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: oklch(0.86 0.04 80);
-}
-
 .fret-marker-in {
   animation: fret-marker-in 220ms ease-out;
 }

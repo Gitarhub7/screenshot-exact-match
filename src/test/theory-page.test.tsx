@@ -36,18 +36,26 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByRole("combobox", { name: "Grundton" })).toHaveClass("w-max", "max-w-full");
     expect(screen.getByRole("heading", { name: "1. Töne, Bünde, 5. Bund" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "2. Der G–B-Übergang" })).toBeInTheDocument();
-    expect(screen.getByText("G zu B, ein Bund extra.")).toBeInTheDocument();
+    expect(screen.getByText("G zu B, ein Bund extra, 1 Halbton.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "3. Intervalle" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Kapitel" })).toBeInTheDocument();
     expect(screen.getByText(/Kleine Terz: 3 Halbtöne/)).toBeInTheDocument();
     expect(screen.getByText(/Quinte: 7 Halbtöne/)).toBeInTheDocument();
+    expect(screen.getByText("überm. Quarte")).toBeInTheDocument();
+    expect(screen.getByText("verm. Quinte")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "4. Tonleiter bauen" })).toBeInTheDocument();
     expect(screen.getByText(/7 von 12 Tönen/)).toBeInTheDocument();
-    expect(screen.getByText(/Halbton-Eselsbrücke Moll: zwischen 2 und 3/)).toBeInTheDocument();
-    expect(screen.getByText(/Halbton-Eselsbrücke Dur: zwischen 3 und 4/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Halbton-Eselsbrücke Moll: 1 Halbton zwischen 2 und 3/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Halbton-Eselsbrücke Dur: 1 Halbton zwischen 3 und 4/),
+    ).toBeInTheDocument();
     expect(screen.getAllByText("A · B · C · D · E · F · G").length).toBeGreaterThan(0);
     expect(
-      screen.getByText("Ganzton – Halbton – Ganzton – Ganzton – Halbton – Ganzton – Ganzton"),
+      screen.getByText(
+        "2 Halbtöne – 1 Halbton – 2 Halbtöne – 2 Halbtöne – 1 Halbton – 2 Halbtöne – 2 Halbtöne",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "5. A-Moll" })).toBeInTheDocument();
     expect(screen.getByText(/Am – F – C – G ist i – VI – III – VII/)).toBeInTheDocument();
@@ -62,7 +70,9 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.queryByRole("button", { name: "Vermindert" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Übermäßig" })).toBeNull();
     expect(screen.queryByText("Harmonisch Moll")).toBeNull();
-    expect(screen.queryByText("Lernweg in acht Schritten", { selector: "li" })).toBeNull();
+    expect(screen.queryByText("Lernweg in acht Schritten")).toBeNull();
+    expect(screen.queryByText("Leitbeispiel")).toBeNull();
+    expect(document.querySelector(".theory-tag")).toBeNull();
     expect(screen.queryByRole("button", { name: "Übung starten" })).toBeNull();
     expect(screen.getAllByTestId("fretboard").length).toBeGreaterThan(1);
   });
@@ -93,8 +103,7 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByRole("button", { name: "Übermäßig" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Spezielle Tonleitern" }));
     expect(screen.getByText("Harmonisch Moll")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Lernweg in acht Schritten" }));
-    expect(screen.getByText(/Töne finden/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Lernweg in acht Schritten" })).toBeNull();
   });
 
   it("reveals church modes closed when special scales are on", () => {

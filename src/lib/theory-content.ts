@@ -83,6 +83,7 @@ export const THEORY_INTERVALS: readonly IntervalName[] = [
   "b3",
   "3",
   "4",
+  "#4",
   "b5",
   "5",
   "b6",
@@ -106,13 +107,18 @@ export const INTERVAL_SEMITONES: { semitones: number; name: IntervalName; number
   { semitones: 3, name: "b3", number: "b3" },
   { semitones: 4, name: "3", number: "3" },
   { semitones: 5, name: "4", number: "4" },
-  { semitones: 6, name: "b5", number: "#4 / b5" },
+  { semitones: 6, name: "#4", number: "#4" },
+  { semitones: 6, name: "b5", number: "b5" },
   { semitones: 7, name: "5", number: "5" },
   { semitones: 8, name: "b6", number: "b6" },
   { semitones: 9, name: "6", number: "6" },
   { semitones: 10, name: "b7", number: "b7" },
   { semitones: 11, name: "7", number: "7" },
 ];
+
+export function formulaHint(formula: readonly IntervalName[]): string {
+  return formula.map((name) => `${name} (${intervalSemitoneHint(name)})`).join(" – ");
+}
 
 export const TRIAD_START_FRET = 5;
 export const THEORY_DEFAULT_PC = 9;
@@ -121,9 +127,9 @@ export const THEORY_DEFAULT_MODE: Mode = "minor";
 export type TriadQuality = "maj" | "m" | "dim" | "aug";
 
 export function stepLabel(semitones: number): string {
-  if (semitones === 1) return "Halbton";
-  if (semitones === 2) return "Ganzton";
-  if (semitones === 3) return "Anderthalbton";
+  if (semitones === 1) return "1 Halbton";
+  if (semitones === 2) return "2 Halbtöne";
+  if (semitones === 3) return "3 Halbtöne";
   return `${semitones} Halbtöne`;
 }
 
