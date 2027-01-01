@@ -483,10 +483,8 @@ export function TabLegend({ piece }: { piece?: RealizedPiece | null }) {
   const techniques = occurringTechniques(piece);
   return (
     <p className="text-xs text-muted-foreground">
-      Unter jedem Anschlag steht der Notenwert (1/4 = Viertel, 1/8 = Achtel, Punkt = punktiert),
-      Pausen in Klammern.
       {techniques.length > 0
-        ? ` Zeichen: ${techniques
+        ? `Zeichen: ${techniques
             .map((id) => `${ARTICULATION_LABELS[id].sign} ${ARTICULATION_LABELS[id].label}`)
             .join(" · ")}.`
         : ""}

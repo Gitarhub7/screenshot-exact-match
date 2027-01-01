@@ -239,9 +239,6 @@ function LayerLegend({
               className={`size-3 shrink-0 rounded-full ${swatch} ${on ? "" : "opacity-50"}`}
             />
             {label}
-            <span className={on ? "font-medium text-foreground" : undefined}>
-              {on ? "Ein" : "Aus"}
-            </span>
           </button>
         );
       })}
