@@ -481,7 +481,7 @@ export function TheoryPage() {
           lead={fieldText(
             page,
             "lead",
-            "Basics sitzen. Hier siehst du ohne Notenlesen, welche Töne passen und wo sie liegen.",
+            "Vier Lernbereiche, elf Kapitel. Du siehst ohne Notenlesen, welche Töne passen und wo sie auf dem Griffbrett liegen.",
           )}
         />
 
@@ -544,13 +544,18 @@ export function TheoryPage() {
               href={`#bereich-${area.id}`}
               className="inline-flex min-h-9 items-center rounded-lg border border-border bg-secondary px-2.5 text-sm font-medium"
             >
-              {index + 1}. {area.title}
+              {index + 1}.{" "}
+              {fieldText(page, `area${area.id[0]!.toUpperCase()}${area.id.slice(1)}`, area.title)}
             </a>
           ))}
         </nav>
 
         <section id="bereich-griffbrett" className="theory-area">
-          <AreaHead index={1} title={THEORY_AREAS[0].title} lead={THEORY_AREAS[0].lead} />
+          <AreaHead
+            index={1}
+            title={fieldText(page, "areaGriffbrett", THEORY_AREAS[0].title)}
+            lead={fieldText(page, "areaGriffbrettLead", THEORY_AREAS[0].lead)}
+          />
           <TheoryChapter
             id="toene"
             index={1}
@@ -779,7 +784,11 @@ export function TheoryPage() {
         </section>
 
         <section id="bereich-tonleiter" className="theory-area">
-          <AreaHead index={2} title={THEORY_AREAS[1].title} lead={THEORY_AREAS[1].lead} />
+          <AreaHead
+            index={2}
+            title={fieldText(page, "areaTonleiter", THEORY_AREAS[1].title)}
+            lead={fieldText(page, "areaTonleiterLead", THEORY_AREAS[1].lead)}
+          />
           <TheoryChapter
             id="tonleiter"
             index={4}
@@ -1010,7 +1019,11 @@ export function TheoryPage() {
         </section>
 
         <section id="bereich-akkorde" className="theory-area">
-          <AreaHead index={3} title={THEORY_AREAS[2].title} lead={THEORY_AREAS[2].lead} />
+          <AreaHead
+            index={3}
+            title={fieldText(page, "areaAkkorde", THEORY_AREAS[2].title)}
+            lead={fieldText(page, "areaAkkordeLead", THEORY_AREAS[2].lead)}
+          />
           <TheoryChapter
             id="dreiklaenge"
             index={7}
@@ -1337,7 +1350,11 @@ export function TheoryPage() {
         </section>
 
         <section id="bereich-spielen" className="theory-area">
-          <AreaHead index={4} title={THEORY_AREAS[3].title} lead={THEORY_AREAS[3].lead} />
+          <AreaHead
+            index={4}
+            title={fieldText(page, "areaSpielen", THEORY_AREAS[3].title)}
+            lead={fieldText(page, "areaSpielenLead", THEORY_AREAS[3].lead)}
+          />
           <TheoryChapter
             id="licks"
             index={11}

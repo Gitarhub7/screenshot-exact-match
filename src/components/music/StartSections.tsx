@@ -21,7 +21,14 @@ import {
 } from "@/lib/start-content";
 import { cn } from "@/lib/utils";
 import { usePageContent } from "@/hooks/use-page-content";
-import { spanText, type PageDocument } from "@/lib/page-content";
+import {
+  sectionCards,
+  sectionHeadingText,
+  sectionListTexts,
+  sectionParagraphText,
+  sectionTitle,
+  type PageDocument,
+} from "@/lib/page-content";
 import { STRING_COUNT, stringName } from "@/music/guitar/fretboard";
 import type { RealizedPiece } from "@/music/guitar/realize";
 import type { LabelMode } from "@/music/guitar/tab";
@@ -87,12 +94,26 @@ function Heading({
 }
 
 function sectionCopy(doc: PageDocument, id: string, headingFallback: string, textFallback: string) {
-  const section = doc.sections.find((entry) => entry.id === id);
-  const headingBlock = section?.blocks.find((block) => block.type === "heading");
-  const paragraphBlock = section?.blocks.find((block) => block.type === "paragraph");
   return {
-    heading: headingBlock && headingBlock.type === "heading" ? spanText(headingBlock.spans) : headingFallback,
-    text: paragraphBlock && paragraphBlock.type === "paragraph" ? spanText(paragraphBlock.spans) : textFallback,
+    heading: sectionHeadingText(doc, id, headingFallback),
+    text: sectionParagraphText(doc, id, textFallback),
+  };
+}
+
+function splitStep(title: string, fallbackNumber: string, fallbackTitle: string) {
+  const match = /^(\d+)\s+(.*)$/.exec(title.trim());
+  return {
+    number: match?.[1] ?? fallbackNumber,
+    title: match?.[2]?.trim() || fallbackTitle,
+  };
+}
+
+function splitTopic(text: string, fallbackExample: string, fallbackText: string) {
+  const [example, ...rest] = text.split(" — ");
+  if (rest.length === 0) return { example: fallbackExample, text: text || fallbackText };
+  return {
+    example: example?.trim() || fallbackExample,
+    text: rest.join(" — ").trim() || fallbackText,
   };
 }
 
@@ -128,6 +149,13 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
     `${START_FINAL.title} ${START_FINAL.accent}`,
     START_FINAL.cta,
   );
+  const questions = sectionListTexts(doc, "problem");
+  const principles = sectionCards(doc, "understand");
+  const stepCards = sectionCards(doc, "steps");
+  const topicCards = sectionCards(doc, "topics");
+  const patternPoints = sectionListTexts(doc, "neck", 0);
+  const understandPoints = sectionListTexts(doc, "neck", 1);
+  const faqEntries = sectionCards(doc, "faq");
 
   return (
     <div className="mt-20 space-y-20 sm:mt-28 sm:space-y-28">
@@ -136,12 +164,12 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
         className="grid gap-8 lg:grid-cols-[5fr_6fr] lg:gap-14"
       >
         <div>
-          <Eyebrow>Das Problem</Eyebrow>
+          <Eyebrow>{sectionTitle(doc, "problem", "Das Problem")}</Eyebrow>
           <Heading id="start-problem-heading">{problem.heading}</Heading>
           <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">{problem.text}</p>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {START_QUESTIONS.map((question) => (
+          {(questions.length > 0 ? questions : START_QUESTIONS).map((question) => (
             <li key={question} className={cn(CARD, "flex items-start gap-3 p-4 sm:p-5")}>
               <span
                 aria-hidden
@@ -156,12 +184,14 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
       </section>
 
       <section aria-labelledby="start-understand-heading">
-        <Eyebrow>Verstehen statt auswendig lernen</Eyebrow>
+        <Eyebrow>{sectionTitle(doc, "understand", "Verstehen statt auswendig lernen")}</Eyebrow>
         <Heading id="start-understand-heading">{understand.heading}</Heading>
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">{understand.text}</p>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          {understand.text}
+        </p>
         <div className="mt-8 grid gap-4 lg:grid-cols-2">
           <ul className="space-y-4">
-            {START_PRINCIPLES.map((principle) => (
+            {(principles.length > 0 ? principles : START_PRINCIPLES).map((principle) => (
               <li key={principle.title} className={cn(CARD, "p-5")}>
                 <h3 className="text-lg font-semibold">{principle.title}</h3>
                 <p className="mt-1.5 leading-relaxed text-muted-foreground">{principle.text}</p>
@@ -207,16 +237,25 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
       </section>
 
       <section aria-labelledby="start-steps-heading">
-        <Eyebrow>Dein Weg</Eyebrow>
+        <Eyebrow>{sectionTitle(doc, "steps", "Dein Weg")}</Eyebrow>
         <Heading id="start-steps-heading">{steps.heading}</Heading>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {START_STEPS.map((step, index) => (
+          {(stepCards.length > 0
+            ? stepCards.map((step, index) => {
+                const fallback = START_STEPS[index] ?? START_STEPS[0]!;
+                return {
+                  ...splitStep(step.title, fallback.number, fallback.title),
+                  text: step.text,
+                };
+              })
+            : START_STEPS
+          ).map((step, index, list) => (
             <li
               key={step.number}
               className={cn(
                 CARD,
                 "p-5 sm:p-6",
-                index === START_STEPS.length - 1 && "border-primary/60 bg-accent/50",
+                index === list.length - 1 && "border-primary/60 bg-accent/50",
               )}
             >
               <span className="font-mono text-2xl font-semibold text-primary">{step.number}</span>
@@ -229,11 +268,22 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
 
       <section aria-labelledby="start-topics-heading">
         <div>
-          <Eyebrow>Inhalte</Eyebrow>
+          <Eyebrow>{sectionTitle(doc, "topics", "Inhalte")}</Eyebrow>
           <Heading id="start-topics-heading">{topics.heading}</Heading>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">{topics.text}</p>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            {topics.text}
+          </p>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {START_TOPICS.map((topic) => (
+            {(topicCards.length > 0
+              ? topicCards.map((topic, index) => {
+                  const fallback = START_TOPICS[index] ?? START_TOPICS[0]!;
+                  return {
+                    title: topic.title,
+                    ...splitTopic(topic.text, fallback.example, fallback.text),
+                  };
+                })
+              : START_TOPICS
+            ).map((topic) => (
               <li
                 key={topic.title}
                 className={cn(CARD, "p-5 sm:first:col-span-2 sm:first:border-primary/40")}
@@ -248,12 +298,19 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
       </section>
 
       <section aria-labelledby="start-neck-heading">
-        <Eyebrow>Orientierung</Eyebrow>
+        <Eyebrow>{sectionTitle(doc, "neck", "Orientierung")}</Eyebrow>
         <Heading id="start-neck-heading">{neck.heading}</Heading>
         <div className="mt-8 grid gap-4 lg:grid-cols-[5fr_6fr]">
           <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:content-center">
-            <ComparisonCard title="Muster verschieben" points={START_PATTERN_POINTS} />
-            <ComparisonCard title="Griffbrett verstehen" points={START_UNDERSTAND_POINTS} good />
+            <ComparisonCard
+              title="Muster verschieben"
+              points={patternPoints.length > 0 ? patternPoints : START_PATTERN_POINTS}
+            />
+            <ComparisonCard
+              title="Griffbrett verstehen"
+              points={understandPoints.length > 0 ? understandPoints : START_UNDERSTAND_POINTS}
+              good
+            />
           </div>
           <NeckExample piece={piece} chords={chords} />
         </div>
@@ -264,11 +321,14 @@ export function StartSections({ piece }: { piece: RealizedPiece }) {
         className="grid gap-8 lg:grid-cols-[4fr_7fr] lg:gap-14"
       >
         <div>
-          <Eyebrow>FAQ</Eyebrow>
+          <Eyebrow>{sectionTitle(doc, "faq", "FAQ")}</Eyebrow>
           <Heading id="start-faq-heading">{faq.heading}</Heading>
         </div>
         <div className="space-y-3">
-          {START_FAQ.map((entry) => (
+          {(faqEntries.length > 0
+            ? faqEntries.map((entry) => ({ question: entry.title, answer: entry.text }))
+            : START_FAQ
+          ).map((entry) => (
             <details key={entry.question} className={cn(CARD, "group open:border-primary/40")}>
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 font-semibold focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
                 {entry.question}

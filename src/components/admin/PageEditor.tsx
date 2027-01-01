@@ -26,8 +26,17 @@ import {
   type RichSpan,
   type SizeId,
 } from "@/lib/page-content";
-import { cachedPageDocument, pageContentQuery, savePageDocument } from "@/lib/page-content-store";
-import { lickTemplates, progressionTemplates, soloTemplates, chordTemplates } from "@/lib/templates";
+import {
+  emergencyPageDocument,
+  pageContentQuery,
+  savePageDocument,
+} from "@/lib/page-content-store";
+import {
+  lickTemplates,
+  progressionTemplates,
+  soloTemplates,
+  chordTemplates,
+} from "@/lib/templates";
 
 export function PageEditor() {
   const [page, setPage] = useState<PageId>("start");
@@ -36,7 +45,7 @@ export function PageEditor() {
   const [clipboard, setClipboard] = useState<PageSection | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const client = useQueryClient();
-  const doc = draft ?? query.data ?? cachedPageDocument(page);
+  const doc = draft ?? query.data ?? emergencyPageDocument(page);
   const structured = STRUCTURED_PAGES.includes(page);
 
   const changePage = (next: PageId) => {
@@ -51,11 +60,13 @@ export function PageEditor() {
     setStatus(null);
     try {
       await savePageDocument(doc);
-      await client.invalidateQueries({ queryKey: ["page-content", page] });
+      await client.invalidateQueries({ queryKey: ["page-content"] });
       setDraft(null);
-      setStatus("Gespeichert.");
+      setStatus("In der Datenbank gespeichert.");
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Speichern fehlgeschlagen. Lokal gesichert.");
+      setStatus(
+        error instanceof Error ? error.message : "Speichern in der Datenbank fehlgeschlagen.",
+      );
     }
   };
 
@@ -156,7 +167,11 @@ function StructuredEditor({
           onClick={() =>
             setSections([
               ...doc.sections,
-              { id: newId("s"), title: "Neuer Abschnitt", blocks: [{ id: newId("p"), type: "paragraph", spans: plain("Neuer Text") }] },
+              {
+                id: newId("s"),
+                title: "Neuer Abschnitt",
+                blocks: [{ id: newId("p"), type: "paragraph", spans: plain("Neuer Text") }],
+              },
             ])
           }
         >
@@ -190,11 +205,7 @@ function StructuredEditor({
               <Button variant="ghost" className="h-9" onClick={() => setOpenId(section.id)}>
                 Bearbeiten
               </Button>
-              <Button
-                variant="ghost"
-                className="h-9"
-                onClick={() => onClipboard(section)}
-              >
+              <Button variant="ghost" className="h-9" onClick={() => onClipboard(section)}>
                 Kopieren
               </Button>
               <Button
@@ -218,7 +229,9 @@ function StructuredEditor({
                           entry.id === section.id
                             ? {
                                 ...entry,
-                                blocks: entry.blocks.map((item, i) => (i === blockIndex ? next : item)),
+                                blocks: entry.blocks.map((item, i) =>
+                                  i === blockIndex ? next : item,
+                                ),
                               }
                             : entry,
                         ),
@@ -231,7 +244,9 @@ function StructuredEditor({
                   onInsert={(block) =>
                     setSections(
                       doc.sections.map((entry) =>
-                        entry.id === section.id ? { ...entry, blocks: [...entry.blocks, block] } : entry,
+                        entry.id === section.id
+                          ? { ...entry, blocks: [...entry.blocks, block] }
+                          : entry,
                       ),
                     )
                   }
@@ -276,13 +291,7 @@ function RichField({
   );
 }
 
-function FormatBar({
-  marks,
-  onMarks,
-}: {
-  marks: RichSpan;
-  onMarks: (marks: RichSpan) => void;
-}) {
+function FormatBar({ marks, onMarks }: { marks: RichSpan; onMarks: (marks: RichSpan) => void }) {
   return (
     <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Formatierung">
       <Button
@@ -380,9 +389,7 @@ function BlockEditor({
     );
   }
   if (block.type === "music" || block.type === "emoji") {
-    return (
-      <p className="text-2xl">{block.type === "music" ? block.symbol : block.value}</p>
-    );
+    return <p className="text-2xl">{block.type === "music" ? block.symbol : block.value}</p>;
   }
   return (
     <div className="flex flex-wrap gap-2">
@@ -438,13 +445,25 @@ function InsertBar({
         variant="secondary"
         className="h-10"
         onClick={() => {
-          if (kind === "heading") onInsert({ id: newId("h"), type: "heading", level: 2, spans: plain("Überschrift") });
-          else if (kind === "list") onInsert({ id: newId("l"), type: "list", ordered: false, items: [plain("Punkt")] });
-          else if (kind === "callout") onInsert({ id: newId("c"), type: "callout", title: "Hinweis", spans: plain("Erklärung") });
-          else if (kind === "music") onInsert({ id: newId("m"), type: "music", symbol: MUSIC_SYMBOLS[0] });
-          else if (kind === "emoji") onInsert({ id: newId("e"), type: "emoji", value: EMOJI_CHOICES[0] });
-          else if (kind === "chord") onInsert({ id: newId("ch"), type: "chord", source: "engine", chord: "Am" });
-          else if (kind === "fretboard") onInsert({ id: newId("f"), type: "fretboard", source: "engine" });
+          if (kind === "heading")
+            onInsert({ id: newId("h"), type: "heading", level: 2, spans: plain("Überschrift") });
+          else if (kind === "list")
+            onInsert({ id: newId("l"), type: "list", ordered: false, items: [plain("Punkt")] });
+          else if (kind === "callout")
+            onInsert({
+              id: newId("c"),
+              type: "callout",
+              title: "Hinweis",
+              spans: plain("Erklärung"),
+            });
+          else if (kind === "music")
+            onInsert({ id: newId("m"), type: "music", symbol: MUSIC_SYMBOLS[0] });
+          else if (kind === "emoji")
+            onInsert({ id: newId("e"), type: "emoji", value: EMOJI_CHOICES[0] });
+          else if (kind === "chord")
+            onInsert({ id: newId("ch"), type: "chord", source: "engine", chord: "Am" });
+          else if (kind === "fretboard")
+            onInsert({ id: newId("f"), type: "fretboard", source: "engine" });
           else if (kind === "tab") {
             const templateId = dbOptions[0]?.value;
             onInsert({
@@ -454,8 +473,7 @@ function InsertBar({
               kind: "progression",
               ...(templateId ? { templateId } : {}),
             });
-          }
-          else onInsert({ id: newId("p"), type: "paragraph", spans: plain("Neuer Absatz") });
+          } else onInsert({ id: newId("p"), type: "paragraph", spans: plain("Neuer Absatz") });
         }}
       >
         Block einfügen

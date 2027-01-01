@@ -6,6 +6,7 @@ import { StateMessage } from "@/components/music/controls";
 import { APP_NAME } from "@/config/app";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { authUserQuery, exercisesQuery, templatesQuery } from "@/lib/data";
+import { pageContentQuery } from "@/lib/page-content-store";
 import { START_HEADLINE, START_HERO } from "@/lib/start-content";
 import { compact } from "@/lib/workspace-params";
 import { parseWorkspaceSearch, type WorkspaceSearch } from "@/lib/workspace-search";
@@ -27,6 +28,8 @@ export const Route = createFileRoute("/")({
     Promise.all([
       context.queryClient.ensureQueryData(templatesQuery),
       context.queryClient.ensureQueryData(exercisesQuery),
+      context.queryClient.ensureQueryData(pageContentQuery("start")),
+      context.queryClient.ensureQueryData(pageContentQuery("uebungen")),
     ]),
   component: HomeWorkspace,
   errorComponent: () => (

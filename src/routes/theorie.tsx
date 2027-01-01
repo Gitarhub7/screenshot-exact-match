@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TheoryPage } from "@/components/music/TheoryPage";
 import { APP_NAME } from "@/config/app";
+import { pageContentQuery } from "@/lib/page-content-store";
 
 export const Route = createFileRoute("/theorie")({
   head: () => ({
@@ -13,5 +14,6 @@ export const Route = createFileRoute("/theorie")({
       },
     ],
   }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("theorie")),
   component: TheoryPage,
 });

@@ -103,10 +103,10 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByTestId("interval-table")).toHaveTextContent("b7");
   });
 
-  it("shows cached admin chapter titles and leads", () => {
-    const cached = defaultPageDocument("theorie");
-    cached.fields["lead"] = [{ text: "Admin-Lead aus dem Cache" }];
-    const chapter = cached.sections.find((section) => section.id === "toene");
+  it("shows admin chapter titles and leads from the loaded database document", () => {
+    const stored = defaultPageDocument("theorie");
+    stored.fields["lead"] = [{ text: "Admin-Lead aus der Datenbank" }];
+    const chapter = stored.sections.find((section) => section.id === "toene");
     if (!chapter) throw new Error("Kapitel 1 fehlt");
     chapter.title = "Das Gitarrenbrett: Töne und Bünde";
     chapter.blocks = [
@@ -122,9 +122,16 @@ describe("theory page", { timeout: 20000 }, () => {
         spans: [{ text: "Admin-Kapiteltext zu den Bünden" }],
       },
     ];
-    localStorage.setItem("gitarhub.pageContent", JSON.stringify({ theorie: cached }));
-    renderWithQuery(<TheoryPage />);
-    expect(screen.getByText("Admin-Lead aus dem Cache")).toBeInTheDocument();
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(["auth-user"], null);
+    client.setQueryData(["profile", "optional"], null);
+    client.setQueryData(["page-content", "theorie"], stored);
+    render(
+      <QueryClientProvider client={client}>
+        <TheoryPage />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("Admin-Lead aus der Datenbank")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "1. Das Gitarrenbrett: Töne und Bünde" }),
     ).toBeInTheDocument();

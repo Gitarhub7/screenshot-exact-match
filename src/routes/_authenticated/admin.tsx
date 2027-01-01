@@ -10,12 +10,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { APP_NAME } from "@/config/app";
 import { isAdminProfile } from "@/lib/admin/access";
 import { profileQuery } from "@/lib/data";
+import { PAGE_IDS } from "@/lib/page-content";
+import { pageContentQuery } from "@/lib/page-content-store";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [{ title: `Admin – ${APP_NAME}` }, { name: "robots", content: "noindex" }],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(profileQuery),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(profileQuery),
+      ...PAGE_IDS.map((page) => context.queryClient.ensureQueryData(pageContentQuery(page))),
+    ]),
   component: AdminPage,
   errorComponent: () => (
     <StateMessage

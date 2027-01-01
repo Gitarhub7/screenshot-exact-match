@@ -1,5 +1,5 @@
 /**
- * Editable page copy. Defaults match the shipped texts; admins can replace them.
+ * Editable page copy. Shipped texts are the emergency fallback; the database is the source.
  */
 import { APP_NAME } from "@/config/app";
 import {
@@ -203,6 +203,22 @@ export function defaultPageDocument(page: PageId): PageDocument {
         lead: plain(
           "Vier Lernbereiche, elf Kapitel. Du siehst ohne Notenlesen, welche Töne passen und wo sie auf dem Griffbrett liegen.",
         ),
+        areaGriffbrett: plain("Griffbrett"),
+        areaGriffbrettLead: plain(
+          "Töne finden, den G–B-Übergang sehen und Abstände in Halbtönen zählen.",
+        ),
+        areaTonleiter: plain("Tonleiter"),
+        areaTonleiterLead: plain(
+          "Dur und Moll bauen, A-Moll als Leitbeispiel lesen und Skalen in Lagen spielen.",
+        ),
+        areaAkkorde: plain("Akkorde"),
+        areaAkkordeLead: plain(
+          "Dreiklänge vom 5. Bund, Akkorde in jeder Lage, Septimen und Farbvarianten.",
+        ),
+        areaSpielen: plain("Spielen"),
+        areaSpielenLead: plain(
+          "Vom Grundton über den Dreiklang zur Pentatonik, dann Lick, Solo und freies Spiel.",
+        ),
       },
       sections: [
         section("toene", "Töne, Bünde, 5. Bund", [
@@ -318,165 +334,11 @@ export function defaultPageDocument(page: PageId): PageDocument {
   };
 }
 
-/** Previous shipped theory copy. Stored texts that still match these are replaced. */
-const PREVIOUS_THEORY_FIELDS: Record<string, string> = {
-  title: "Theorie",
-  lead: "Basics sitzen. Hier siehst du ohne Notenlesen, welche Töne passen und wo sie liegen.",
-};
-
-const PREVIOUS_THEORY_SECTIONS: Record<
-  string,
-  { title: string; heading: string; paragraph: string }
-> = {
-  toene: {
-    title: "Töne, Bünde, 5. Bund",
-    heading: "Töne, Bünde, 5. Bund",
-    paragraph: "Ein Bund ist ein Halbton. Leere Saite, 5. Bund und 12. Bund sind die ersten Anker.",
-  },
-  warp: {
-    title: "Der G–B-Übergang",
-    heading: "Der G–B-Übergang",
-    paragraph: "G zu B, ein Bund extra. Jede Form über diese Saitengrenze springt um einen Bund.",
-  },
-  intervalle: {
-    title: "Intervalle",
-    heading: "Intervalle",
-    paragraph: "Ein Intervall misst den Abstand vom Grundton. Zahl und Halbtöne gehören zusammen.",
-  },
-  tonleiter: {
-    title: "Tonleiter bauen",
-    heading: "Tonleiter bauen",
-    paragraph: "Dur und natürliches Moll entstehen aus festen Ganz- und Halbtonschritten.",
-  },
-  tonart: {
-    title: "A-Moll",
-    heading: "A-Moll",
-    paragraph: "A-Moll ist das Leitbeispiel: dieselben Töne wie C-Dur, anderer Grundton.",
-  },
-  skalen: {
-    title: "Skalen spielen",
-    heading: "Skalen spielen",
-    paragraph:
-      "Eine Lage ist ein Handbereich. Die Pentatonik wechselt zwischen Rechteck und Stapel.",
-  },
-  dreiklaenge: {
-    title: "Dreiklänge",
-    heading: "Dreiklänge",
-    paragraph: "Dur und Moll stapeln zwei Terzen. Ausgang ist der 5. Bund jeder Saite.",
-  },
-  lagen: {
-    title: "Akkorde in allen Lagen",
-    heading: "Akkorde in allen Lagen",
-    paragraph: "Ein Akkord ist dieselbe Formel an jeder Stelle, an der der Grundton liegt.",
-  },
-  septimen: {
-    title: "Septakkorde und vermindert",
-    heading: "Septakkorde und vermindert",
-    paragraph: "Die dritte Terz färbt den Dreiklang. Spezialakkorde bleiben zugeklappt.",
-  },
-  variationen: {
-    title: "Akkordvariationen",
-    heading: "Akkordvariationen",
-    paragraph: "Sus2, Sus4 und Powerchord behalten den Grundton und tauschen die Farbe.",
-  },
-  licks: {
-    title: "Licks, Solos, Improvisation",
-    heading: "Licks, Solos, Improvisation",
-    paragraph: "Zuerst Grundton und Dreiklang, dann Pentatonik, zuletzt die volle Leiter.",
-  },
-  modi: {
-    title: "Kirchentonarten",
-    heading: "Kirchentonarten",
-    paragraph:
-      "Kirchentonarten und melodisch Moll erscheinen nur bei speziellen Modi und bleiben zugeklappt.",
-  },
-};
-
-function shippedText(stored: string, previous: string, next: string): string {
-  const value = stored.trim();
-  if (!value || value === previous.trim() || value === next.trim()) return next;
-  return stored;
-}
-
-function sectionParagraph(section: PageSection): string {
-  const block = section.blocks.find((entry) => entry.type === "paragraph");
-  return block && block.type === "paragraph" ? spanText(block.spans) : "";
-}
-
-function sectionHeading(section: PageSection): string {
-  const block = section.blocks.find((entry) => entry.type === "heading");
-  return block && block.type === "heading" ? spanText(block.spans) : "";
-}
-
-function withSectionCopy(
-  section: PageSection,
-  title: string,
-  headingText: string,
-  paragraphText: string,
-): PageSection {
-  const blocks = section.blocks.map((block) => {
-    if (block.type === "heading") return { ...block, spans: plain(headingText) };
-    if (block.type === "paragraph") return { ...block, spans: plain(paragraphText) };
-    return block;
-  });
-  const hasHeading = blocks.some((block) => block.type === "heading");
-  const hasParagraph = blocks.some((block) => block.type === "paragraph");
-  return {
-    ...section,
-    title,
-    blocks: [
-      ...(hasHeading ? [] : [heading(headingText)]),
-      ...(hasParagraph ? [] : [paragraph(paragraphText)]),
-      ...blocks,
-    ],
-  };
-}
-
-/** Keep custom admin copy, replace leftover shipped texts, drop obsolete shipped sections. */
-export function reconcileTheoryDocument(doc: PageDocument): PageDocument {
-  const next = defaultPageDocument("theorie");
-  const storedById = new Map(doc.sections.map((section) => [section.id, section]));
-  const sections = next.sections.map((fallback) => {
-    const stored = storedById.get(fallback.id);
-    if (!stored) return fallback;
-    const previous = PREVIOUS_THEORY_SECTIONS[fallback.id];
-    const nextHeading = sectionHeading(fallback) || fallback.title;
-    const nextParagraph = sectionParagraph(fallback);
-    const title = shippedText(stored.title, previous?.title ?? fallback.title, fallback.title);
-    const headingText = shippedText(
-      sectionHeading(stored) || stored.title,
-      previous?.heading ?? nextHeading,
-      nextHeading,
-    );
-    const paragraphText = shippedText(
-      sectionParagraph(stored),
-      previous?.paragraph ?? nextParagraph,
-      nextParagraph,
-    );
-    return withSectionCopy(stored, title, headingText, paragraphText);
-  });
-  const known = new Set(next.sections.map((section) => section.id));
-  const custom = doc.sections.filter(
-    (section) => !known.has(section.id) && !(section.id in PREVIOUS_THEORY_SECTIONS),
-  );
-  const fields = { ...next.fields };
-  for (const [key, spans] of Object.entries(doc.fields)) {
-    const previous = PREVIOUS_THEORY_FIELDS[key] ?? spanText(next.fields[key]);
-    const fallback = spanText(next.fields[key]);
-    if (!fallback) {
-      fields[key] = spans;
-      continue;
-    }
-    fields[key] = plain(shippedText(spanText(spans), previous, fallback));
-  }
-  return { ...next, fields, sections: [...sections, ...custom] };
-}
-
 export function parsePageDocument(page: PageId, value: unknown): PageDocument {
   const fallback = defaultPageDocument(page);
   if (!value || typeof value !== "object") return fallback;
   const raw = value as Partial<PageDocument>;
-  const parsed: PageDocument = {
+  return {
     page,
     layout: raw.layout === "fields" || raw.layout === "structured" ? raw.layout : fallback.layout,
     fields:
@@ -485,7 +347,6 @@ export function parsePageDocument(page: PageId, value: unknown): PageDocument {
         : fallback.fields,
     sections: Array.isArray(raw.sections) ? raw.sections : fallback.sections,
   };
-  return page === "theorie" ? reconcileTheoryDocument(parsed) : parsed;
 }
 
 export function cloneSection(section: PageSection): PageSection {
@@ -499,4 +360,46 @@ export function cloneSection(section: PageSection): PageSection {
 export function fieldText(doc: PageDocument, key: string, fallback = ""): string {
   const text = spanText(doc.fields[key]);
   return text || fallback;
+}
+
+export function pageSection(doc: PageDocument, id: string): PageSection | undefined {
+  return doc.sections.find((section) => section.id === id);
+}
+
+export function sectionTitle(doc: PageDocument, id: string, fallback: string): string {
+  return pageSection(doc, id)?.title.trim() || fallback;
+}
+
+export function sectionHeadingText(doc: PageDocument, id: string, fallback: string): string {
+  const block = pageSection(doc, id)?.blocks.find((entry) => entry.type === "heading");
+  const text = block && block.type === "heading" ? spanText(block.spans).trim() : "";
+  return text || fallback;
+}
+
+export function sectionParagraphText(doc: PageDocument, id: string, fallback: string): string {
+  const block = pageSection(doc, id)?.blocks.find((entry) => entry.type === "paragraph");
+  const text = block && block.type === "paragraph" ? spanText(block.spans).trim() : "";
+  return text || fallback;
+}
+
+export function sectionListTexts(doc: PageDocument, id: string, index = 0): string[] {
+  const lists = pageSection(doc, id)?.blocks.filter((block) => block.type === "list") ?? [];
+  const list = lists[index];
+  if (!list || list.type !== "list") return [];
+  return list.items.map((item) => spanText(item).trim()).filter(Boolean);
+}
+
+export function sectionCards(doc: PageDocument, id: string): { title: string; text: string }[] {
+  const blocks = pageSection(doc, id)?.blocks ?? [];
+  const cards: { title: string; text: string }[] = [];
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index];
+    if (!block || block.type !== "heading" || block.level < 3) continue;
+    const next = blocks[index + 1];
+    cards.push({
+      title: spanText(block.spans).trim(),
+      text: next && next.type === "paragraph" ? spanText(next.spans).trim() : "",
+    });
+  }
+  return cards.filter((card) => card.title);
 }

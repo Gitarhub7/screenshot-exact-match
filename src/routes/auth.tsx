@@ -16,6 +16,7 @@ import {
 } from "@/lib/session";
 import { usePageContent } from "@/hooks/use-page-content";
 import { fieldText } from "@/lib/page-content";
+import { pageContentQuery } from "@/lib/page-content-store";
 
 type AuthMode = "login" | "signup" | "forgot";
 
@@ -44,6 +45,7 @@ export const Route = createFileRoute("/auth")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("auth")),
   component: AuthPage,
 });
 

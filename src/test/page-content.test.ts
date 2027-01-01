@@ -4,7 +4,8 @@ import {
   defaultPageDocument,
   fieldText,
   parsePageDocument,
-  reconcileTheoryDocument,
+  sectionCards,
+  sectionListTexts,
 } from "@/lib/page-content";
 
 describe("page content", () => {
@@ -13,10 +14,13 @@ describe("page content", () => {
     expect(start.layout).toBe("structured");
     expect(start.sections.length).toBeGreaterThan(3);
     expect(fieldText(start, "heroTitle")).toBe("Verstehe das Griffbrett.");
+    expect(sectionListTexts(start, "problem").length).toBeGreaterThan(2);
+    expect(sectionCards(start, "faq")[0]?.title).toMatch(/Für wen ist/);
 
     const theory = defaultPageDocument("theorie");
     expect(theory.layout).toBe("structured");
     expect(fieldText(theory, "title")).toBe("Theorie");
+    expect(fieldText(theory, "areaGriffbrett")).toBe("Griffbrett");
 
     const profile = defaultPageDocument("profil");
     expect(profile.layout).toBe("fields");
@@ -30,7 +34,7 @@ describe("page content", () => {
     expect(parsePageDocument("start", null).sections).toHaveLength(start.sections.length);
   });
 
-  it("replaces leftover theory defaults and keeps custom admin texts", () => {
+  it("keeps stored database texts even when they match an older shipped version", () => {
     const stored = defaultPageDocument("theorie");
     stored.fields["lead"] = [
       {
@@ -71,24 +75,21 @@ describe("page content", () => {
         ],
       },
     ];
-    const reconciled = reconcileTheoryDocument(stored);
-    expect(fieldText(reconciled, "lead")).toMatch(/Basics vorrausgesetzt/);
-    expect(reconciled.sections.find((section) => section.id === "toene")?.title).toBe(
+    const parsed = parsePageDocument("theorie", stored);
+    expect(fieldText(parsed, "lead")).toMatch(/Basics vorrausgesetzt/);
+    expect(parsed.sections.find((section) => section.id === "toene")?.title).toBe(
       "Das Gitarrenbrett: Töne und Bünde",
     );
     expect(
-      reconciled.sections
+      parsed.sections
         .find((section) => section.id === "intervalle")
         ?.blocks.find((block) => block.type === "paragraph"),
     ).toMatchObject({
       spans: [
         {
-          text: "Ein Intervall ist der Abstand vom Grundton. Die Zahl zählt die Stufen, die Halbtöne den Bundweg.",
+          text: "Ein Intervall misst den Abstand vom Grundton. Zahl und Halbtöne gehören zusammen.",
         },
       ],
     });
-    expect(reconciled.sections.map((section) => section.id)).toEqual(
-      defaultPageDocument("theorie").sections.map((section) => section.id),
-    );
   });
 });

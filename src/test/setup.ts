@@ -27,6 +27,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         return chain;
       },
       insert: async () => ({ error: null }),
+      upsert: async () => ({ error: null }),
       update: () => ({
         eq: () => ({
           select: () => ({

@@ -28,6 +28,7 @@ import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions"
 import { LEARNING_GOALS } from "@/lib/templates";
 import { usePageContent } from "@/hooks/use-page-content";
 import { fieldText } from "@/lib/page-content";
+import { pageContentQuery } from "@/lib/page-content-store";
 import { formatKey, keyId, parseKeyId } from "@/music/core/theory";
 import { GUITAR_TYPES } from "@/music/guitar/fretboard";
 
@@ -40,6 +41,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       context.queryClient.ensureQueryData(exercisesQuery),
       context.queryClient.ensureQueryData(sessionsQuery),
       context.queryClient.ensureQueryData(skillStatsQuery),
+      context.queryClient.ensureQueryData(pageContentQuery("dashboard")),
+      context.queryClient.ensureQueryData(pageContentQuery("profil")),
     ]),
   component: Dashboard,
   errorComponent: () => (
@@ -333,7 +336,11 @@ function Dashboard() {
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <Panel title="Dein Setup" hint="Diese Grenzen gelten für jede Übung." className="dashboard-panel">
+        <Panel
+          title="Dein Setup"
+          hint="Diese Grenzen gelten für jede Übung."
+          className="dashboard-panel"
+        >
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">Gitarre</dt>
