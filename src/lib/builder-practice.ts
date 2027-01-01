@@ -1,17 +1,20 @@
 import type { Template } from "@/lib/data";
 import { hasFixedMelody } from "@/music/core/builder";
-import {
-  type BuilderTemplateType,
-  type ChordContent,
-  type LickContent,
-  parseChordContent,
-  parseLickContent,
-} from "@/music/core/content";
+import type { BuilderTemplateType, ChordContent, LickContent } from "@/music/core/content";
 import { chordTemplates, melodyTemplates } from "@/lib/templates";
 
 export type BuilderOffer = "adapt" | "plan" | "chord" | null;
 
-const MELODY_KINDS = new Set(["lick", "solo", "arpeggio"]);
+const MELODY_KINDS = new Set([
+  "lick",
+  "solo",
+  "arpeggio",
+  "phrasing",
+  "free_improvisation",
+  "call_response",
+  "transpose",
+  "target_note",
+]);
 const PLAN_KINDS = new Set([
   "lick",
   "solo",
@@ -20,12 +23,15 @@ const PLAN_KINDS = new Set([
   "phrasing",
   "call_response",
 ]);
+const CHORD_KINDS = new Set(["chord_builder", "rhythm", "chord_tones"]);
 const MELODY_TYPES: readonly BuilderTemplateType[] = ["lick", "solo"];
 const CHORD_TYPES: readonly BuilderTemplateType[] = ["chord"];
+const ALL_BUILDER_TYPES: readonly BuilderTemplateType[] = ["lick", "solo", "chord"];
 
 /** Builder tab types an exercise of this kind may link to. Empty when it links none. */
 export function linkableBuilderTypes(kind: string): readonly BuilderTemplateType[] {
-  if (kind === "chord_builder") return CHORD_TYPES;
+  if (kind === "arpeggio") return ALL_BUILDER_TYPES;
+  if (CHORD_KINDS.has(kind)) return CHORD_TYPES;
   return MELODY_KINDS.has(kind) ? MELODY_TYPES : [];
 }
 
@@ -61,8 +67,10 @@ export function builderOffer(
   chord: ChordContent | null,
 ): BuilderOffer {
   if (kind === "chord_builder") return "chord";
+  if (kind === "arpeggio" && chord) return "chord";
+  if (CHORD_KINDS.has(kind)) return chord ? "chord" : null;
   if (MELODY_KINDS.has(kind) && hasFixedMelody(melody)) return "adapt";
-  if (PLAN_KINDS.has(kind) && !hasFixedMelody(melody) && !chord) return "plan";
+  if (PLAN_KINDS.has(kind) && !hasFixedMelody(melody)) return "plan";
   return null;
 }
 
@@ -72,15 +80,9 @@ export function exerciseBuilder(
   kind: string,
   templateId: string | undefined,
 ): { offer: BuilderOffer; melody: LickContent | null; chord: ChordContent | null } {
-  const melody = MELODY_KINDS.has(kind) ? melodyTemplate(templates, templateId) : null;
-  const chord = kind === "chord_builder" ? chordTemplate(templates, templateId) : null;
+  const melody =
+    MELODY_KINDS.has(kind) || kind === "arpeggio" ? melodyTemplate(templates, templateId) : null;
+  const chord =
+    CHORD_KINDS.has(kind) || kind === "arpeggio" ? chordTemplate(templates, templateId) : null;
   return { offer: builderOffer(kind, melody, chord), melody, chord };
-}
-
-export function parseMelodyContent(value: unknown): LickContent | null {
-  return parseLickContent(value);
-}
-
-export function parseChordTemplate(value: unknown): ChordContent | null {
-  return parseChordContent(value);
 }

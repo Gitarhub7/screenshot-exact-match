@@ -224,14 +224,21 @@ export function voicingFor(
     fullness: options.style === "full" ? 1 : 0.4,
   };
   const attempts: { quality: ChordQuality; rules: VoicingRules }[] = [];
-  for (const q of quality === plain ? [quality] : [quality, plain]) {
+  const twoTone = formula.length <= 2;
+  const fallback = twoTone ? quality : plain;
+  for (const q of quality === fallback ? [quality] : [quality, fallback]) {
+    const minFull = twoTone ? 2 : 4;
+    const minOk = twoTone ? 2 : 3;
     if (options.style === "compact") {
-      attempts.push({ quality: q, rules: { maxFret: options.maxFret, strings: TOP_STRINGS, minStrings: 3, allowInversion: true } });
+      attempts.push({
+        quality: q,
+        rules: { maxFret: options.maxFret, strings: TOP_STRINGS, minStrings: minOk, allowInversion: true },
+      });
     }
     attempts.push(
-      { quality: q, rules: { maxFret: options.maxFret, strings: ALL_STRINGS, minStrings: 4, allowInversion: false } },
-      { quality: q, rules: { maxFret: options.maxFret, strings: ALL_STRINGS, minStrings: 3, allowInversion: false } },
-      { quality: q, rules: { maxFret: options.maxFret, strings: ALL_STRINGS, minStrings: 3, allowInversion: true } },
+      { quality: q, rules: { maxFret: options.maxFret, strings: ALL_STRINGS, minStrings: minFull, allowInversion: false } },
+      { quality: q, rules: { maxFret: options.maxFret, strings: ALL_STRINGS, minStrings: minOk, allowInversion: false } },
+      { quality: q, rules: { maxFret: options.maxFret, strings: ALL_STRINGS, minStrings: minOk, allowInversion: true } },
     );
   }
   for (const attempt of attempts) {

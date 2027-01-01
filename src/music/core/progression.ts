@@ -163,6 +163,7 @@ export function romanNumeral(spec: ChordSpec, mode: Mode): string {
   const numeral = ROMAN[mod(number - 1, 7)] ?? "I";
   const suffixByQuality: Record<ChordQuality, string> = {
     maj: "",
+    "5": "5",
     m: "",
     dim: "°",
     aug: "+",
@@ -242,6 +243,8 @@ export interface PlanOptions {
   barsPerChord: number;
   /** User changes: chord index -> quality. */
   overrides?: Record<number, ChordQuality>;
+  /** User changes: chord index -> root scale degree. */
+  rootOverrides?: Record<number, IntervalName>;
 }
 
 export interface ProgressionPlan {
@@ -299,9 +302,13 @@ export function buildPlan(content: ProgressionContent, options: PlanOptions): Pr
   const { variant, meter } = options;
   const barsPerChord = options.barsPerChord === 2 ? 2 : 1;
   const overrides = options.overrides ?? {};
+  const rootOverrides = options.rootOverrides ?? {};
   const beatsPerBar = METERS[meter].beatsPerBar;
   const chordBeats = barsPerChord * beatsPerBar;
-  const chords = content.chords;
+  const chords = content.chords.map((spec, chordIndex) => ({
+    root: rootOverrides[chordIndex] ?? spec.root,
+    quality: spec.quality,
+  }));
 
   // 1. Segments: which chord sounds when.
   const segments: Segment[] = [];

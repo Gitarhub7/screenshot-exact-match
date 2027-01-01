@@ -352,7 +352,12 @@ export function validateChordShape(
   if (!content.allowInversion && !bassIsRoot) {
     issues.push("Der Bass soll der Grundton sein, außer Umkehrungen sind erlaubt.");
   }
-  if (voicing.strings < 3) issues.push("Mindestens drei Saiten sollen klingen.");
+  const minStrings = formula.length <= 2 ? 2 : 3;
+  if (voicing.strings < minStrings) {
+    issues.push(
+      minStrings === 2 ? "Mindestens zwei Saiten sollen klingen." : "Mindestens drei Saiten sollen klingen.",
+    );
+  }
   return {
     ok: issues.length === 0,
     issues,

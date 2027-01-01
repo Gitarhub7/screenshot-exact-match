@@ -618,7 +618,7 @@ export function rulesContent(form: ExerciseForm): JsonObject {
       content["chordQuality"] = r.chordQuality;
       if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
       if (form.kind === "rhythm" && r.pattern.trim()) content["pattern"] = r.pattern.trim();
-      if (form.kind === "chord_builder" && r.templateId.trim()) content["templateId"] = r.templateId.trim();
+      if (r.templateId.trim()) content["templateId"] = r.templateId.trim();
       break;
     case "lick":
       content["bars"] = toInt(r.bars);
@@ -659,6 +659,7 @@ export function rulesContent(form: ExerciseForm): JsonObject {
         if (r.scale) content["scale"] = r.scale;
         if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
       }
+      if (r.templateId.trim()) content["templateId"] = r.templateId.trim();
       break;
     case "call_response":
       content["bars"] = toInt(r.bars);
@@ -666,9 +667,11 @@ export function rulesContent(form: ExerciseForm): JsonObject {
         content["mode"] = r.mode;
         if (r.scale) content["scale"] = r.scale;
       }
+      if (r.templateId.trim()) content["templateId"] = r.templateId.trim();
       break;
     case "chord_tones":
       if ((TONES as string[]).includes(r.tone)) content["tone"] = r.tone;
+      if (r.templateId.trim()) content["templateId"] = r.templateId.trim();
       break;
     case "transpose":
       content["semitones"] = toInt(r.semitones);
@@ -677,7 +680,11 @@ export function rulesContent(form: ExerciseForm): JsonObject {
         if (r.scale) content["scale"] = r.scale;
         if (r.rootPc !== "") content["defaultRootPc"] = toInt(r.rootPc);
       }
+      if (r.templateId.trim()) content["templateId"] = r.templateId.trim();
       break;
+  }
+  if (canLinkBuilderTab(form.kind) && r.templateId.trim() && !content["templateId"]) {
+    content["templateId"] = r.templateId.trim();
   }
   return content;
 }
@@ -693,8 +700,8 @@ export function linkedBuilderId(item: Pick<ExerciseItem, "kind" | "content">): s
 }
 
 const EDITED_RULES: Record<ExerciseKind, string[]> = {
-  target_note: ["tone"],
-  phrasing: ["maxNotes"],
+  target_note: ["tone", "templateId"],
+  phrasing: ["maxNotes", "templateId"],
   strings: ["direction", "hideLabels"],
   random: ["hideLabels"],
   scale: ["mode", "scale", "position", "defaultRootPc"],
@@ -703,11 +710,11 @@ const EDITED_RULES: Record<ExerciseKind, string[]> = {
   lick: ["bars", "mode", "scale", "position", "defaultRootPc", "templateId"],
   arpeggio: ["direction", "chordQuality", "defaultRootPc", "mode", "scale", "position", "templateId"],
   solo: ["minBars", "templateId"],
-  free_improvisation: ["minBars", "metronome", "mode", "scale", "defaultRootPc"],
-  rhythm: ["chordQuality", "defaultRootPc", "pattern"],
-  call_response: ["bars", "mode", "scale"],
-  chord_tones: ["tone"],
-  transpose: ["semitones", "mode", "scale", "defaultRootPc"],
+  free_improvisation: ["minBars", "metronome", "mode", "scale", "defaultRootPc", "templateId"],
+  rhythm: ["chordQuality", "defaultRootPc", "pattern", "templateId"],
+  call_response: ["bars", "mode", "scale", "templateId"],
+  chord_tones: ["tone", "templateId"],
+  transpose: ["semitones", "mode", "scale", "defaultRootPc", "templateId"],
 };
 
 export function previewRules(form: ExerciseForm): ExerciseRules {

@@ -1,10 +1,8 @@
 import type { Template } from "@/lib/data";
 import {
   type ChordContent,
-  type ExerciseContent,
   type LickContent,
   parseChordContent,
-  parseExerciseContent,
   parseLickContent,
   parseProgressionContent,
 } from "@/music/core/content";
@@ -37,10 +35,6 @@ export const melodyTemplates = (templates: Template[]): Parsed<LickContent>[] =>
   ...lickTemplates(templates),
   ...soloTemplates(templates),
 ];
-export const targetExercises = (templates: Template[]): Parsed<ExerciseContent>[] =>
-  collect(templates, "target_note", parseExerciseContent);
-export const phrasingExercises = (templates: Template[]): Parsed<ExerciseContent>[] =>
-  collect(templates, "phrasing", parseExerciseContent);
 
 export const SKILL_LEVELS = [
   { value: "advanced", label: "Fortgeschritten", hint: "Akkorde, Barrés und Pentatonik sitzen" },

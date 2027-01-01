@@ -1334,7 +1334,7 @@ const CHORD: ExerciseRecord[] = [
     level: 6,
     sort_order: 4,
     is_free: false,
-    content: { chordQuality: "maj", defaultRootPc: 4, pattern: "1 + 2 + 3 + 4 +" },
+    content: { chordQuality: "5", defaultRootPc: 4, pattern: "1 + 2 + 3 + 4 +" },
   }),
   chordExercise({
     slug: "chord-g7-rhythm",

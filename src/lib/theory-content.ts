@@ -62,7 +62,7 @@ export const THEORY_CHORDS: Record<
   sus2: { label: "Sus2", formula: ["1", "2", "5"], quality: "sus2" },
   sus4: { label: "Sus4", formula: ["1", "4", "5"], quality: "sus4" },
   add9: { label: "Add9", formula: ["1", "3", "5", "9"], quality: "add9" },
-  power: { label: "Powerchord", formula: ["1", "5"] },
+  power: { label: "Powerchord", formula: ["1", "5"], quality: "5" },
 };
 
 export const CHURCH_MODE_IDS = [

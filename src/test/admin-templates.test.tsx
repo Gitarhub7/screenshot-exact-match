@@ -139,11 +139,8 @@ describe("exercises and linked builder tabs", () => {
     }
     expect(exerciseBuilder(catalog, "lick", LICK).offer).toBe("adapt");
     expect(exerciseBuilder(catalog, "chord_builder", CHORD).chord).not.toBeNull();
-    expect(exerciseBuilder(catalog, "phrasing", LICK)).toEqual({
-      offer: "plan",
-      melody: null,
-      chord: null,
-    });
+    expect(exerciseBuilder(catalog, "phrasing", LICK).offer).toBe("adapt");
+    expect(exerciseBuilder(catalog, "phrasing", LICK).melody).not.toBeNull();
     expect(exerciseBuilder(catalog, "lick", CHORD).offer).toBe("plan");
   });
 
@@ -157,9 +154,15 @@ describe("exercises and linked builder tabs", () => {
     expect(content).not.toHaveProperty("beats");
 
     const phrasing = exercises.find((item) => item.kind === "phrasing")!;
-    const stray = { ...phrasing, content: { templateId: LICK } };
-    expect(linkedBuilderId(stray)).toBeNull();
-    expect(rulesContent(exerciseForm(stray))).not.toHaveProperty("templateId");
+    const linked = { ...phrasing, content: { templateId: LICK } };
+    expect(linkedBuilderId(linked)).toBe(LICK);
+    expect(rulesContent(exerciseForm(linked))["templateId"]).toBe(LICK);
+
+    const scale = exercises.find((item) => item.kind === "scale");
+    if (scale) {
+      const stray = { ...scale, content: { templateId: LICK } };
+      expect(linkedBuilderId(stray)).toBeNull();
+    }
   });
 });
 

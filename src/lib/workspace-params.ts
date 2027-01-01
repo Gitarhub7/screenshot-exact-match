@@ -1,7 +1,7 @@
 /** URL encoding of a degree-based progression and helpers for route search params. */
 import { parseProgressionContent } from "@/music/core/content";
 import type { ProgressionContent, Variant } from "@/music/core/progression";
-import { type ChordQuality, isChordQuality } from "@/music/core/theory";
+import { type ChordQuality, type IntervalName, isChordQuality, isIntervalName } from "@/music/core/theory";
 
 export function encodeProgression(content: ProgressionContent): string {
   return `${content.mode}~${content.chords.map((chord) => `${chord.root}.${chord.quality}`).join("_")}`;
@@ -28,6 +28,20 @@ export function decodeOverrides(text: string | undefined): Record<number, ChordQ
   for (const entry of (text ?? "").split("_")) {
     const [index, quality] = entry.split(".");
     if (index !== undefined && /^\d+$/.test(index) && isChordQuality(quality)) result[Number(index)] = quality;
+  }
+  return result;
+}
+
+export function encodeRootOverrides(overrides: Record<number, IntervalName>): string | undefined {
+  const entries = Object.entries(overrides);
+  return entries.length ? entries.map(([index, root]) => `${index}.${root}`).join("_") : undefined;
+}
+
+export function decodeRootOverrides(text: string | undefined): Record<number, IntervalName> {
+  const result: Record<number, IntervalName> = {};
+  for (const entry of (text ?? "").split("_")) {
+    const [index, root] = entry.split(".");
+    if (index !== undefined && /^\d+$/.test(index) && isIntervalName(root)) result[Number(index)] = root;
   }
   return result;
 }

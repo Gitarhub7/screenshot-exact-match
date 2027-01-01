@@ -1,7 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CompositionPage } from "@/components/music/CompositionPage";
+import { CompositionPage, type CompositionSearch } from "@/components/music/CompositionPage";
 import { APP_NAME } from "@/config/app";
 import { pageContentQuery } from "@/lib/page-content-store";
+import { str } from "@/lib/workspace-params";
+
+function parseCompositionSearch(search: Record<string, unknown>): CompositionSearch {
+  const art = search["art"];
+  const parsed: CompositionSearch = {};
+  if (art === "lick" || art === "solo" || art === "akkord") parsed.art = art;
+  const id = str(search["id"]);
+  if (id) parsed.id = id;
+  return parsed;
+}
 
 export const Route = createFileRoute("/komposition")({
   head: () => ({
@@ -13,6 +23,13 @@ export const Route = createFileRoute("/komposition")({
       },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): CompositionSearch =>
+    parseCompositionSearch(search),
   loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("komposition")),
-  component: CompositionPage,
+  component: CompositionRoute,
 });
+
+function CompositionRoute() {
+  const search = Route.useSearch();
+  return <CompositionPage search={search} />;
+}

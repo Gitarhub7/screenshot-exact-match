@@ -273,6 +273,7 @@ export function transposeKey(key: Key, semitones: number): Key {
 
 export const CHORD_QUALITIES = {
   maj: { suffix: "", label: "Dur", formula: ["1", "3", "5"] },
+  "5": { suffix: "5", label: "Powerchord", formula: ["1", "5"] },
   m: { suffix: "m", label: "Moll", formula: ["1", "b3", "5"] },
   dim: { suffix: "dim", label: "Vermindert", formula: ["1", "b3", "b5"] },
   aug: { suffix: "aug", label: "Übermäßig", formula: ["1", "3", "#5"] },
@@ -367,6 +368,8 @@ const ALIASES: Record<string, ChordQuality> = {
   "": "maj",
   maj: "maj",
   dur: "maj",
+  "5": "5",
+  power: "5",
   m: "m",
   min: "m",
   moll: "m",

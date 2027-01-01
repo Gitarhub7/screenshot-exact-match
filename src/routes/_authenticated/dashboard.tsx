@@ -25,6 +25,11 @@ import { exercisesForCategory, fretboardExercisesFromCatalog } from "@/lib/exerc
 import { loadCompletedFretboardExercises } from "@/lib/fretboard-exercises";
 import { nextOpenExercise, rankExercises, loadCompletedExercises } from "@/lib/exercises";
 import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
+import {
+  compositionSearch,
+  loadSavedCompositions,
+  type SavedComposition,
+} from "@/lib/saved-compositions";
 import { LEARNING_GOALS } from "@/lib/templates";
 import { usePageContent } from "@/hooks/use-page-content";
 import { fieldText } from "@/lib/page-content";
@@ -130,6 +135,7 @@ function Dashboard() {
   const [completed, setCompleted] = useState<string[]>([]);
   const [fretboardDone, setFretboardDone] = useState<string[]>([]);
   const [progressReady, setProgressReady] = useState(false);
+  const [library, setLibrary] = useState<SavedComposition[]>([]);
   const markGuided = useMutation({
     mutationFn: () => updateProfile({ onboarded_at: new Date().toISOString() }),
     onSuccess: (updated) => {
@@ -151,6 +157,7 @@ function Dashboard() {
       setFretboardDone(fretboardIds);
       setProgressReady(true);
     });
+    setLibrary(loadSavedCompositions(user?.id));
     return () => {
       cancelled = true;
     };
@@ -238,6 +245,33 @@ function Dashboard() {
           </Link>
         </Button>
       </div>
+
+      <Panel title="Eigene Bibliothek" hint="Gespeicherte Licks, Solos und Akkorde aus der Komposition." className="mb-5 dashboard-panel">
+        {library.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Noch keine eigenen Tabs. In der Komposition speicherst du Lick, Solo oder Akkord.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {library.slice(0, 8).map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {item.title}
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {item.kind === "akkord" ? "Akkord" : item.kind === "solo" ? "Solo" : "Lick"}
+                  </span>
+                </span>
+                <Button asChild variant="secondary" className="h-10">
+                  <a href={compositionSearch(item.kind, item.id)}>Öffnen</a>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button asChild variant="secondary" className="mt-4 h-11">
+          <Link to="/komposition">Zur Komposition</Link>
+        </Button>
+      </Panel>
 
       <div className="grid gap-4 md:grid-cols-3">
         {AREAS.map((area) => {

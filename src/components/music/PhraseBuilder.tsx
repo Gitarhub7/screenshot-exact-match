@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
 import { CompactSelect } from "@/components/music/controls";
@@ -33,7 +33,6 @@ import type { ChordContent, LickContent } from "@/music/core/content";
 import { METER_IDS, type Articulation, type Meter } from "@/music/core/progression";
 import { cn } from "@/lib/utils";
 import {
-  CHORD_QUALITY_IDS,
   CHORD_QUALITIES,
   SCALE_IDS,
   SCALES,
@@ -45,10 +44,12 @@ import {
   allKeys,
   chordSymbol,
   formatKey,
+  formatNote,
   keyFromPc,
   keyId,
   notePc,
   parseKeyId,
+  visibleChordQualityIds,
 } from "@/music/core/theory";
 import {
   GUITAR_TYPE_IDS,
@@ -91,6 +92,9 @@ export function MelodyBuilder({
   const storedKey = originalKeyOf(content);
   const [pc, setPc] = useState(notePc(storedKey.tonic));
   const [position, setPosition] = useState(content.position ?? 5);
+  useEffect(() => {
+    setPc(notePc(originalKeyOf(content).tonic));
+  }, [content.originalKey, content.mode]);
   const [duration, setDuration] = useState(0.5);
   const [pending, setPending] = useState<Articulation | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -210,7 +214,11 @@ export function MelodyBuilder({
           toolbar
           label="Tonart"
           value={pc}
-          onChange={setPc}
+          onChange={(next) => {
+            setPc(next);
+            const nextKey = keyFromPc(next, content.mode);
+            patch({ ...content, originalKey: keyId(nextKey) });
+          }}
           options={allKeys(content.mode).map((entry) => ({
             value: notePc(entry.tonic),
             label: formatKey(entry, naming),
@@ -398,6 +406,7 @@ export function ChordBuilder({
   maxFret,
   readOnly = false,
   allowExport = false,
+  showSpecialModes = false,
   onChange,
 }: {
   content: ChordContent;
@@ -405,12 +414,17 @@ export function ChordBuilder({
   maxFret: number;
   readOnly?: boolean;
   allowExport?: boolean;
+  showSpecialModes?: boolean;
   onChange?: (content: ChordContent) => void;
 }) {
   const storedKey = originalKeyOf(content);
   const [pc, setPc] = useState(notePc(storedKey.tonic));
+  useEffect(() => {
+    setPc(notePc(originalKeyOf(content).tonic));
+  }, [content.originalKey, content.mode, content.root]);
   const key = keyFromPc(pc, content.mode);
   const root = chordRootKey(content, key);
+  const qualities = visibleChordQualityIds(showSpecialModes);
   const check = validateChordShape(content, key, maxFret);
   const voicing = voicingFromFrets(content.frets);
   const lage = clampPosition(content.position ?? 0, maxFret);
@@ -434,15 +448,36 @@ export function ChordBuilder({
 
   return (
     <div className="space-y-4">
-      <CompactSelect
-        label="Tonart"
-        value={pc}
-        onChange={setPc}
-        options={allKeys(content.mode).map((entry) => ({
-          value: notePc(entry.tonic),
-          label: formatKey(entry, naming),
-        }))}
-      />
+      <div className="flex flex-wrap items-end gap-2">
+        <CompactSelect
+          toolbar
+          label="Grundton"
+          value={notePc(root.tonic)}
+          onChange={(next) => {
+            const nextRoot = keyFromPc(next, content.mode);
+            onChange?.({
+              ...content,
+              root: "1",
+              originalKey: keyId(nextRoot),
+            });
+            setPc(next);
+          }}
+          options={Array.from({ length: 12 }, (_, value) => ({
+            value,
+            label: formatNote(keyFromPc(value, content.mode).tonic, naming),
+          }))}
+        />
+        <CompactSelect
+          toolbar
+          label="Akkordtyp"
+          value={content.quality}
+          onChange={(quality: ChordQuality) => onChange?.({ ...content, quality })}
+          options={qualities.map((id) => ({
+            value: id,
+            label: CHORD_QUALITIES[id].label,
+          }))}
+        />
+      </div>
       <Fretboard
         markers={markers}
         lowFret={low}
@@ -647,7 +682,18 @@ export function ChordProperties({
         label="Akkordtyp"
         value={content.quality}
         onChange={(quality: ChordQuality) => set({ quality })}
-        options={CHORD_QUALITY_IDS.map((id) => ({ value: id, label: CHORD_QUALITIES[id].label }))}
+        options={visibleChordQualityIds(true).map((id) => ({
+          value: id,
+          label: CHORD_QUALITIES[id].label,
+        }))}
+      />
+      <CompactSelect
+        label="Grundton"
+        value={content.root}
+        onChange={(root: IntervalName) => set({ root })}
+        options={(["1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7"] as IntervalName[]).map(
+          (value) => ({ value, label: value }),
+        )}
       />
       <CompactSelect
         label="Tonart"

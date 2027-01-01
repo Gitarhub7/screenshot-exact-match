@@ -16,6 +16,7 @@ export interface WorkspaceSearch {
   p?: number | undefined;
   f?: number | undefined;
   ov?: string | undefined;
+  rt?: string | undefined;
   bpm?: number | undefined;
   m?: Meter | undefined;
   len?: number | undefined;
@@ -36,6 +37,7 @@ export function parseWorkspaceSearch(search: Record<string, unknown>): Workspace
     p: num(search["p"]),
     f: maxFret === undefined ? undefined : clampMaxFret(maxFret),
     ov: str(search["ov"]),
+    rt: str(search["rt"]),
     bpm: num(search["bpm"]),
     m: METER_IDS.includes(m as Meter) ? (m as Meter) : undefined,
     len: num(search["len"]),

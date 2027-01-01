@@ -181,6 +181,33 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(progressionSelect.textContent).not.toMatch(/[ivxIVX]+ –/);
   });
 
+  it("lets a progression chord change root, power, sus, add and seventh freely", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Am anpassen" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Akkord ändern" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Grundton")).toBeInTheDocument();
+    expect(within(dialog).getByText("Akkordtyp")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "b3" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "sus4" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: "Csus4 anpassen" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Csus4 anpassen" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "add9" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: "Cadd9 anpassen" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cadd9 anpassen" }));
+    const seventhButtons = within(screen.getByRole("dialog")).getAllByRole("button", { name: "7" });
+    fireEvent.click(seventhButtons[seventhButtons.length - 1]!);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: "C7 anpassen" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "C7 anpassen" }));
+    const qualityButtons = within(screen.getByRole("dialog")).getAllByRole("button", { name: "5" });
+    fireEvent.click(qualityButtons[qualityButtons.length - 1]!);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: "C5 anpassen" })).toBeInTheDocument();
+  });
+
   it("shows note names for interval targets and during scale exercises", async () => {
     const section = renderPage();
     fireEvent.click(section("Skala"));

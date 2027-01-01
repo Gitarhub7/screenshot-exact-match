@@ -73,7 +73,7 @@ import {
   progressionOptionLabel,
 } from "@/lib/progressions";
 import {
-  contentWithQualities,
+  contentWithChordEdits,
   findSavedProgression,
   loadSavedProgressions,
   persistDeleteProgression,
@@ -88,20 +88,24 @@ import { progressionTemplates } from "@/lib/templates";
 import {
   decodeOverrides,
   decodeProgression,
+  decodeRootOverrides,
   encodeOverrides,
   encodeProgression,
+  encodeRootOverrides,
 } from "@/lib/workspace-params";
 import type { WorkspaceSearch } from "@/lib/workspace-search";
 import { type Variant, VARIANTS, clampBpm, romanNumeral } from "@/music/core/progression";
 import {
   CHORD_QUALITIES,
   type ChordQuality,
+  type IntervalName,
   visibleChordQualityIds,
   type ChordToneRole,
   allKeys,
   chordSymbol,
   formatKey,
   isChordQuality,
+  isIntervalName,
   keyFromPc,
   keyId,
   notePc,
@@ -232,6 +236,7 @@ export function Workspace({
     maxFret,
   );
   const overrides = useMemo(() => decodeOverrides(search.ov), [search.ov]);
+  const rootOverrides = useMemo(() => decodeRootOverrides(search.rt), [search.rt]);
   const completedSet = useMemo(() => new Set(completed), [completed]);
   const exercisePool = practiceExercisePool(ranked, signedIn);
   const visibleExercises = practiceExercisePair(exercisePool, completedSet);
@@ -246,6 +251,7 @@ export function Workspace({
             meter: player.meter,
             barsPerChord: player.barsPerChord,
             overrides,
+            rootOverrides,
             maxFret,
             position,
           })
@@ -259,6 +265,7 @@ export function Workspace({
       player.meter,
       player.barsPerChord,
       overrides,
+      rootOverrides,
       maxFret,
       position,
     ],
@@ -361,6 +368,7 @@ export function Workspace({
             c: encodeProgression(updated.content),
             k: updated.keyId,
             ov: undefined,
+            rt: undefined,
           });
         }
       }}
@@ -368,7 +376,7 @@ export function Workspace({
         await persistDeleteProgression(user?.id, entry.id);
         setSavedProgressions(await loadSavedProgressions(user?.id));
         if (openSaved?.id === entry.id) {
-          onSearch({ t: undefined, c: undefined, k: undefined, ov: undefined });
+          onSearch({ t: undefined, c: undefined, k: undefined, ov: undefined, rt: undefined });
         }
       }}
       onPick={(choice) => {
@@ -381,6 +389,7 @@ export function Workspace({
           v: undefined,
           p: undefined,
           ov: undefined,
+          rt: undefined,
           alle: undefined,
           ...choice,
         });
@@ -410,7 +419,7 @@ export function Workspace({
   const focus = focusTable[focusIndex] ?? focusTable[0]!;
   const positions = availablePositions(maxFret);
   const [boardLow, boardHigh] = lageWindow(wholeBoard ? null : position, maxFret);
-  const chordChanged = Object.keys(overrides).length > 0;
+  const chordChanged = Object.keys(overrides).length > 0 || Object.keys(rootOverrides).length > 0;
   const selectValue = openSaved ? `saved:${openSaved.id}` : (template?.template.id ?? "");
   const editing = editChord === null ? undefined : content.chords[editChord];
 
@@ -489,12 +498,13 @@ export function Workspace({
                   t: undefined,
                   c: encodeProgression(saved.content),
                   ov: undefined,
+                  rt: undefined,
                   k: saved.keyId,
                 });
                 return;
               }
               if (id && id !== template?.template.id) {
-                onSearch({ t: id, c: undefined, ov: undefined, k: search.k });
+                onSearch({ t: id, c: undefined, ov: undefined, rt: undefined, k: search.k });
               }
             }}
           >
@@ -621,7 +631,11 @@ export function Workspace({
                       const segment = piece.segments.find((entry) => entry.chordIndex === index);
                       return segment?.chord.quality;
                     });
-                    const nextContent = contentWithQualities(content, qualities);
+                    const roots = content.chords.map((_, index) => {
+                      const segment = piece.segments.find((entry) => entry.chordIndex === index);
+                      return segment?.chord.root;
+                    });
+                    const nextContent = contentWithChordEdits(content, { qualities, roots });
                     void persistProgression(user?.id, {
                       title: progressionChordLine(nextContent, key, naming),
                       content: nextContent,
@@ -633,6 +647,7 @@ export function Workspace({
                           t: undefined,
                           c: encodeProgression(saved.content),
                           ov: undefined,
+                          rt: undefined,
                           k: keyId(key),
                         });
                         toast.success("Akkordfolge gespeichert.");
@@ -818,11 +833,37 @@ export function Workspace({
       <Dialog open={editChord !== null} onOpenChange={(open) => !open && setEditChord(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Akkordtyp ändern</DialogTitle>
+            <DialogTitle>Akkord ändern</DialogTitle>
             <DialogDescription>
-              Deine Änderung gilt für diesen Akkord in allen Tonarten.
+              Grundton, Powerchord, Sus, Add und Septime gelten frei für diesen Akkord in allen
+              Tonarten.
             </DialogDescription>
           </DialogHeader>
+          <p className="text-sm font-medium">Grundton</p>
+          <div className="flex flex-wrap gap-1.5">
+            {(["1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7"] as IntervalName[]).map(
+              (root) => {
+                const current =
+                  editChord !== null
+                    ? (rootOverrides[editChord] ?? content?.chords[editChord]?.root ?? null)
+                    : null;
+                return (
+                  <Button
+                    key={root}
+                    variant={current === root ? "default" : "secondary"}
+                    className="h-11"
+                    onClick={() => {
+                      if (editChord === null) return;
+                      onSearch({ rt: encodeRootOverrides({ ...rootOverrides, [editChord]: root }) });
+                    }}
+                  >
+                    {root}
+                  </Button>
+                );
+              },
+            )}
+          </div>
+          <p className="text-sm font-medium">Akkordtyp</p>
           <div className="flex flex-wrap gap-1.5">
             {chordQualities.map((quality) => {
               const active = editChord !== null && (overrides[editChord] ?? null) === quality;
@@ -834,7 +875,6 @@ export function Workspace({
                   onClick={() => {
                     if (editChord === null) return;
                     onSearch({ ov: encodeOverrides({ ...overrides, [editChord]: quality }) });
-                    setEditChord(null);
                   }}
                 >
                   {CHORD_QUALITIES[quality].suffix || "Dur"}
@@ -842,14 +882,17 @@ export function Workspace({
               );
             })}
           </div>
-          {editChord !== null && isChordQuality(overrides[editChord]) && (
+          {editChord !== null &&
+            (isChordQuality(overrides[editChord]) || isIntervalName(rootOverrides[editChord])) && (
             <DialogFooter>
               <Button
                 variant="ghost"
                 onClick={() => {
-                  const next: Record<number, ChordQuality> = { ...overrides };
-                  delete next[editChord];
-                  onSearch({ ov: encodeOverrides(next) });
+                  const nextQuality: Record<number, ChordQuality> = { ...overrides };
+                  const nextRoot: Record<number, IntervalName> = { ...rootOverrides };
+                  delete nextQuality[editChord];
+                  delete nextRoot[editChord];
+                  onSearch({ ov: encodeOverrides(nextQuality), rt: encodeRootOverrides(nextRoot) });
                   setEditChord(null);
                 }}
               >

@@ -275,11 +275,21 @@ export function contentWithQualities(
   content: ProgressionContent,
   qualities: readonly (ProgressionContent["chords"][number]["quality"] | undefined)[],
 ): ProgressionContent {
+  return contentWithChordEdits(content, { qualities });
+}
+
+export function contentWithChordEdits(
+  content: ProgressionContent,
+  edits: {
+    qualities?: readonly (ProgressionContent["chords"][number]["quality"] | undefined)[];
+    roots?: readonly (ProgressionContent["chords"][number]["root"] | undefined)[];
+  },
+): ProgressionContent {
   return {
     mode: content.mode,
     chords: content.chords.map((chord, index) => ({
-      root: chord.root,
-      quality: qualities[index] ?? chord.quality,
+      root: edits.roots?.[index] ?? chord.root,
+      quality: edits.qualities?.[index] ?? chord.quality,
     })),
   };
 }
