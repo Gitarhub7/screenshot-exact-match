@@ -332,13 +332,17 @@ describe("practice page Lage dropdown", () => {
     expect(shown()).toEqual([0, 15]);
     expect(stage()).toBe(node);
 
-    const played = screen.getByRole("button", { name: "Grifftöne" });
+    const legend = screen.getByTestId("fretboard-legend");
+    expect(legend).toHaveClass("flex", "flex-wrap");
+    expect(legend).not.toHaveClass("flex-col");
+    const played = screen.getByRole("button", { name: /^Grifftöne/ });
+    expect(played).toHaveTextContent("Grifftöne");
     expect(played).toHaveTextContent("Aus");
     expect(played.querySelector("svg")).toBeNull();
     fireEvent.click(played);
     expect(played).toHaveAttribute("aria-pressed", "true");
-    expect(played.textContent).toBe("Grifftöne");
-    expect(played.querySelector("svg")).not.toBeNull();
+    expect(played).toHaveTextContent("Ein");
+    expect(played.querySelector("svg")).toBeNull();
     fireEvent.click(played);
     expect(played).toHaveAttribute("aria-pressed", "false");
     expect(played).toHaveTextContent("Aus");

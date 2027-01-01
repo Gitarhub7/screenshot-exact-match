@@ -113,7 +113,10 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expectNoteNames();
 
     fireEvent.click(section("Akkorde"));
-    expect(params().getByRole("combobox", { name: "Akkordtyp" })).toHaveClass("w-max", "max-w-full");
+    expect(params().getByRole("combobox", { name: "Akkordtyp" })).toHaveClass(
+      "w-max",
+      "max-w-full",
+    );
     expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Backingtab" })).toBeNull();
@@ -137,9 +140,12 @@ describe("Übungen page", { timeout: 20000 }, () => {
 
     fireEvent.click(section("Akkordfolge"));
     expect(screen.getByText("Akkordtöne")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Grundton" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tonleiterton" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Grifftöne" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Grundton/ })).toHaveTextContent("Ein");
+    expect(screen.getByRole("button", { name: /^Akkordtöne/ })).toHaveTextContent("Ein");
+    expect(screen.getByRole("button", { name: /^Tonleiterton/ })).toHaveTextContent("Ein");
+    expect(screen.getByRole("button", { name: /^Grifftöne/ })).toHaveTextContent("Aus");
+    expect(screen.queryByRole("button", { name: /^Zielton/ })).toBeNull();
+    expect(screen.getByTestId("fretboard-legend")).toHaveClass("flex-wrap");
     expect(params().queryByRole("combobox", { name: "Variante" })).toBeNull();
     expect(screen.getByRole("group", { name: "Variante" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Am anpassen" })).toBeInTheDocument();
@@ -257,7 +263,10 @@ describe("Übungen page", { timeout: 20000 }, () => {
     fireEvent.click(
       overview.getByText("1 · Grundton als Anker").closest("li")!.querySelector("button")!,
     );
-    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByRole("button", { name: "Backingtab" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
     expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
@@ -279,7 +288,10 @@ describe("Übungen page", { timeout: 20000 }, () => {
         .querySelector("button")!,
     );
     expect(screen.getByRole("group", { name: "Tab-Inhalt" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByRole("button", { name: "Backingtab" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -297,7 +309,10 @@ describe("Übungen page", { timeout: 20000 }, () => {
     fireEvent.click(
       again.getByText("7 · Kurzes Solo mit Tab").closest("li")!.querySelector("button")!,
     );
-    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Übungstab" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
     expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
   });

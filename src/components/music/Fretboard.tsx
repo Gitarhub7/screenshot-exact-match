@@ -830,7 +830,6 @@ export function FretboardLegend({
   withScale = true,
   withChord = true,
   scaleOnly = false,
-  layout = "wrap",
 }: {
   /** Scale practice without chords: root and scale tones only. */
   scaleOnly?: boolean;
@@ -838,17 +837,12 @@ export function FretboardLegend({
   withPlayed?: boolean;
   withScale?: boolean;
   withChord?: boolean;
-  /** Compact stacked legend on the left, or a tight horizontal row on mobile. */
-  layout?: "wrap" | "stack" | "row";
 }) {
-  const layoutClass =
-    layout === "stack"
-      ? "flex flex-col gap-1 text-xs text-muted-foreground"
-      : layout === "row"
-        ? "flex flex-nowrap gap-x-3 gap-y-1 overflow-x-auto text-[11px] text-muted-foreground"
-        : "flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground";
   return (
-    <ul className={layoutClass} data-testid="fretboard-legend" data-layout={layout}>
+    <ul
+      className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+      data-testid="fretboard-legend"
+    >
       {(withChord || scaleOnly) && (
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full bg-primary" />

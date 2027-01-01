@@ -1,5 +1,4 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
 import { Segmented } from "@/components/music/controls";
@@ -103,14 +102,9 @@ export const FretboardBox = memo(function FretboardBox({
 
   const legend =
     layers && onToggleLayer ? (
-      <LayerLegend
-        layers={layers}
-        onToggle={onToggleLayer}
-        showTarget={showTargetLayer}
-        layout={mobile ? "row" : "stack"}
-      />
+      <LayerLegend layers={layers} onToggle={onToggleLayer} showTarget={showTargetLayer} />
     ) : (
-      <FretboardLegend withTarget={showTargetLayer} layout={mobile ? "row" : "stack"} />
+      <FretboardLegend withTarget={showTargetLayer} />
     );
 
   const diagramsRow = (
@@ -156,27 +150,24 @@ export const FretboardBox = memo(function FretboardBox({
       data-testid="fretboard-box"
     >
       {toolbar}
-      <div className={mobile ? "flex min-w-0 flex-col gap-2" : "flex min-w-0 items-start gap-3"}>
-        {!mobile && <div className="w-[7.5rem] shrink-0 pt-1">{legend}</div>}
-        <div className="relative min-w-0 flex-1 overflow-hidden">
-          <Fretboard
-            markers={markers}
-            lowFret={lowFret}
-            highFret={highFret}
-            maxFret={maxFret}
-            naming={naming}
-            interactive={interactive}
-            {...(resetKey !== undefined ? { resetKey } : {})}
-            {...(allowWholeLage !== undefined ? { allowWholeLage } : {})}
-            {...(onLageChange ? { onLageChange } : {})}
-            {...(emphasis !== undefined ? { emphasis } : {})}
-            {...(stageClassName ? { stageClassName } : {})}
-            label={boardLabel}
-          />
-          {overlay}
-        </div>
+      <div className="relative min-w-0 overflow-hidden">
+        <Fretboard
+          markers={markers}
+          lowFret={lowFret}
+          highFret={highFret}
+          maxFret={maxFret}
+          naming={naming}
+          interactive={interactive}
+          {...(resetKey !== undefined ? { resetKey } : {})}
+          {...(allowWholeLage !== undefined ? { allowWholeLage } : {})}
+          {...(onLageChange ? { onLageChange } : {})}
+          {...(emphasis !== undefined ? { emphasis } : {})}
+          {...(stageClassName ? { stageClassName } : {})}
+          label={boardLabel}
+        />
+        {overlay}
       </div>
-      {mobile && <div className="mt-2">{legend}</div>}
+      <div className="mt-3">{legend}</div>
 
       {mobile ? (
         <div className="mt-3">
@@ -209,12 +200,10 @@ function LayerLegend({
   layers,
   onToggle,
   showTarget,
-  layout,
 }: {
   layers: FretboardLayers;
   onToggle: (id: keyof FretboardLayers) => void;
   showTarget: boolean;
-  layout: "stack" | "row";
 }) {
   const items = [
     ["root", "Grundton", "bg-primary"],
@@ -229,40 +218,33 @@ function LayerLegend({
       role="group"
       aria-label="Ebenen auf dem Griffbrett"
       data-testid="fretboard-legend"
-      data-layout={layout}
-      className={
-        layout === "stack" ? "flex flex-col gap-1" : "flex flex-nowrap gap-1 overflow-x-auto"
-      }
+      className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
     >
-      {items.map(([id, label, swatch]) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={layers[id]}
-          onClick={() => onToggle(id)}
-          className={
-            layers[id]
-              ? "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-primary bg-primary/15 py-0.5 pr-1.5 pl-2 text-xs font-semibold text-foreground"
-              : "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-dashed border-muted-foreground/60 bg-transparent py-0.5 pr-1.5 pl-2 text-xs text-muted-foreground hover:text-foreground"
-          }
-        >
-          <span
-            aria-hidden
-            className={`size-3 shrink-0 rounded-full ${swatch} ${layers[id] ? "" : "opacity-50"}`}
-          />
-          {label}
-          <span
-            aria-hidden
+      {items.map(([id, label, swatch]) => {
+        const on = layers[id];
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onToggle(id)}
             className={
-              layers[id]
-                ? "inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                : "hidden min-w-10 items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground sm:inline-flex"
+              on
+                ? "inline-flex items-center gap-1.5 rounded-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                : "inline-flex items-center gap-1.5 rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             }
           >
-            {layers[id] ? <Check className="size-3.5" strokeWidth={3} /> : "Aus"}
-          </span>
-        </button>
-      ))}
+            <span
+              aria-hidden
+              className={`size-3 shrink-0 rounded-full ${swatch} ${on ? "" : "opacity-50"}`}
+            />
+            {label}
+            <span className={on ? "font-medium text-foreground" : undefined}>
+              {on ? "Ein" : "Aus"}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
