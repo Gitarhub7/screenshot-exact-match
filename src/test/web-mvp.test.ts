@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { APP_NAME, NAV_ITEMS } from "@/config/app";
 import { resolveDashboardPractice } from "@/lib/dashboard";
-import { loginLeadForPath, sanitizeNextPath } from "@/lib/session";
+import { afterAuthPath, loginLeadForPath, sanitizeNextPath } from "@/lib/session";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { colors, semantic, tokens } from "@/design/tokens";
@@ -527,7 +527,7 @@ describe("guest workspace defaults and practice rules", () => {
     const ordered = orderedFretboardExercises(
       fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale"),
     );
-    expect(ordered).toHaveLength(31);
+    expect(ordered).toHaveLength(30);
     expect(new Set(ordered.map((exercise) => exercise.level))).toEqual(
       new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
     );
@@ -541,9 +541,13 @@ describe("guest workspace defaults and practice rules", () => {
         (exercise) => exercise.id,
       ),
     ).toEqual(["fretboard-open-string-names", "fretboard-low-string-roots"]);
+    const stringsUp = FRETBOARD_EXERCISES.find((exercise) => exercise.id === "fretboard-strings-up")!;
+    const stringsDown = FRETBOARD_EXERCISES.find(
+      (exercise) => exercise.id === "fretboard-strings-down",
+    )!;
     const resorted = orderedFretboardExercises([
-      { ...FRETBOARD_EXERCISES[1]!, level: 1 },
-      { ...FRETBOARD_EXERCISES[0]!, level: 2 },
+      { ...stringsDown, level: 1 },
+      { ...stringsUp, level: 2 },
     ]);
     expect(resorted.map((exercise) => exercise.id)).toEqual([
       "fretboard-strings-down",
@@ -565,6 +569,9 @@ describe("login return path and consistent dashboard keys", () => {
     expect(sanitizeNextPath("/griffbrett")).toBe("/griffbrett");
     expect(sanitizeNextPath("//evil.example")).toBeUndefined();
     expect(sanitizeNextPath("/auth")).toBeUndefined();
+    expect(afterAuthPath("/")).toBe("/dashboard");
+    expect(afterAuthPath("/theorie")).toBe("/dashboard");
+    expect(afterAuthPath("/admin")).toBe("/admin");
     expect(loginLeadForPath("/griffbrett")).toBe(
       "Melde dich an, um die Griffbrettübungen zu öffnen.",
     );

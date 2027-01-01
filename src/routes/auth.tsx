@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { APP_NAME } from "@/config/app";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  afterAuthPath,
   loginLeadForPath,
   peekReturnTo,
   sanitizeNextPath,
@@ -93,12 +94,8 @@ function AuthPage() {
   const destination = search.next ?? peekReturnTo();
 
   const goAfterAuth = () => {
-    const back = takeReturnTo() ?? sanitizeNextPath(search.next) ?? null;
-    if (back) {
-      window.location.assign(back);
-      return;
-    }
-    void navigate({ to: "/", replace: true });
+    const back = afterAuthPath(takeReturnTo() ?? sanitizeNextPath(search.next) ?? destination);
+    window.location.assign(back);
   };
 
   useEffect(() => {

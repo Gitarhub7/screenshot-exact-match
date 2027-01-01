@@ -1,3 +1,5 @@
+import { bundledExercises } from "@/lib/bundled-exercises";
+import { fretboardExercisesFromCatalog } from "@/lib/exercise-catalog";
 import { loadCompletions, persistCompletions } from "@/lib/exercise-completions";
 import {
   interval,
@@ -48,160 +50,10 @@ export interface FretboardExercise {
   templateId?: string;
 }
 
-/**
- * Catalog order is the tie breaker inside a level.
- * Add or reorder entries here; the page sorts by level, then by this list.
- */
+/** Scale and chord exercises come from the bundled catalog. */
 export const FRETBOARD_EXERCISES: FretboardExercise[] = [
-  {
-    id: "fretboard-strings-up",
-    level: 1,
-    title: "Saiten vorwärts benennen",
-    instruction:
-      "Gehe jede Saite von der offenen Saite bis zum höchsten Bund. Benenne jeden Ton laut und klicke ihn auf dem Griffbrett an.",
-    steps: [
-      "Tiefe E-Saite vorwärts",
-      "A-Saite vorwärts",
-      "D-Saite vorwärts",
-      "G-Saite vorwärts",
-      "B-Saite vorwärts",
-      "Hohe E-Saite vorwärts",
-    ],
-    kind: "strings",
-    direction: "up",
-    position: null,
-    hideLabels: true,
-  },
-  {
-    id: "fretboard-strings-down",
-    level: 2,
-    title: "Saiten rückwärts benennen",
-    instruction:
-      "Gehe jede Saite vom höchsten Bund zurück zur offenen Saite. Benenne jeden Ton laut und klicke ihn an.",
-    steps: [
-      "Tiefe E-Saite rückwärts",
-      "A-Saite rückwärts",
-      "D-Saite rückwärts",
-      "G-Saite rückwärts",
-      "B-Saite rückwärts",
-      "Hohe E-Saite rückwärts",
-    ],
-    kind: "strings",
-    direction: "down",
-    position: null,
-    hideLabels: true,
-  },
-  {
-    id: "fretboard-minor-pentatonic",
-    level: 5,
-    title: "Moll-Pentatonik in einer Lage",
-    instruction:
-      "Spiele die Moll-Pentatonik in der angezeigten Lage. Finde zuerst den Grundton, dann die Lage hinauf und hinunter.",
-    steps: [
-      "Grundton in der Lage finden und spielen",
-      "Lage einmal hinauf spielen",
-      "Lage einmal hinunter spielen",
-    ],
-    kind: "scale",
-    mode: "minor",
-    scale: "minorPentatonic",
-    position: 7,
-    defaultRootPc: 4,
-  },
-  {
-    id: "fretboard-random-notes",
-    level: 6,
-    title: "Zufallstöne finden",
-    instruction:
-      "Die App nennt einen Ton. Spiele ihn auf der Gitarre und klicke dieselbe Stelle auf dem Griffbrett an.",
-    steps: [
-      "Acht genannte Töne spielen und anklicken",
-      "Dieselben Töne auf einer anderen Saite wiederholen",
-    ],
-    kind: "random",
-    position: null,
-    hideLabels: true,
-  },
-  {
-    id: "fretboard-minor-third",
-    level: 3,
-    title: "Kleine Terz zu Grundtönen",
-    instruction:
-      "Spiele jeden Grundton auf der Gitarre und klicke die kleine Terz, auch auf einer zweiten Stelle.",
-    steps: [
-      "Vier Grundtöne mit ihrer kleinen Terz spielen",
-      "Dieselbe Folge in einer anderen Lage wiederholen",
-    ],
-    kind: "intervals",
-    interval: "b3",
-    mode: "minor",
-    position: null,
-    hideLabels: true,
-    hint: "Kleine Terz: drei Bünde weiter auf derselben Saite. Auf der nächsten Saite liegt sie oft zwei Bünde zurück, außer beim Übergang zur B-Saite.",
-  },
-  {
-    id: "fretboard-fifth",
-    level: 3,
-    title: "Quinte finden",
-    instruction:
-      "Spiele jeden Grundton auf der Gitarre und klicke die Quinte, danach dieselbe Quinte an einer zweiten Stelle.",
-    steps: ["Quinte eine Saite höher greifen", "Quinte auf demselben Bund weiter oben greifen"],
-    kind: "intervals",
-    interval: "5",
-    mode: "minor",
-    position: null,
-    hideLabels: true,
-    hint: "Powerchord-Quinte: eine Saite höher und zwei Bünde Richtung Korpus. Von der tiefen E-Saite liegt die Quinte auch vier Saiten weiter auf demselben Bund. Vom G- auf den B-Saitenübergang sind es drei Bünde.",
-  },
-  {
-    id: "fretboard-octave",
-    level: 2,
-    title: "Oktave finden",
-    instruction:
-      "Spiele jeden Grundton auf der Gitarre und klicke die Oktave, danach dieselbe Oktave an einer zweiten Stelle.",
-    steps: ["Oktave zwölf Bünde weiter spielen", "Oktave in der benachbarten Lage spielen"],
-    kind: "intervals",
-    semitones: 12,
-    intervalLabel: "8",
-    mode: "minor",
-    position: null,
-    hideLabels: true,
-    hint: "Oktave: zwölf Bünde weiter auf derselben Saite, oder zwei Saiten höher und zwei Bünde Richtung Korpus. Über die B-Saite verschiebt sich die Form um einen Bund.",
-  },
-  {
-    id: "fretboard-major-third",
-    level: 3,
-    title: "Große Terz finden",
-    instruction:
-      "Spiele jeden Grundton auf der Gitarre und klicke die große Terz, danach dieselbe große Terz an einer zweiten Stelle.",
-    steps: [
-      "Große Terz auf derselben Saite spielen",
-      "Große Terz in der benachbarten Lage spielen",
-    ],
-    kind: "intervals",
-    interval: "3",
-    mode: "major",
-    position: null,
-    hideLabels: true,
-    hint: "Große Terz: vier Bünde weiter auf derselben Saite. Eine Saite höher liegt sie oft einen Bund zurück, außer beim Übergang zur B-Saite.",
-  },
-  {
-    id: "fretboard-minor-seventh",
-    level: 7,
-    title: "Kleine Septime finden",
-    instruction:
-      "Spiele jeden Grundton auf der Gitarre und klicke die kleine Septime, danach dieselbe kleine Septime an einer zweiten Stelle.",
-    steps: [
-      "Kleine Septime auf derselben Saite spielen",
-      "Kleine Septime auf der Nachbarsaite spielen",
-    ],
-    kind: "intervals",
-    interval: "b7",
-    mode: "minor",
-    position: null,
-    hideLabels: true,
-    hint: "Kleine Septime: zwei Bünde zurück auf derselben Saite, oder eine Saite höher und drei Bünde zurück. Über die B-Saite verschiebt sich die Form um einen Bund.",
-  },
+  ...fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale"),
+  ...fretboardExercisesFromCatalog(bundledExercises(), "fretboard_chord"),
 ];
 
 const PROGRESS_KEY = "gitarhub.completedFretboardExercises";

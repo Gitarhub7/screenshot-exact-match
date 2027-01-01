@@ -27,7 +27,7 @@ export function CompositionPage() {
           lead={fieldText(
             page,
             "lead",
-            "Baue eigene Licks, Solos und Akkordgriffe. Tippe Töne auf das Griffbrett und höre die Idee direkt an.",
+            "Baue eigene Licks, Solos und Akkordgriffe. Tippe Töne, höre die Idee und exportiere den Tab.",
           )}
         />
         <Segmented
@@ -46,7 +46,13 @@ export function CompositionPage() {
           title={kind === "akkord" ? "Eigener Akkord" : kind === "solo" ? "Eigenes Solo" : "Eigenes Lick"}
         >
           {kind === "akkord" ? (
-            <ChordBuilder content={chord} naming={naming} maxFret={maxFret} onChange={setChord} />
+            <ChordBuilder
+              content={chord}
+              naming={naming}
+              maxFret={maxFret}
+              allowExport
+              onChange={setChord}
+            />
           ) : (
             <MelodyBuilder
               title={kind === "solo" ? "Eigenes Solo" : "Eigenes Lick"}
@@ -54,6 +60,7 @@ export function CompositionPage() {
               naming={naming}
               maxFret={maxFret}
               guitarType={guitarType}
+              allowExport
               onChange={kind === "solo" ? setSolo : setLick}
             />
           )}

@@ -980,6 +980,7 @@ const SCALE: ExerciseRecord[] = [
     level: 9,
     sort_order: 3,
     is_free: false,
+    status: "archived",
     content: { mode: "major", scale: "major", position: 5, defaultRootPc: 7, bars: 2 },
   }),
   scaleExercise({
@@ -1255,6 +1256,7 @@ const CHORD: ExerciseRecord[] = [
     level: 4,
     sort_order: 3,
     is_free: false,
+    status: "archived",
     content: { chordQuality: "maj", defaultRootPc: 4, pattern: "1 2 3 4" },
   }),
   chordExercise({
@@ -1267,6 +1269,7 @@ const CHORD: ExerciseRecord[] = [
     level: 4,
     sort_order: 4,
     is_free: false,
+    status: "archived",
     content: { chordQuality: "m", defaultRootPc: 2, direction: "up" },
   }),
   chordExercise({

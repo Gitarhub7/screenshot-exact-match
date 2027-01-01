@@ -31,6 +31,8 @@ describe("theory page", { timeout: 20000 }, () => {
   it("opens on A minor and keeps the required path visible", () => {
     renderWithQuery(<TheoryPage />);
     expect(screen.getByRole("heading", { name: "Theorie" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Übungen" })).toBeInTheDocument();
+    expect(screen.getByText(/ohne Notenlesen/)).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Grundton" })).toHaveClass("w-max", "max-w-full");
     expect(screen.getByRole("heading", { name: "1. Töne, Bünde, 5. Bund" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "2. Der G–B-Übergang" })).toBeInTheDocument();
@@ -44,7 +46,7 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByRole("heading", { name: "5. A-Moll" })).toBeInTheDocument();
     expect(screen.getByText(/Am – F – C – G ist i – VI – III – VII/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "7. Dreiklänge" })).toBeInTheDocument();
-    expect(screen.getByText(/Ausgangston A auf Saite E, Bund 5/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Ausgangston A auf Saite E, Bund 5/).length).toBeGreaterThan(0);
     expect(
       screen.getByRole("heading", { name: "11. Licks, Solos, Improvisation" }),
     ).toBeInTheDocument();
@@ -96,5 +98,8 @@ describe("composition page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Akkord" }));
     expect(screen.getByRole("button", { name: "Akkord" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("heading", { name: "Eigener Akkord" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lick" }));
+    expect(screen.getByRole("button", { name: "Bild exportieren" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "PDF exportieren" })).toBeInTheDocument();
   });
 });

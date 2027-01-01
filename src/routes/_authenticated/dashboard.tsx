@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
+import { GuideDialog } from "@/components/music/GuideDialog";
 import { ProfileSettings } from "@/components/music/ProfileSettings";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
@@ -10,11 +12,13 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { resolveDashboardPractice } from "@/lib/dashboard";
 import {
   authUserQuery,
+  errorMessage,
   exercisesQuery,
   profileQuery,
   sessionsQuery,
   skillStatsQuery,
   templatesQuery,
+  updateProfile,
 } from "@/lib/data";
 import { nextOpenExercise, rankExercises, loadCompletedExercises } from "@/lib/exercises";
 import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
@@ -54,8 +58,16 @@ function Dashboard() {
   const { data: user, isPending: authQueryPending } = useQuery(authUserQuery);
   const authPending = !hydrated || authQueryPending;
   const { naming, guitarType, maxFret } = useGuitar();
+  const queryClient = useQueryClient();
   const [completed, setCompleted] = useState<string[]>([]);
   const [progressReady, setProgressReady] = useState(false);
+  const markGuided = useMutation({
+    mutationFn: () => updateProfile({ onboarded_at: new Date().toISOString() }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(profileQuery.queryKey, updated);
+    },
+    onError: (error) => toast.error(`Speichern fehlgeschlagen: ${errorMessage(error)}`),
+  });
 
   useEffect(() => {
     if (authPending) return;
@@ -90,12 +102,47 @@ function Dashboard() {
 
   return (
     <>
+      <GuideDialog
+        open={!profile.onboarded_at}
+        busy={markGuided.isPending}
+        onContinue={() => {
+          if (!profile.onboarded_at && !markGuided.isPending) markGuided.mutate();
+        }}
+      />
       <PageHeader
         title={greeting}
-        lead={fieldText(page, "lead", "Weitermachen, Fortschritt sehen und dein Profil anpassen.")}
+        lead={fieldText(
+          page,
+          "lead",
+          "Drei Bereiche mit je 30 Übungen. Theorie erklärt das Griffbrett, Komposition schreibt den Tab.",
+        )}
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="mb-5 flex flex-wrap gap-2">
+        <Button asChild className="h-11">
+          <Link to="/">Übungen</Link>
+        </Button>
+        <Button asChild variant="secondary" className="h-11">
+          <Link to="/theorie">Theorie</Link>
+        </Button>
+        <Button asChild variant="secondary" className="h-11">
+          <Link to="/komposition">Komposition</Link>
+        </Button>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Panel title="Akkordfolge" hint="30 Übungen · Level 1–10">
+          <p className="text-sm text-muted-foreground">Zielton, Lick und Solo über echte Akkorde.</p>
+        </Panel>
+        <Panel title="Skala" hint="30 Übungen · Level 1–10">
+          <p className="text-sm text-muted-foreground">Töne finden, Lagen spielen, Muster verbinden.</p>
+        </Panel>
+        <Panel title="Akkorde" hint="30 Übungen · Level 1–10">
+          <p className="text-sm text-muted-foreground">Griffe halten, wechseln und als Arpeggio spielen.</p>
+        </Panel>
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Panel title="Weiter üben">
           {authPending || !progressReady ? (
             <p className="text-sm text-muted-foreground">Übung wird geladen …</p>

@@ -28,6 +28,13 @@ export function takeReturnTo(): string | null {
   return value;
 }
 
+/** After login the dashboard is the home. Admin stays reachable from its own next path. */
+export function afterAuthPath(next?: string | null): string {
+  const path = sanitizeNextPath(next ?? undefined);
+  if (path?.startsWith("/admin")) return path;
+  return "/dashboard";
+}
+
 export function currentPathWithSearch(): string {
   if (typeof window === "undefined") return "/";
   return `${window.location.pathname}${window.location.search}`;
@@ -47,7 +54,7 @@ export function loginLeadForPath(path: string | null | undefined): string {
   if (pathname.startsWith("/profil") || pathname.startsWith("/dashboard")) {
     return "Melde dich an, um das Dashboard zu öffnen.";
   }
-  if (pathname.startsWith("/onboarding")) return "Melde dich an, um die Einrichtung fortzusetzen.";
+  if (pathname.startsWith("/onboarding")) return "Melde dich an, um das Dashboard zu öffnen.";
   return "Melde dich an, um weiter zu üben.";
 }
 

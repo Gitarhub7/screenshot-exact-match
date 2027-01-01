@@ -300,8 +300,13 @@ export function resolvePublishedExercises(
   if (failed || remote === null) return bundled;
   const published = publishedExercises(remote);
   if (published.length === 0) return bundled;
+  const bundledRows = parseExerciseRows(bundledExercises());
+  const blocked = new Set(
+    bundledRows.filter((exercise) => exercise.status !== "published").map((exercise) => exercise.slug),
+  );
+  const live = published.filter((exercise) => !blocked.has(exercise.slug));
   const known = new Set(remote.map((row) => row.slug));
-  return sortExercises([...published, ...bundled.filter((exercise) => !known.has(exercise.slug))]);
+  return sortExercises([...live, ...bundled.filter((exercise) => !known.has(exercise.slug))]);
 }
 
 export function rankProgressionExercises(

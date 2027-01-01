@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect, useMatchRoute } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AppHeader } from "@/components/AppHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQuery } from "@/lib/data";
@@ -18,20 +18,14 @@ export const Route = createFileRoute("/_authenticated")({
       throw redirect({ to: "/auth", search: { next } });
     }
     const profile = await context.queryClient.ensureQueryData(profileQuery);
-    if (!profile.onboarded_at && location.pathname !== "/onboarding") {
-      rememberReturnTo(destinationOf(location));
-      throw redirect({ to: "/onboarding" });
+    if (!profile.onboarded_at && location.pathname !== "/dashboard") {
+      throw redirect({ to: "/dashboard" });
     }
   },
   component: AppLayout,
 });
 
 function AppLayout() {
-  const matchRoute = useMatchRoute();
-  const onboarding = Boolean(matchRoute({ to: "/onboarding" }));
-
-  if (onboarding) return <Outlet />;
-
   return (
     <div className="min-h-screen overflow-x-hidden pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-24">
       <AppHeader />

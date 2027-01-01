@@ -44,6 +44,20 @@ describe("App routing", () => {
     expect((thrown as { options: unknown }).options).toMatchObject({ to: "/", search });
   });
 
+  it("redirects the former onboarding page to the dashboard", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes("/onboarding");
+    const route = router.routesById[matches.at(-1)!.routeId as "/_authenticated/onboarding"];
+    const beforeLoad = route.options.beforeLoad as (ctx: unknown) => void;
+    let thrown: unknown;
+    try {
+      beforeLoad({});
+    } catch (error) {
+      thrown = error;
+    }
+    expect((thrown as { options: unknown }).options).toMatchObject({ to: "/dashboard" });
+  });
+
   it("redirects the former profile page to the dashboard", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     const matches = router.matchRoutes("/profil");

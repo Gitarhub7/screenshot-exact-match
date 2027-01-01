@@ -63,6 +63,16 @@ import { stringName } from "@/music/guitar/fretboard";
 import { scaleMarkers } from "@/music/guitar/tab";
 import type { FretMarker } from "@/music/guitar/tab";
 
+function Points({ items }: { items: readonly string[] }) {
+  return (
+    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 function Fold({ title, children }: { title: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
@@ -284,7 +294,7 @@ export function TheoryPage() {
           lead={fieldText(
             page,
             "lead",
-            "Welche Töne zu Tonart und Akkord gehören und wo sie auf dem Griffbrett liegen.",
+            "Basics sitzen. Hier siehst du ohne Notenlesen, welche Töne passen und wo sie liegen.",
           )}
         />
 
@@ -309,6 +319,12 @@ export function TheoryPage() {
               { value: "minor", label: "Moll" },
             ]}
           />
+          <a
+            href="/"
+            className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
+          >
+            Übungen
+          </a>
         </div>
 
         <nav aria-label="Kapitel" className="flex flex-wrap gap-1.5">
@@ -348,18 +364,18 @@ export function TheoryPage() {
 
         <Panel title="1. Töne, Bünde, 5. Bund">
           <div id="toene">
-            <p className="text-sm">
-              Ein Bund nach oben ist ein Halbton. Zwei Bünde sind ein Ganzton. Zwölf Bünde auf
-              derselben Saite sind eine Oktave: derselbe Tonname, höhere Lage. Die leeren Saiten
-              heißen E – A – D – G – B – E.
-            </p>
+            <Points
+              items={[
+                "Ein Bund nach oben ist ein Halbton, zwei Bünde ein Ganzton.",
+                "Zwölf Bünde auf derselben Saite sind eine Oktave.",
+                "Leere Saiten: E – A – D – G – B – E.",
+                "Drei Anker reichen: leere Saite, 5. Bund, 12. Bund.",
+                "Vom 5. Bund klingt fast jede Saite wie die nächste höhere leere Saite.",
+                "Ausnahme G-Saite: 5. Bund ist C, B liegt im 4. Bund.",
+              ]}
+            />
             <p className="mt-2 font-display text-lg font-semibold">
               Ein Anfänger Der Gitarre Braucht Eifer.
-            </p>
-            <p className="mt-3 text-sm">
-              Drei Anker reichen für den Anfang: leere Saite, 5. Bund und 12. Bund. Vom 5. Bund aus
-              ist der Ton auf fast jeder Saite derselbe wie die nächste höhere leere Saite. Die
-              G-Saite ist die Ausnahme: ihr 5. Bund ist C, B liegt im 4. Bund.
             </p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[20rem] text-left text-sm">
@@ -419,16 +435,16 @@ export function TheoryPage() {
 
         <Panel title="2. Der G–B-Übergang">
           <div id="warp">
-            <p className="text-sm">
-              Zwischen den meisten Nachbarsaiten liegen fünf Halbtöne, eine reine Quarte. Zwischen G
-              und B liegen vier Halbtöne, eine große Terz. Jede Form, die von G nach B geht, rutscht
-              deshalb einen Bund Richtung Korpus.
-            </p>
+            <Points
+              items={[
+                "Die meisten Nachbarsaiten liegen fünf Halbtöne auseinander.",
+                "G zu B sind nur vier Halbtöne.",
+                "Jede Form von G nach B rutscht einen Bund Richtung Korpus.",
+                "Prüfstein: A im 5. Bund der tiefen E-Saite, Quinte E im 7. Bund der A-Saite.",
+                "Von C im 5. Bund der G-Saite liegt die Quinte G im 8. Bund der B-Saite.",
+              ]}
+            />
             <p className="mt-2 font-display text-lg font-semibold">G zu B, ein Bund extra.</p>
-            <p className="mt-3 text-sm">
-              Prüfstein: von der tiefen E-Saite, 5. Bund, A, liegt die Quinte E auf der A-Saite im
-              7. Bund. Von der G-Saite, 5. Bund, C, liegt die Quinte G auf der B-Saite im 8. Bund.
-            </p>
             <Board
               markers={warpFifthMarkers(naming)}
               low={4}
@@ -460,10 +476,13 @@ export function TheoryPage() {
 
         <Panel title="3. Intervalle">
           <div id="intervalle">
-            <p className="text-sm">
-              Ein Intervall ist der Abstand vom Grundton. Die Zahl zählt die Buchstaben, das
-              Vorzeichen die Halbtöne. Auf derselben Saite ist die Bundzahl gleich der Halbtonzahl.
-            </p>
+            <Points
+              items={[
+                "Ein Intervall ist der Abstand vom Grundton.",
+                "Die Zahl zählt die Buchstaben, das Vorzeichen die Halbtöne.",
+                "Auf derselben Saite ist die Bundzahl gleich der Halbtonzahl.",
+              ]}
+            />
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[24rem] text-left text-sm">
                 <thead>
@@ -545,11 +564,14 @@ export function TheoryPage() {
 
         <Panel title="4. Tonleiter bauen">
           <div id="tonleiter">
-            <p className="text-sm">
-              Eine Tonleiter ist eine feste Folge von Ganz- und Halbtonschritten. Die Stufen heißen
-              1 bis 7. Dur folgt 1 – 2 – 3 – 4 – 5 – 6 – 7 mit den Schritten 2 2 1 2 2 2 1.
-              Natürliches Moll folgt 1 – 2 – b3 – 4 – 5 – b6 – b7 mit 2 1 2 2 1 2 2.
-            </p>
+            <Points
+              items={[
+                "Eine Tonleiter ist eine feste Folge aus Ganz- und Halbtönen.",
+                "Die Stufen heißen 1 bis 7.",
+                "Dur: 1 – 2 – 3 – 4 – 5 – 6 – 7 mit 2 2 1 2 2 2 1.",
+                "Natürliches Moll: 1 – 2 – b3 – 4 – 5 – b6 – b7 mit 2 1 2 2 1 2 2.",
+              ]}
+            />
             <p className="mt-3 font-display text-xl font-semibold">{steps.notes.join(" · ")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {tonicName} {SCALES[scale].label}: {steps.formula}
@@ -613,11 +635,21 @@ export function TheoryPage() {
 
         <Panel title={`5. ${tonicName}-${mode === "major" ? "Dur" : "Moll"}`}>
           <div id="tonart">
-            <p className="text-sm">
-              {mode === "minor"
-                ? `${tonicName}-Moll ist natürliches Moll. Dieselben Töne wie die Dur-Tonart eine kleine Terz höher: der Grundton wechselt, der Tonvorrat bleibt.`
-                : `${tonicName}-Dur ist die Dur-Leiter. Die parallele Molltonart beginnt eine kleine Terz tiefer und nutzt dieselben Töne.`}
-            </p>
+            <Points
+              items={
+                mode === "minor"
+                  ? [
+                      `${tonicName}-Moll ist natürliches Moll.`,
+                      "Dieselben Töne wie die Dur-Tonart eine kleine Terz höher.",
+                      "Der Grundton wechselt, der Tonvorrat bleibt.",
+                    ]
+                  : [
+                      `${tonicName}-Dur ist die Dur-Leiter.`,
+                      "Die parallele Molltonart beginnt eine kleine Terz tiefer.",
+                      "Beide nutzen dieselben Töne.",
+                    ]
+              }
+            />
             <p className="mt-3 font-display text-xl font-semibold">{steps.notes.join(" · ")}</p>
             <p className="mt-2 text-sm">
               Stufen:{" "}
@@ -676,16 +708,16 @@ export function TheoryPage() {
 
         <Panel title="6. Skalen spielen">
           <div id="skalen">
-            <p className="text-sm">
-              Eine Lage ist ein Handbereich von etwa vier Bünden. Die Töne der Tonleiter in diesem
-              Bereich sind das Spielmuster. Der Grundton in der Lage ist der Anker. Die Pentatonik
-              wiederholt sich alle fünf Saiten und wechselt zwischen Rechteck und Stapel.
-            </p>
-            <p className="mt-2 text-sm">
-              Rechteck: zwei Nachbarsaiten, auf jeder zwei Töne im Abstand von drei Bünden. Stapel:
-              drei Nachbarsaiten mit Abständen von zwei Bünden. Senkrecht und waagerecht wechseln
-              sich die beiden Formen ab.
-            </p>
+            <Points
+              items={[
+                "Eine Lage ist ein Handbereich von etwa vier Bünden.",
+                "Der Grundton in der Lage ist der Anker.",
+                "Pentatonik wiederholt sich alle fünf Saiten.",
+                "Rechteck: zwei Nachbarsaiten, je zwei Töne im Abstand von drei Bünden.",
+                "Stapel: drei Nachbarsaiten mit Abständen von zwei Bünden.",
+                "Rechteck und Stapel wechseln sich senkrecht und waagerecht ab.",
+              ]}
+            />
             <p className="mt-2 font-display text-lg font-semibold">{pentSteps.notes.join(" · ")}</p>
             <Board
               markers={pentBoard}
@@ -717,11 +749,15 @@ export function TheoryPage() {
 
         <Panel title="7. Dreiklänge">
           <div id="dreiklaenge">
-            <p className="text-sm">
-              Ein Dreiklang stapelt zwei Terzen über dem Grundton. Dur ist 1 – 3 – 5, Moll ist 1 –
-              b3 – 5. Ausgang ist der 5. Bund der gewählten Saite. Terz und Quinte liegen auf den
-              Nachbarsaiten. Liegt der Grundton auf der G-Saite, gilt wieder: ein Bund extra.
-            </p>
+            <Points
+              items={[
+                "Ein Dreiklang stapelt zwei Terzen über dem Grundton.",
+                "Dur ist 1 – 3 – 5, Moll ist 1 – b3 – 5.",
+                "Ausgangston A auf Saite E, Bund 5.",
+                "Terz und Quinte liegen auf den Nachbarsaiten.",
+                "Grundton auf der G-Saite: wieder ein Bund extra.",
+              ]}
+            />
             <Segmented
               variant="switch"
               label="Dreiklang"
@@ -782,11 +818,14 @@ export function TheoryPage() {
 
         <Panel title="8. Akkorde in allen Lagen">
           <div id="lagen">
-            <p className="text-sm">
-              Ein Akkord ist dieselbe Formel an jeder Stelle, an der der Grundton liegt. Die offene
-              Form ist eine Lage unter vielen. Dur und Moll bleiben der Kern. Wähle den Akkord, dann
-              siehst du die Töne auf dem Griffbrett.
-            </p>
+            <Points
+              items={[
+                "Ein Akkord ist dieselbe Formel überall, wo der Grundton liegt.",
+                "Die offene Form ist nur eine Lage unter vielen.",
+                "Dur und Moll bleiben der Kern.",
+                "Wähle den Akkord und sieh die Töne auf dem Griffbrett.",
+              ]}
+            />
             <ChordPicker
               ids={["maj", "m"]}
               value={coreChord}
@@ -834,11 +873,14 @@ export function TheoryPage() {
 
         <Panel title="9. Septakkorde und vermindert">
           <div id="septimen">
-            <p className="text-sm">
-              Ein Septakkord setzt eine dritte Terz auf den Dreiklang. In {tonicName}-Moll liegt die
-              Septime nah an der Pentatonik, weil sie zugleich b7 der Tonart ist. Guide-Tones sind
-              Terz und Septime: sie sagen dem Ohr, welcher Akkord gerade klingt.
-            </p>
+            <Points
+              items={[
+                "Ein Septakkord setzt eine dritte Terz auf den Dreiklang.",
+                `In ${tonicName}-Moll ist die Septime zugleich b7 der Tonart.`,
+                "Guide-Tones sind Terz und Septime.",
+                "Sie sagen dem Ohr, welcher Akkord gerade klingt.",
+              ]}
+            />
             <ExerciseHint chapter="septimen" />
             <Fold title="Spezialakkorde: Septimen und vermindert">
               <div className="overflow-x-auto">
@@ -901,11 +943,14 @@ export function TheoryPage() {
 
         <Panel title="10. Akkordvariationen">
           <div id="variationen">
-            <p className="text-sm">
-              Variationen behalten den Grundton und tauschen die Farbe. Sus2 ist 1 – 2 – 5, Sus4 ist
-              1 – 4 – 5, der Powerchord ist 1 – 5. Dieselbe Variation gilt in jeder Lage: Formel
-              behalten, Grundton suchen, Form verschieben, G–B-Versatz prüfen.
-            </p>
+            <Points
+              items={[
+                "Variationen behalten den Grundton und tauschen die Farbe.",
+                "Sus2 ist 1 – 2 – 5, Sus4 ist 1 – 4 – 5, Powerchord ist 1 – 5.",
+                "Formel behalten, Grundton suchen, Form verschieben.",
+                "Am G–B-Übergang den Versatz prüfen.",
+              ]}
+            />
             <ChordPicker
               ids={["sus2", "sus4", "power"]}
               value={variation}
@@ -960,11 +1005,13 @@ export function TheoryPage() {
 
         <Panel title="11. Licks, Solos, Improvisation">
           <div id="licks">
-            <p className="text-sm">
-              Die Hierarchie bleibt fest: zuerst der Grundton, dann der Dreiklang 1 – 3 – 5, dann
-              die Pentatonik, zuletzt die volle Leiter. Ein Lick ist eine kurze Wendung von ein bis
-              zwei Takten und endet auf einem Akkordton.
-            </p>
+            <Points
+              items={[
+                "Zuerst der Grundton, dann der Dreiklang 1 – 3 – 5.",
+                "Danach die Pentatonik, zuletzt die volle Leiter.",
+                "Ein Lick dauert ein bis zwei Takte und endet auf einem Akkordton.",
+              ]}
+            />
             <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
               <li>Lage wählen, Grundton finden.</li>
               <li>Drei oder vier Töne festlegen, zuerst aus der Pentatonik.</li>

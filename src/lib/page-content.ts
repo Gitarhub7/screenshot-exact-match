@@ -181,7 +181,7 @@ export function defaultPageDocument(page: PageId): PageDocument {
       fields: {
         title: plain("Theorie"),
         lead: plain(
-          "Welche Töne zu Tonart und Akkord gehören und wo sie auf dem Griffbrett liegen.",
+          "Basics sitzen. Hier siehst du ohne Notenlesen, welche Töne passen und wo sie liegen.",
         ),
       },
       sections: [
@@ -252,11 +252,11 @@ export function defaultPageDocument(page: PageId): PageDocument {
     theorie: {},
     komposition: {
       title: "Komposition",
-      lead: "Baue eigene Licks, Solos und Akkordgriffe. Tippe Töne auf das Griffbrett und höre die Idee direkt an.",
+      lead: "Baue eigene Licks, Solos und Akkordgriffe. Tippe Töne, höre die Idee und exportiere den Tab.",
     },
     dashboard: {
       title: "Dashboard",
-      lead: "Weitermachen, Fortschritt sehen und dein Profil anpassen.",
+      lead: "Drei Bereiche mit je 30 Übungen. Theorie erklärt das Griffbrett, Komposition schreibt den Tab.",
     },
     profil: {
       title: "Profil",

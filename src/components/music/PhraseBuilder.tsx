@@ -381,12 +381,14 @@ export function ChordBuilder({
   naming,
   maxFret,
   readOnly = false,
+  allowExport = false,
   onChange,
 }: {
   content: ChordContent;
   naming: Naming;
   maxFret: number;
   readOnly?: boolean;
+  allowExport?: boolean;
   onChange?: (content: ChordContent) => void;
 }) {
   const storedKey = originalKeyOf(content);
@@ -460,6 +462,36 @@ export function ChordBuilder({
           <TabView piece={piece} naming={naming} />
           <TabLegend piece={piece} />
         </>
+      )}
+      {allowExport && piece && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            className="h-8"
+            onClick={() =>
+              downloadText(
+                `${chordSymbol(root.tonic, content.quality, naming) || "akkord"}.svg`,
+                tabSvg(piece, naming, chordSymbol(root.tonic, content.quality, naming)),
+                "image/svg+xml",
+              )
+            }
+          >
+            Bild exportieren
+          </Button>
+          <Button
+            variant="secondary"
+            className="h-8"
+            onClick={() =>
+              downloadText(
+                `${chordSymbol(root.tonic, content.quality, naming) || "akkord"}.pdf`,
+                tabPdf(piece, naming, chordSymbol(root.tonic, content.quality, naming)),
+                "application/pdf",
+              )
+            }
+          >
+            PDF exportieren
+          </Button>
+        </div>
       )}
       <p className="text-sm">
         {check.ok

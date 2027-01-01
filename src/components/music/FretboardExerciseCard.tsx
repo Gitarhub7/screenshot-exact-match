@@ -48,6 +48,13 @@ export function FretboardExerciseCard({
             )}
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{exercise.instruction}</p>
+          {!active && (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              {exercise.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ul>
+          )}
           <div className="mt-3">
             <Button className="h-11" variant={active ? "secondary" : "default"} onClick={onStart}>
               {active ? "Übung läuft" : "Übung starten"}
