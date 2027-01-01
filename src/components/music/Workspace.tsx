@@ -446,7 +446,7 @@ export function Workspace({
   };
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="min-w-0 space-y-2 pb-20">
       {!hintOpen && <p className="sr-only">{APP_LEAD}</p>}
       {hintOpen && (
         <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card/80 px-3 py-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -568,9 +568,7 @@ export function Workspace({
       </div>
       <section ref={boardSectionRef} className="scroll-mt-24">
         <div
-          className={
-            activeExercise ? "flex flex-col gap-3 xl:flex-row xl:items-start" : undefined
-          }
+          className={activeExercise ? "flex flex-col gap-3 xl:flex-row xl:items-start" : undefined}
         >
           <div className="min-w-0 flex-1">
             <FretboardBox
@@ -725,11 +723,7 @@ export function Workspace({
         </div>
         {splitPracticeTab && (
           <div className="mt-3" data-testid="practice-tab-dock">
-            <PracticeTabs
-              tabs={practiceTabs}
-              naming={naming}
-              beat={beat}
-            />
+            <PracticeTabs tabs={practiceTabs} naming={naming} beat={beat} />
           </div>
         )}
         {activeExercise && (
@@ -812,6 +806,7 @@ export function Workspace({
       </Dialog>
 
       <PracticePlayer
+        mini
         label="Begleitloop"
         piece={piece}
         settings={player}

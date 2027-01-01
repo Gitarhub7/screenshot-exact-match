@@ -137,12 +137,15 @@ describe("builder playback", () => {
     expect(screen.getByRole("button", { name: "Vibrato" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Weitere" })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Artikulation" })).toBeNull();
-    expect(screen.queryByTestId("mini-player")).toBeNull();
+    expect(screen.getByTestId("mini-player").className).toMatch(/left-1\/2/);
     expect(screen.getByTestId("practice-player")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Metronom" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Vibrato" }));
     expect(screen.getByText(/~ Vibrato/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Vibrato" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Vibrato" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     fireEvent.change(screen.getByRole("combobox", { name: "Weitere" }), {
       target: { value: "harmonic" },
     });
@@ -163,8 +166,9 @@ describe("builder playback", () => {
     const pressed = () =>
       PRIMARY_TECHNIQUES.filter(
         (technique) =>
-          screen.getByRole("button", { name: TECHNIQUE_LABELS[technique] }).getAttribute("aria-pressed") ===
-          "true",
+          screen
+            .getByRole("button", { name: TECHNIQUE_LABELS[technique] })
+            .getAttribute("aria-pressed") === "true",
       );
 
     tap(1, 3);
@@ -231,7 +235,9 @@ describe("builder playback", () => {
       expect(
         PRIMARY_TECHNIQUES.filter(
           (id) =>
-            screen.getByRole("button", { name: TECHNIQUE_LABELS[id] }).getAttribute("aria-pressed") === "true",
+            screen
+              .getByRole("button", { name: TECHNIQUE_LABELS[id] })
+              .getAttribute("aria-pressed") === "true",
         ),
       ).toEqual([]);
       expect(screen.getByRole("combobox", { name: "Weitere" })).toHaveValue("");
@@ -242,7 +248,9 @@ describe("builder playback", () => {
       ).toBe(true);
       expect(
         screen.getByText(
-          new RegExp(`${sign.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} ${TECHNIQUE_LABELS[technique]}`),
+          new RegExp(
+            `${sign.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} ${TECHNIQUE_LABELS[technique]}`,
+          ),
         ),
       ).toBeInTheDocument();
     }

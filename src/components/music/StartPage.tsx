@@ -201,7 +201,7 @@ export function StartPage() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden pb-8">
+    <div className="min-h-screen overflow-x-hidden pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <AppHeader compact />
       <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 sm:px-8 sm:py-10">
         <section aria-labelledby="start-hero-heading">
@@ -277,6 +277,7 @@ export function StartPage() {
 
           <div className="mt-3">
             <PracticePlayer
+              mini
               label="Play und Akkordbegleitung"
               piece={piece}
               settings={player}

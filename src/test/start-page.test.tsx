@@ -101,7 +101,8 @@ describe("guest homepage", { timeout: 20000 }, () => {
     expect(screen.queryByRole("button", { name: "Metronom" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Beat" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Akkorde" })).toBeNull();
-    expect(screen.queryByTestId("mini-player")).toBeNull();
+    expect(screen.getByTestId("mini-player").className).toMatch(/left-1\/2/);
+    expect(screen.getByTestId("mini-player").className).toMatch(/-translate-x-1\/2/);
     expect(screen.getByTestId("practice-player")).toBeInTheDocument();
     expect(
       screen.getByText("A-Moll · 100 BPM · Taktart 4/4 · mit Akkordbegleitung"),

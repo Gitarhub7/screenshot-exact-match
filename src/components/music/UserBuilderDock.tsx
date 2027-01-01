@@ -46,7 +46,11 @@ export function UserBuilderDock({
           setOpen((value) => !value);
         }}
       >
-        {offer === "adapt" ? "Lick anpassen" : offer === "chord" ? "Akkord bauen" : "Eigene Phrase planen"}
+        {offer === "adapt"
+          ? "Lick anpassen"
+          : offer === "chord"
+            ? "Akkord bauen"
+            : "Eigene Phrase planen"}
       </Button>
       {open && offer === "chord" && (
         <ChordBuilder
@@ -63,6 +67,7 @@ export function UserBuilderDock({
           naming={naming}
           maxFret={maxFret}
           guitarType={guitarType}
+          stickyPlayer={false}
           onChange={setDraftMelody}
         />
       )}

@@ -384,7 +384,7 @@ describe("practice page Lage dropdown", () => {
       ).toBeTruthy();
       fireEvent.click(within(variants).getByRole("button", { name: "Aufgepeppt" }));
       expect(onSearch).toHaveBeenCalledWith({ v: "aufgepeppt", p: undefined });
-      const player = within(screen.getByTestId("practice-player"));
+      const player = within(screen.getByTestId("mini-player"));
       expect(player.getByRole("button", { name: "Loop starten" })).toBeEnabled();
       fireEvent.click(player.getByRole("button", { name: "Tempo erhöhen" }));
       expect(player.getByTestId("bpm")).toHaveTextContent("95");

@@ -140,8 +140,14 @@ describe("Übungen page", { timeout: 20000 }, () => {
 
     fireEvent.click(section("Akkordfolge"));
     expect(screen.getByText("Akkordtöne")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Grundton/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /^Akkordtöne/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Grundton/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: /^Akkordtöne/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByRole("button", { name: /^Tonleiterton/ })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -279,8 +285,9 @@ describe("Übungen page", { timeout: 20000 }, () => {
     const tabSwitch = screen.getByRole("group", { name: "Tab-Inhalt" });
     expect(tab.compareDocumentPosition(tabSwitch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId("practice-tab-dock")).toContainElement(tabSwitch);
-    expect(screen.queryByTestId("mini-player")).toBeNull();
-    const player = within(screen.getByTestId("practice-player"));
+    expect(screen.getByTestId("mini-player").className).toMatch(/left-1\/2/);
+    expect(screen.getByTestId("mini-player").className).toMatch(/-translate-x-1\/2/);
+    const player = within(screen.getByTestId("mini-player"));
     expect(player.getByRole("button", { name: "Loop starten" })).toBeInTheDocument();
     expect(player.queryByRole("button", { name: "Metronom" })).toBeNull();
     expect(player.queryByRole("button", { name: "Beat" })).toBeNull();

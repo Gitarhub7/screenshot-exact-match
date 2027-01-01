@@ -32,7 +32,7 @@ describe("theory page", { timeout: 20000 }, () => {
   it("opens on A minor and keeps the required path visible", () => {
     renderWithQuery(<TheoryPage />);
     expect(screen.getByRole("heading", { name: "Theorie" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Übungen" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Übungen" })).toBeNull();
     expect(screen.getByText(/ohne Notenlesen/)).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Grundton" })).toHaveClass("w-max", "max-w-full");
     expect(screen.getByRole("navigation", { name: "Lernbereiche" })).toBeInTheDocument();
@@ -49,8 +49,9 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByText(/Quinte: 7 Halbtöne/)).toBeInTheDocument();
     expect(screen.getByText("überm. Quarte")).toBeInTheDocument();
     expect(screen.getByText("verm. Quinte")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "4. Tonleiter bauen" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tonleiter bauen zuklappen" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "4. Tonleiter bauen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tonleiter bauen zuklappen" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Tonleiter bauen" })).toBeInTheDocument();
     expect(screen.getByText(/7 von 12 Tönen/)).toBeInTheDocument();
     expect(
       screen.getByText(/Halbton-Eselsbrücke Moll: 1 Halbton zwischen 2 und 3/),
@@ -64,9 +65,9 @@ describe("theory page", { timeout: 20000 }, () => {
         "2 Halbtöne – 1 Halbton – 2 Halbtöne – 2 Halbtöne – 1 Halbton – 2 Halbtöne – 2 Halbtöne",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "5. A-Moll" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "4. A-Moll" })).toBeInTheDocument();
     expect(screen.getByText(/Am – F – C – G ist i – VI – III – VII/)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "7. Dreiklänge" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "6. Dreiklänge" })).toBeInTheDocument();
     expect(screen.getAllByText(/Ausgangston A auf Saite E, Bund 5/).length).toBeGreaterThan(0);
     expect(
       screen.getByText(
@@ -81,10 +82,11 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(triadBoard?.querySelectorAll('[data-testid="fret-marker"]')).toHaveLength(3);
     expect(triadBoard?.textContent).not.toMatch(/Zur Seite wischen/);
     expect(
-      screen.getByRole("heading", { name: "11. Licks, Solos, Improvisation" }),
+      screen.getByRole("heading", { name: "10. Licks, Solos, Improvisation" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Saiten vorwärts benennen/)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "12. Kirchentonarten" })).toBeNull();
+    expect(screen.getAllByText(/Festigen unter/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("heading", { name: /Kirchentonarten/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "maj7" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Vermindert" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Übermäßig" })).toBeNull();
@@ -195,9 +197,9 @@ describe("theory page", { timeout: 20000 }, () => {
     fireEvent.click(screen.getByRole("button", { name: "Intervalle aufklappen" }));
     expect(screen.getByText(/Kleine Terz: 3 Halbtöne/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Kapitel" }), {
-      target: { value: "tonleiter" },
+      target: { value: "tonart" },
     });
-    expect(screen.getByRole("heading", { name: "4. Tonleiter bauen" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "4. A-Moll" })).toBeInTheDocument();
   });
 
   it("keeps advanced and special material closed until opened", () => {
@@ -223,7 +225,7 @@ describe("theory page", { timeout: 20000 }, () => {
 
   it("reveals church modes expanded when special scales are on", () => {
     renderWithQuery(<TheoryPage />, true);
-    expect(screen.getByRole("heading", { name: "12. Kirchentonarten" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "11. Kirchentonarten Profi" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Dorisch" })).toBeInTheDocument();
     expect(screen.getByText("A · B · C · D · E · F# · G")).toBeInTheDocument();
     expect(screen.getByText("Harmonisch Moll")).toBeInTheDocument();

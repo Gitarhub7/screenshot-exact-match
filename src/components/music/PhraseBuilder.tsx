@@ -74,6 +74,7 @@ export function MelodyBuilder({
   guitarType,
   readOnly = false,
   allowExport = false,
+  stickyPlayer = true,
   onChange,
 }: {
   title: string;
@@ -83,6 +84,8 @@ export function MelodyBuilder({
   guitarType: GuitarType;
   readOnly?: boolean;
   allowExport?: boolean;
+  /** Keep the player at the viewport edge. Off when another mini player is already on the page. */
+  stickyPlayer?: boolean;
   onChange?: (content: LickContent) => void;
 }) {
   const storedKey = originalKeyOf(content);
@@ -183,7 +186,13 @@ export function MelodyBuilder({
         return;
       }
       patch(
-        addNoteFromFret(current, key, { string: marker.string, fret: marker.fret }, duration, pending),
+        addNoteFromFret(
+          current,
+          key,
+          { string: marker.string, fret: marker.fret },
+          duration,
+          pending,
+        ),
       );
       setPending(null);
       setHint(null);
@@ -259,7 +268,9 @@ export function MelodyBuilder({
             <CompactSelect
               toolbar
               label="Weitere"
-              value={pending && (RARE_TECHNIQUES as readonly string[]).includes(pending) ? pending : ""}
+              value={
+                pending && (RARE_TECHNIQUES as readonly string[]).includes(pending) ? pending : ""
+              }
               onChange={(value) => {
                 if (!value) {
                   setPending(null);
@@ -299,6 +310,7 @@ export function MelodyBuilder({
           <TabView piece={piece} naming={naming} beat={beat} />
           <TabLegend piece={piece} />
           <PracticePlayer
+            mini={stickyPlayer}
             piece={piece}
             settings={player}
             guitarType={guitarType}
@@ -311,7 +323,11 @@ export function MelodyBuilder({
       )}
       {!readOnly && (
         <div className="flex flex-wrap gap-1.5">
-          <Button variant="secondary" className="h-8" onClick={() => patch(addRest(content, duration))}>
+          <Button
+            variant="secondary"
+            className="h-8"
+            onClick={() => patch(addRest(content, duration))}
+          >
             Pause setzen
           </Button>
           <Button
@@ -338,14 +354,18 @@ export function MelodyBuilder({
           <Button
             variant="secondary"
             className="h-8"
-            onClick={() => downloadText(`${title || "tab"}.svg`, tabSvg(piece, naming, title), "image/svg+xml")}
+            onClick={() =>
+              downloadText(`${title || "tab"}.svg`, tabSvg(piece, naming, title), "image/svg+xml")
+            }
           >
             Bild exportieren
           </Button>
           <Button
             variant="secondary"
             className="h-8"
-            onClick={() => downloadText(`${title || "tab"}.pdf`, tabPdf(piece, naming, title), "application/pdf")}
+            onClick={() =>
+              downloadText(`${title || "tab"}.pdf`, tabPdf(piece, naming, title), "application/pdf")
+            }
           >
             PDF exportieren
           </Button>
@@ -395,9 +415,7 @@ export function ChordBuilder({
   const voicing = voicingFromFrets(content.frets);
   const lage = clampPosition(content.position ?? 0, maxFret);
   const [low, high] = lageWindow(lage, maxFret);
-  const piece = voicing
-    ? realizeChordContent(content, key, { maxFret, position: lage })
-    : null;
+  const piece = voicing ? realizeChordContent(content, key, { maxFret, position: lage }) : null;
   const markers: FretMarker[] = [];
   for (let string = 0; string < 6; string++) {
     for (let fret = low; fret <= high; fret++) {
@@ -524,7 +542,9 @@ export function MelodyProperties({
       <CompactSelect
         label="Takte"
         value={content.bars ?? 1}
-        onChange={(bars) => set({ bars, beats: bars * (content.meter === "3/4" || content.meter === "6/8" ? 3 : 4) })}
+        onChange={(bars) =>
+          set({ bars, beats: bars * (content.meter === "3/4" || content.meter === "6/8" ? 3 : 4) })
+        }
         options={[1, 2, 4, 8].map((value) => ({ value, label: String(value) }))}
       />
       <CompactSelect
@@ -660,4 +680,3 @@ export function ChordProperties({
     </div>
   );
 }
-

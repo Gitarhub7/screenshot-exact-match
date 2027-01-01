@@ -7,6 +7,7 @@ import { type Playback, audioSupported, startPlayback, unlockAudio } from "@/mus
 import { backingAudioEvents, guitarAudioEvents } from "@/music/audio/schedule";
 import type { GuitarType } from "@/music/guitar/fretboard";
 import type { RealizedPiece } from "@/music/guitar/realize";
+import { cn } from "@/lib/utils";
 import { CompactSelect, SETTINGS_LABEL } from "./controls";
 
 export interface PlayerSettings {
@@ -37,6 +38,8 @@ interface Props {
   onCancel?: () => void;
   onPlayingChange?: (playing: boolean) => void;
   onCount?: (count: number | null) => void;
+  /** Compact bar pinned to the bottom of the viewport while the page scrolls. */
+  mini?: boolean;
 }
 
 export function formatDuration(seconds: number): string {
@@ -76,6 +79,7 @@ export function PracticePlayer({
   onCancel,
   onPlayingChange,
   onCount,
+  mini = false,
 }: Props) {
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -241,18 +245,34 @@ export function PracticePlayer({
   }, []);
 
   return (
-    <div className="min-w-0" data-testid="practice-player">
+    <div
+      className={cn(
+        "min-w-0",
+        mini &&
+          (startMode
+            ? "fixed bottom-2 left-1/2 z-20 w-[min(72rem,calc(100%-1rem))] -translate-x-1/2 rounded-lg border border-border bg-background/95 px-3 py-1.5 backdrop-blur-md"
+            : "fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 w-[min(72rem,calc(100%-1rem))] -translate-x-1/2 rounded-lg border border-border bg-background/95 px-3 py-1.5 backdrop-blur-md md:bottom-2"),
+      )}
+      data-testid={mini ? "mini-player" : "practice-player"}
+    >
       <div
         role="group"
         aria-label={label}
-        className="flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5"
+        className={cn(
+          "flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5",
+          mini && "justify-center",
+        )}
+        data-testid={mini ? "practice-player" : undefined}
       >
         {leading}
         {canPlay && (
           <div
             role="group"
             aria-label="Begleitloop"
-            className="flex min-w-0 flex-wrap items-end justify-start gap-x-2 gap-y-1.5"
+            className={cn(
+              "flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5",
+              mini ? "justify-center" : "justify-start",
+            )}
           >
             <div className="flex shrink-0 items-end gap-1.5">
               {startMode ? (

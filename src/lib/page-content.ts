@@ -201,7 +201,7 @@ export function defaultPageDocument(page: PageId): PageDocument {
       fields: {
         title: plain("Theorie"),
         lead: plain(
-          "Vier Lernbereiche, elf Kapitel. Du siehst ohne Notenlesen, welche Töne passen und wo sie auf dem Griffbrett liegen.",
+          "Vier Lernbereiche, zehn Kapitel. Du siehst ohne Notenlesen, welche Töne passen und wo sie auf dem Griffbrett liegen.",
         ),
         areaGriffbrett: plain("Griffbrett"),
         areaGriffbrettLead: plain(
@@ -290,7 +290,7 @@ export function defaultPageDocument(page: PageId): PageDocument {
         section("modi", "Kirchentonarten", [
           heading("Kirchentonarten"),
           paragraph(
-            "Kirchentonarten und melodisch Moll erscheinen, sobald spezielle Modi im Profil eingeschaltet sind.",
+            "Kirchentonarten erscheinen als Profi-Kapitel, sobald spezielle Modi im Profil eingeschaltet sind.",
           ),
         ]),
       ],

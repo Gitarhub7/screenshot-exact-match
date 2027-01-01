@@ -403,6 +403,7 @@ function BuilderEditor({
               maxFret={maxFret}
               guitarType={guitarType}
               allowExport
+              stickyPlayer={false}
               onChange={(lick) => set({ lick })}
             />
           )}

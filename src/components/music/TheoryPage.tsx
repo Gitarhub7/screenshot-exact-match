@@ -26,6 +26,8 @@ import {
   CHAPTER_EXERCISES,
   THEORY_AREAS,
   THEORY_CHAPTERS,
+  theoryChapterIndex,
+  visibleTheoryChapters,
   type TheoryChapterIcon,
 } from "@/lib/theory-curriculum";
 import {
@@ -165,7 +167,6 @@ const CHAPTER_ICONS: Record<TheoryChapterIcon, LucideIcon> = {
   tones: Guitar,
   warp: GitBranch,
   intervals: Target,
-  scale: Music2,
   key: BookOpen,
   pattern: Layers,
   triad: Triangle,
@@ -183,6 +184,7 @@ function TheoryChapter({
   icon,
   open,
   onOpenChange,
+  profi = false,
   children,
 }: {
   id: string;
@@ -191,6 +193,7 @@ function TheoryChapter({
   icon: TheoryChapterIcon;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  profi?: boolean;
   children: ReactNode;
 }) {
   const Icon = CHAPTER_ICONS[icon];
@@ -198,9 +201,14 @@ function TheoryChapter({
     <Collapsible open={open} onOpenChange={onOpenChange} className="theory-chapter min-w-0">
       <div id={id} className="scroll-mt-24">
         <div className="flex min-w-0 items-start justify-between gap-3 px-3 py-3 sm:px-4">
-          <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
+          <h2 className="flex min-w-0 flex-wrap items-center gap-2 text-lg font-semibold">
             <Icon className="size-4 shrink-0 text-primary" aria-hidden />
             {index}. {title}
+            {profi ? (
+              <span className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+                Profi
+              </span>
+            ) : null}
           </h2>
           <CollapsibleTrigger
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-md"
@@ -481,7 +489,7 @@ export function TheoryPage() {
           lead={fieldText(
             page,
             "lead",
-            "Vier Lernbereiche, elf Kapitel. Du siehst ohne Notenlesen, welche Töne passen und wo sie auf dem Griffbrett liegen.",
+            "Vier Lernbereiche, zehn Kapitel. Du siehst ohne Notenlesen, welche Töne passen und wo sie auf dem Griffbrett liegen.",
           )}
         />
 
@@ -506,12 +514,6 @@ export function TheoryPage() {
               { value: "minor", label: "Moll" },
             ]}
           />
-          <a
-            href="/"
-            className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
-          >
-            Übungen
-          </a>
         </div>
 
         <div className="flex min-w-0 flex-wrap items-end gap-2">
@@ -524,9 +526,7 @@ export function TheoryPage() {
               setChapterOpen(id, true);
               document.getElementById(id)?.scrollIntoView?.({ block: "start" });
             }}
-            options={THEORY_CHAPTERS.filter(
-              (chapter) => chapter.id !== "modi" || showSpecialModes,
-            ).map((chapter, index) => ({
+            options={visibleTheoryChapters(showSpecialModes).map((chapter, index) => ({
               value: chapter.id,
               label: `${index + 1}. ${
                 chapter.id === "tonart"
@@ -558,7 +558,7 @@ export function TheoryPage() {
           />
           <TheoryChapter
             id="toene"
-            index={1}
+            index={theoryChapterIndex("toene", showSpecialModes)}
             title={adminChapterTitle(page, "toene", "Töne, Bünde, 5. Bund")}
             icon="tones"
             open={chapterOpen("toene")}
@@ -626,7 +626,7 @@ export function TheoryPage() {
 
           <TheoryChapter
             id="warp"
-            index={2}
+            index={theoryChapterIndex("warp", showSpecialModes)}
             title={adminChapterTitle(page, "warp", "Der G–B-Übergang")}
             icon="warp"
             open={chapterOpen("warp")}
@@ -680,7 +680,7 @@ export function TheoryPage() {
 
           <TheoryChapter
             id="intervalle"
-            index={3}
+            index={theoryChapterIndex("intervalle", showSpecialModes)}
             title={adminChapterTitle(page, "intervalle", "Intervalle")}
             icon="intervals"
             open={chapterOpen("intervalle")}
@@ -789,15 +789,11 @@ export function TheoryPage() {
             title={fieldText(page, "areaTonleiter", THEORY_AREAS[1].title)}
             lead={fieldText(page, "areaTonleiterLead", THEORY_AREAS[1].lead)}
           />
-          <TheoryChapter
-            id="tonleiter"
-            index={4}
-            title={adminChapterTitle(page, "tonleiter", "Tonleiter bauen")}
-            icon="scale"
-            open={chapterOpen("tonleiter")}
-            onOpenChange={(open) => setChapterOpen("tonleiter", open)}
-          >
+          <div id="tonleiter" className="scroll-mt-24">
             <div>
+              <h3 className="text-base font-semibold">
+                {adminChapterTitle(page, "tonleiter", "Tonleiter bauen")}
+              </h3>
               <ChapterLead
                 page={page}
                 id="tonleiter"
@@ -880,11 +876,11 @@ export function TheoryPage() {
                 </div>
               </Fold>
             </div>
-          </TheoryChapter>
+          </div>
 
           <TheoryChapter
             id="tonart"
-            index={5}
+            index={theoryChapterIndex("tonart", showSpecialModes)}
             title={
               adminChapterTitle(page, "tonart", "A-Moll") === "A-Moll"
                 ? `${tonicName}-${mode === "major" ? "Dur" : "Moll"}`
@@ -965,7 +961,7 @@ export function TheoryPage() {
 
           <TheoryChapter
             id="skalen"
-            index={6}
+            index={theoryChapterIndex("skalen", showSpecialModes)}
             title={adminChapterTitle(page, "skalen", "Skalen spielen")}
             icon="pattern"
             open={chapterOpen("skalen")}
@@ -1026,7 +1022,7 @@ export function TheoryPage() {
           />
           <TheoryChapter
             id="dreiklaenge"
-            index={7}
+            index={theoryChapterIndex("dreiklaenge", showSpecialModes)}
             title={adminChapterTitle(page, "dreiklaenge", "Dreiklänge")}
             icon="triad"
             open={chapterOpen("dreiklaenge")}
@@ -1111,7 +1107,7 @@ export function TheoryPage() {
 
           <TheoryChapter
             id="lagen"
-            index={8}
+            index={theoryChapterIndex("lagen", showSpecialModes)}
             title={adminChapterTitle(page, "lagen", "Akkorde in allen Lagen")}
             icon="chords"
             open={chapterOpen("lagen")}
@@ -1182,7 +1178,7 @@ export function TheoryPage() {
 
           <TheoryChapter
             id="septimen"
-            index={9}
+            index={theoryChapterIndex("septimen", showSpecialModes)}
             title={adminChapterTitle(page, "septimen", "Septakkorde und vermindert")}
             icon="seventh"
             open={chapterOpen("septimen")}
@@ -1269,7 +1265,7 @@ export function TheoryPage() {
 
           <TheoryChapter
             id="variationen"
-            index={10}
+            index={theoryChapterIndex("variationen", showSpecialModes)}
             title={adminChapterTitle(page, "variationen", "Akkordvariationen")}
             icon="variation"
             open={chapterOpen("variationen")}
@@ -1357,7 +1353,7 @@ export function TheoryPage() {
           />
           <TheoryChapter
             id="licks"
-            index={11}
+            index={theoryChapterIndex("licks", showSpecialModes)}
             title={adminChapterTitle(page, "licks", "Licks, Solos, Improvisation")}
             icon="lick"
             open={chapterOpen("licks")}
@@ -1415,9 +1411,10 @@ export function TheoryPage() {
           {showSpecialModes && (
             <TheoryChapter
               id="modi"
-              index={12}
+              index={theoryChapterIndex("modi", showSpecialModes)}
               title={adminChapterTitle(page, "modi", "Kirchentonarten")}
               icon="modes"
+              profi
               open={chapterOpen("modi")}
               onOpenChange={(open) => setChapterOpen("modi", open)}
             >
