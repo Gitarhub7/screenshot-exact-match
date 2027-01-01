@@ -250,7 +250,9 @@ export function PracticePlayer({
 
   const toggleClass = (pressed: boolean) =>
     cn(
-      "min-h-8 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+      mini
+        ? "min-h-7 whitespace-nowrap rounded-full px-2 text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        : "min-h-8 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
       pressed ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
     );
 
@@ -261,21 +263,27 @@ export function PracticePlayer({
         mini &&
           (startMode
             ? "fixed inset-x-0 bottom-2 z-20 border-t border-border bg-background/95 px-4 py-1.5 backdrop-blur-md sm:left-1/2 sm:right-auto sm:w-[min(72rem,calc(100%-2rem))] sm:-translate-x-1/2 sm:rounded-lg sm:border sm:px-2"
-            : "fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-background/95 px-4 py-1.5 backdrop-blur-md md:bottom-2 md:left-1/2 md:right-auto md:w-[min(90rem,calc(100%-2rem))] md:-translate-x-1/2 md:rounded-lg md:border md:px-2"),
+            : "fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-background/95 px-4 py-1.5 backdrop-blur-md md:bottom-2 md:left-1/2 md:right-auto md:w-[min(72rem,calc(100%-2rem))] md:-translate-x-1/2 md:rounded-lg md:border md:px-2"),
       )}
       data-testid={mini ? "mini-player" : undefined}
     >
       <div
         role="group"
         aria-label={label}
-        className="flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5"
+        className={cn(
+          "flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5",
+          mini && "md:justify-center",
+        )}
       >
         {leading}
         {canPlay && (
           <div
             role="group"
             aria-label="Begleitloop"
-            className="flex min-w-0 flex-wrap items-end justify-start gap-x-2 gap-y-1.5"
+            className={cn(
+              "flex min-w-0 flex-wrap items-end gap-x-2 gap-y-1.5",
+              mini ? "justify-center" : "justify-start",
+            )}
           >
             <div className="flex shrink-0 items-end gap-1.5">
               {startMode ? (

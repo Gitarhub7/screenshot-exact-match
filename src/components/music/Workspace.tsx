@@ -35,6 +35,7 @@ import {
 } from "@/components/music/controls";
 import { FretboardBox } from "@/components/music/FretboardBox";
 import { PracticePlayer, type PlayerSettings } from "@/components/music/PracticePlayer";
+import { PracticeTabs } from "@/components/music/PracticeTabs";
 import { UserBuilderDock } from "@/components/music/UserBuilderDock";
 import { exerciseBuilder } from "@/lib/builder-practice";
 import { APP_LEAD } from "@/config/app";
@@ -159,6 +160,7 @@ export function Workspace({
   const [beat, setBeat] = useState<number | null>(null);
   const [layers, setLayers] = useState<FretboardLayers>(DEFAULT_FRETBOARD_LAYERS);
   const [activeExercise, setActiveExercise] = useState<RankedExercise | null>(null);
+  const splitPracticeTab = Boolean(activeExercise) && !compactLage;
   const boardSectionRef = useRef<HTMLElement>(null);
   const [completed, setCompleted] = useState<string[]>([]);
   const [allExercisesOpen, setAllExercisesOpen] = useState(false);
@@ -567,7 +569,7 @@ export function Workspace({
       <section ref={boardSectionRef} className="scroll-mt-24">
         <div
           className={
-            activeExercise ? "flex flex-col gap-4 xl:flex-row xl:items-stretch" : undefined
+            activeExercise ? "flex flex-col gap-3 xl:flex-row xl:items-start" : undefined
           }
         >
           <div className="min-w-0 flex-1">
@@ -589,6 +591,8 @@ export function Workspace({
               showTargetLayer={Boolean(activeTarget)}
               targetRole={activeTarget ? targetRole : null}
               uebungPiece={practiceTabs.uebung}
+              omitTab={splitPracticeTab}
+              compactDiagrams={Boolean(activeExercise)}
               resetKey={`${boardReset}:${maxFret}`}
               allowWholeLage
               onLageChange={(next) => {
@@ -646,7 +650,7 @@ export function Workspace({
             </div>
           </div>
           {activeExercise && (
-            <aside className="min-w-0 rounded-lg border border-primary/40 bg-accent/40 p-4 xl:w-80">
+            <aside className="min-w-0 rounded-lg border border-primary/40 bg-accent/40 p-3 xl:w-72">
               <p className="text-xs font-semibold text-primary">Aktive Übung</p>
               <div className="mt-2 flex items-start gap-3">
                 <LevelRing level={activeExercise.level} />
@@ -719,6 +723,15 @@ export function Workspace({
             </aside>
           )}
         </div>
+        {splitPracticeTab && (
+          <div className="mt-3" data-testid="practice-tab-dock">
+            <PracticeTabs
+              tabs={practiceTabs}
+              naming={naming}
+              beat={beat}
+            />
+          </div>
+        )}
         {activeExercise && (
           <UserBuilderDock
             {...exerciseBuilder(templates, activeExercise.kind, activeExercise.content.templateId)}

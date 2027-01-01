@@ -15,7 +15,6 @@ import {
   PAGE_LABELS,
   STRUCTURED_PAGES,
   cloneSection,
-  defaultPageDocument,
   newId,
   plain,
   spanText,
@@ -27,7 +26,7 @@ import {
   type RichSpan,
   type SizeId,
 } from "@/lib/page-content";
-import { pageContentQuery, savePageDocument } from "@/lib/page-content-store";
+import { cachedPageDocument, pageContentQuery, savePageDocument } from "@/lib/page-content-store";
 import { lickTemplates, progressionTemplates, soloTemplates, chordTemplates } from "@/lib/templates";
 
 export function PageEditor() {
@@ -37,7 +36,7 @@ export function PageEditor() {
   const [clipboard, setClipboard] = useState<PageSection | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const client = useQueryClient();
-  const doc = draft ?? query.data ?? defaultPageDocument(page);
+  const doc = draft ?? query.data ?? cachedPageDocument(page);
   const structured = STRUCTURED_PAGES.includes(page);
 
   const changePage = (next: PageId) => {

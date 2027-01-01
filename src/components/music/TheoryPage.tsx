@@ -23,9 +23,10 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Chip, CompactSelect, PageHeader, Segmented } from "@/components/music/controls";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
+import { RichBlocks } from "@/components/content/RichText";
 import { useGuitar } from "@/hooks/use-guitar";
 import { usePageContent } from "@/hooks/use-page-content";
-import { fieldText } from "@/lib/page-content";
+import { fieldText, spanText, type PageDocument } from "@/lib/page-content";
 import {
   AREA_LABEL,
   CHAPTER_EXERCISES,
@@ -86,6 +87,73 @@ function Points({ items }: { items: readonly string[] }) {
         <li key={item}>{item}</li>
       ))}
     </ul>
+  );
+}
+
+function adminChapterTitle(page: PageDocument, id: string, fallback: string) {
+  return page.sections.find((section) => section.id === id)?.title.trim() || fallback;
+}
+
+function sameHeading(left: string, right: string) {
+  return left.trim().toLocaleLowerCase("de") === right.trim().toLocaleLowerCase("de");
+}
+
+function ChapterLead({
+  page,
+  id,
+  title,
+}: {
+  page: PageDocument;
+  id: string;
+  title: string;
+}) {
+  const section = page.sections.find((entry) => entry.id === id);
+  if (!section) return null;
+  const blocks = section.blocks.filter((block) => {
+    if (block.type !== "heading") return true;
+    const text = spanText(block.spans).trim();
+    return !sameHeading(text, title) && !sameHeading(text, section.title);
+  });
+  if (blocks.length === 0) return null;
+  return (
+    <div className="mb-3">
+      <RichBlocks blocks={blocks} />
+    </div>
+  );
+}
+
+function TheoryTable({
+  columns,
+  rows,
+  testId,
+}: {
+  columns: readonly string[];
+  rows: readonly (readonly (string | number)[])[];
+  testId?: string;
+}) {
+  return (
+    <div className="theory-table mt-3 overflow-x-auto">
+      <table data-testid={testId}>
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th key={column}>{column}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={`${row[0] ?? "row"}-${index}`}>
+              {row.map((cell, cellIndex) => (
+                <td key={`${cellIndex}-${cell}`} className={cellIndex === 0 ? "font-semibold" : undefined}>
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -442,41 +510,26 @@ export function TheoryPage() {
               label: `${index + 1}. ${
                 chapter.id === "tonart"
                   ? `${tonicName}-${mode === "major" ? "Dur" : "Moll"}`
-                  : chapter.title
+                  : adminChapterTitle(page, chapter.id, chapter.title)
               }`,
             }))}
           />
-          <nav aria-label="Kapitel" className="flex flex-wrap gap-1.5">
-            {THEORY_CHAPTERS.filter((chapter) => chapter.id !== "modi" || showSpecialModes).map(
-              (chapter, index) => (
-                <a
-                  key={chapter.id}
-                  href={`#${chapter.id}`}
-                  className="rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-xs font-medium"
-                  onClick={() => {
-                    setChapterJump(chapter.id);
-                    setChapterOpen(chapter.id, true);
-                  }}
-                >
-                  {index + 1}.{" "}
-                  {chapter.id === "tonart"
-                    ? `${tonicName}-${mode === "major" ? "Dur" : "Moll"}`
-                    : chapter.title}
-                </a>
-              ),
-            )}
-          </nav>
         </div>
 
         <TheoryChapter
           id="toene"
           index={1}
-          title="Töne, Bünde, 5. Bund"
+          title={adminChapterTitle(page, "toene", "Töne, Bünde, 5. Bund")}
           icon="tones"
           open={chapterOpen("toene")}
           onOpenChange={(open) => setChapterOpen("toene", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="toene"
+              title={adminChapterTitle(page, "toene", "Töne, Bünde, 5. Bund")}
+            />
             <Points
               items={[
                 "Ein Bund nach oben ist 1 Halbton, zwei Bünde sind 2 Halbtöne.",
@@ -490,28 +543,10 @@ export function TheoryPage() {
             <p className="mt-2 font-display text-lg font-semibold">
               Ein Anfänger Der Gitarre Braucht Eifer.
             </p>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[20rem] text-left text-sm">
-                <thead>
-                  <tr className="text-muted-foreground">
-                    <th className="py-1 pr-3 font-medium">Saite</th>
-                    <th className="py-1 pr-3 font-medium">Leer</th>
-                    <th className="py-1 pr-3 font-medium">5. Bund, 5 Halbtöne</th>
-                    <th className="py-1 font-medium">12. Bund, 12 Halbtöne</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {anchors.map((row) => (
-                    <tr key={row.string} className="border-t border-border">
-                      <td className="py-1.5 pr-3 font-semibold">{row.string}</td>
-                      <td className="py-1.5 pr-3">{row.open}</td>
-                      <td className="py-1.5 pr-3">{row.fifth}</td>
-                      <td className="py-1.5">{row.twelfth}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TheoryTable
+              columns={["Saite", "Offene Saite", "5. Bund, 5 Halbtöne", "12. Bund, 12 Halbtöne"]}
+              rows={anchors.map((row) => [row.string, row.open, row.fifth, row.twelfth])}
+            />
             <Board
               markers={openAnchorMarkers(naming, maxFret)}
               low={0}
@@ -553,12 +588,17 @@ export function TheoryPage() {
         <TheoryChapter
           id="warp"
           index={2}
-          title="Der G–B-Übergang"
+          title={adminChapterTitle(page, "warp", "Der G–B-Übergang")}
           icon="warp"
           open={chapterOpen("warp")}
           onOpenChange={(open) => setChapterOpen("warp", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="warp"
+              title={adminChapterTitle(page, "warp", "Der G–B-Übergang")}
+            />
             <Points
               items={[
                 "Die meisten Nachbarsaiten liegen 5 Halbtöne auseinander.",
@@ -604,12 +644,17 @@ export function TheoryPage() {
         <TheoryChapter
           id="intervalle"
           index={3}
-          title="Intervalle"
+          title={adminChapterTitle(page, "intervalle", "Intervalle")}
           icon="intervals"
           open={chapterOpen("intervalle")}
           onOpenChange={(open) => setChapterOpen("intervalle", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="intervalle"
+              title={adminChapterTitle(page, "intervalle", "Intervalle")}
+            />
             <Points
               items={[
                 "Ein Intervall ist der Abstand vom Grundton, gezählt in Halbtönen.",
@@ -619,29 +664,15 @@ export function TheoryPage() {
                 "6 Halbtöne haben zwei Namen: übermäßige Quarte und verminderte Quinte.",
               ]}
             />
-            <div className="mt-3 overflow-x-auto">
-              <table
-                data-testid="interval-table"
-                className="w-full min-w-[24rem] text-left text-sm"
-              >
-                <thead>
-                  <tr className="text-muted-foreground">
-                    <th className="py-1 pr-3 font-medium">Halbtöne</th>
-                    <th className="py-1 pr-3 font-medium">Intervall</th>
-                    <th className="py-1 font-medium">Zahl</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {INTERVAL_SEMITONES.map((row) => (
-                    <tr key={row.name} className="border-t border-border">
-                      <td className="py-1.5 pr-3">{row.semitones}</td>
-                      <td className="py-1.5 pr-3">{INTERVAL_LABELS[row.name]}</td>
-                      <td className="py-1.5">{row.number}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TheoryTable
+              testId="interval-table"
+              columns={["Halbtöne", "Intervall", "Zahl"]}
+              rows={INTERVAL_SEMITONES.map((row) => [
+                row.semitones,
+                INTERVAL_LABELS[row.name],
+                row.number,
+              ])}
+            />
             <div className="mt-4">
               <CompactSelect
                 toolbar
@@ -717,12 +748,17 @@ export function TheoryPage() {
         <TheoryChapter
           id="tonleiter"
           index={4}
-          title="Tonleiter bauen"
+          title={adminChapterTitle(page, "tonleiter", "Tonleiter bauen")}
           icon="scale"
           open={chapterOpen("tonleiter")}
           onOpenChange={(open) => setChapterOpen("tonleiter", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="tonleiter"
+              title={adminChapterTitle(page, "tonleiter", "Tonleiter bauen")}
+            />
             <Points
               items={[
                 "Eine Tonleiter ist eine feste Folge aus 2 Halbtönen und 1 Halbton.",
@@ -801,12 +837,25 @@ export function TheoryPage() {
         <TheoryChapter
           id="tonart"
           index={5}
-          title={`${tonicName}-${mode === "major" ? "Dur" : "Moll"}`}
+          title={
+            adminChapterTitle(page, "tonart", "A-Moll") === "A-Moll"
+              ? `${tonicName}-${mode === "major" ? "Dur" : "Moll"}`
+              : adminChapterTitle(page, "tonart", "A-Moll")
+          }
           icon="key"
           open={chapterOpen("tonart")}
           onOpenChange={(open) => setChapterOpen("tonart", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="tonart"
+              title={
+                adminChapterTitle(page, "tonart", "A-Moll") === "A-Moll"
+                  ? `${tonicName}-${mode === "major" ? "Dur" : "Moll"}`
+                  : adminChapterTitle(page, "tonart", "A-Moll")
+              }
+            />
             <Points
               items={
                 mode === "minor"
@@ -834,26 +883,10 @@ export function TheoryPage() {
             <p className="mt-2 text-sm">
               Pentatonik: {pentSteps.notes.join(" – ")}. {formulaHint(SCALES[pentatonic].formula)}
             </p>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[20rem] text-left text-sm">
-                <thead>
-                  <tr className="text-muted-foreground">
-                    <th className="py-1 pr-3 font-medium">Stufe</th>
-                    <th className="py-1 pr-3 font-medium">Akkord</th>
-                    <th className="py-1 font-medium">Töne</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {chords.map((row) => (
-                    <tr key={row.roman} className="border-t border-border">
-                      <td className="py-1.5 pr-3 font-semibold">{row.roman}</td>
-                      <td className="py-1.5 pr-3">{row.chord}</td>
-                      <td className="py-1.5">{row.notes}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TheoryTable
+              columns={["Stufe", "Akkord", "Töne"]}
+              rows={chords.map((row) => [row.roman, row.chord, row.notes])}
+            />
             {mode === "minor" && pc === 9 && (
               <p className="mt-3 text-sm">
                 Die Gastfolge Am – F – C – G ist i – VI – III – VII. Jeder dieser Akkorde liegt in
@@ -884,12 +917,17 @@ export function TheoryPage() {
         <TheoryChapter
           id="skalen"
           index={6}
-          title="Skalen spielen"
+          title={adminChapterTitle(page, "skalen", "Skalen spielen")}
           icon="pattern"
           open={chapterOpen("skalen")}
           onOpenChange={(open) => setChapterOpen("skalen", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="skalen"
+              title={adminChapterTitle(page, "skalen", "Skalen spielen")}
+            />
             <Points
               items={[
                 "Eine Lage ist ein Handbereich von etwa vier Bünden, auf derselben Saite 4 Halbtöne.",
@@ -933,12 +971,17 @@ export function TheoryPage() {
         <TheoryChapter
           id="dreiklaenge"
           index={7}
-          title="Dreiklänge"
+          title={adminChapterTitle(page, "dreiklaenge", "Dreiklänge")}
           icon="triad"
           open={chapterOpen("dreiklaenge")}
           onOpenChange={(open) => setChapterOpen("dreiklaenge", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="dreiklaenge"
+              title={adminChapterTitle(page, "dreiklaenge", "Dreiklänge")}
+            />
             <Points
               items={[
                 "Ein Dreiklang stapelt zwei Terzen über dem Grundton.",
@@ -1009,12 +1052,17 @@ export function TheoryPage() {
         <TheoryChapter
           id="lagen"
           index={8}
-          title="Akkorde in allen Lagen"
+          title={adminChapterTitle(page, "lagen", "Akkorde in allen Lagen")}
           icon="chords"
           open={chapterOpen("lagen")}
           onOpenChange={(open) => setChapterOpen("lagen", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="lagen"
+              title={adminChapterTitle(page, "lagen", "Akkorde in allen Lagen")}
+            />
             <Points
               items={[
                 "Ein Akkord ist dieselbe Formel überall, wo der Grundton liegt.",
@@ -1075,12 +1123,17 @@ export function TheoryPage() {
         <TheoryChapter
           id="septimen"
           index={9}
-          title="Septakkorde und vermindert"
+          title={adminChapterTitle(page, "septimen", "Septakkorde und vermindert")}
           icon="seventh"
           open={chapterOpen("septimen")}
           onOpenChange={(open) => setChapterOpen("septimen", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="septimen"
+              title={adminChapterTitle(page, "septimen", "Septakkorde und vermindert")}
+            />
             <Points
               items={[
                 "Ein Septakkord setzt eine dritte Terz auf den Dreiklang, 3 oder 4 Halbtöne.",
@@ -1093,48 +1146,16 @@ export function TheoryPage() {
             />
             <ExerciseHint chapter="septimen" />
             <Fold title="Spezialakkorde: Septimen und vermindert">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[22rem] text-left text-sm">
-                  <thead>
-                    <tr className="text-muted-foreground">
-                      <th className="py-1 pr-3 font-medium">Akkord</th>
-                      <th className="py-1 pr-3 font-medium">Formel</th>
-                      <th className="py-1 font-medium">Farbe</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      [
-                        "maj7",
-                        formulaHint(THEORY_CHORDS.maj7.formula),
-                        "Dur mit großer Septime, 11 Halbtöne",
-                      ],
-                      [
-                        "m7",
-                        formulaHint(THEORY_CHORDS.m7.formula),
-                        "Moll mit kleiner Septime, 10 Halbtöne",
-                      ],
-                      [
-                        "7",
-                        formulaHint(THEORY_CHORDS["7"].formula),
-                        "Dominantsept, Zug nach Hause",
-                      ],
-                      [
-                        "Vermindert",
-                        formulaHint(THEORY_CHORDS.dim.formula),
-                        "Dreiklang ohne Septime",
-                      ],
-                      ["m7b5", formulaHint(THEORY_CHORDS.m7b5.formula), "Halbvermindert"],
-                    ].map(([name, formula, color]) => (
-                      <tr key={name} className="border-t border-border">
-                        <td className="py-1.5 pr-3 font-semibold">{name}</td>
-                        <td className="py-1.5 pr-3">{formula}</td>
-                        <td className="py-1.5">{color}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <TheoryTable
+                columns={["Akkord", "Formel", "Farbe"]}
+                rows={[
+                  ["maj7", formulaHint(THEORY_CHORDS.maj7.formula), "Dur mit großer Septime, 11 Halbtöne"],
+                  ["m7", formulaHint(THEORY_CHORDS.m7.formula), "Moll mit kleiner Septime, 10 Halbtöne"],
+                  ["7", formulaHint(THEORY_CHORDS["7"].formula), "Dominantsept, Zug nach Hause"],
+                  ["Vermindert", formulaHint(THEORY_CHORDS.dim.formula), "Dreiklang ohne Septime"],
+                  ["m7b5", formulaHint(THEORY_CHORDS.m7b5.formula), "Halbvermindert"],
+                ]}
+              />
               <div className="mt-4">
                 <ChordPicker
                   ids={THEORY_SPECIAL_CHORD_IDS.filter((id) => id !== "add9" && id !== "aug")}
@@ -1173,12 +1194,17 @@ export function TheoryPage() {
         <TheoryChapter
           id="variationen"
           index={10}
-          title="Akkordvariationen"
+          title={adminChapterTitle(page, "variationen", "Akkordvariationen")}
           icon="variation"
           open={chapterOpen("variationen")}
           onOpenChange={(open) => setChapterOpen("variationen", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="variationen"
+              title={adminChapterTitle(page, "variationen", "Akkordvariationen")}
+            />
             <Points
               items={[
                 "Variationen behalten den Grundton und tauschen die Farbe.",
@@ -1245,12 +1271,17 @@ export function TheoryPage() {
         <TheoryChapter
           id="licks"
           index={11}
-          title="Licks, Solos, Improvisation"
+          title={adminChapterTitle(page, "licks", "Licks, Solos, Improvisation")}
           icon="lick"
           open={chapterOpen("licks")}
           onOpenChange={(open) => setChapterOpen("licks", open)}
         >
           <div>
+            <ChapterLead
+              page={page}
+              id="licks"
+              title={adminChapterTitle(page, "licks", "Licks, Solos, Improvisation")}
+            />
             <Points
               items={[
                 "Zuerst der Grundton, dann der Dreiklang aus Grundton, Terz und Quinte.",
@@ -1297,12 +1328,17 @@ export function TheoryPage() {
           <TheoryChapter
             id="modi"
             index={12}
-            title="Kirchentonarten"
+            title={adminChapterTitle(page, "modi", "Kirchentonarten")}
             icon="modes"
             open={chapterOpen("modi")}
             onOpenChange={(open) => setChapterOpen("modi", open)}
           >
             <div>
+              <ChapterLead
+                page={page}
+                id="modi"
+                title={adminChapterTitle(page, "modi", "Kirchentonarten")}
+              />
               <Fold title="Kirchentonarten und spezielle Tonleitern">
                 <p className="text-sm">
                   Jede Kirchentonart ist die Dur-Leiter, gelesen von einer anderen Stufe. Ionisch

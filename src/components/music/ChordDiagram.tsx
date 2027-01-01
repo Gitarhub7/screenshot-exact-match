@@ -26,6 +26,8 @@ interface Props {
   onClick?: () => void;
   /** Pitch class of a fixed exercise target tone; matching grip notes are marked. */
   targetPc?: number | null;
+  /** Smaller grip for the desktop practice view. */
+  compact?: boolean;
 }
 
 function markerLabel(
@@ -55,13 +57,14 @@ export const ChordDiagram = memo(function ChordDiagram({
   naming = DEFAULT_NAMING,
   onClick,
   targetPc = null,
+  compact = false,
 }: Props) {
   const base = voicing.highFret <= 4 ? 1 : voicing.lowFret;
   const rows = 4;
-  const gapX = 18;
-  const gapY = 24;
-  const left = 26;
-  const top = 30;
+  const gapX = compact ? 14 : 18;
+  const gapY = compact ? 18 : 24;
+  const left = compact ? 20 : 26;
+  const top = compact ? 24 : 30;
   const width = left + 5 * gapX + 18;
   const height = top + rows * gapY + 12;
   const x = (string: number) => left + string * gapX;
@@ -73,7 +76,9 @@ export const ChordDiagram = memo(function ChordDiagram({
       {...(onClick ? { type: "button" as const, onClick, "aria-pressed": active === true } : {})}
       data-testid="chord-diagram"
       data-frets={voicing.frets.map((fret) => (fret === null ? "x" : fret)).join("-")}
-      className={`flex shrink-0 flex-col items-center rounded-lg border px-2 pb-2 pt-3 text-left transition-colors ${
+      className={`flex shrink-0 flex-col items-center rounded-lg border text-left transition-colors ${
+        compact ? "px-1.5 pb-1.5 pt-2" : "px-2 pb-2 pt-3"
+      } ${
         active
           ? "chord-flash border-primary bg-accent"
           : next
@@ -88,7 +93,9 @@ export const ChordDiagram = memo(function ChordDiagram({
           {active ? "Aktuell" : "Als Nächstes"}
         </span>
       )}
-      <span className="font-display text-lg font-semibold leading-none">{name}</span>
+      <span className={`font-display font-semibold leading-none ${compact ? "text-sm" : "text-lg"}`}>
+        {name}
+      </span>
       {caption && <span className="mt-1 text-[11px] text-muted-foreground">{caption}</span>}
       <svg
         viewBox={`0 0 ${width} ${height}`}

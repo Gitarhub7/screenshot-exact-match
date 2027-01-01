@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { TheoryPage } from "@/components/music/TheoryPage";
 import { CompositionPage } from "@/components/music/CompositionPage";
+import { defaultPageDocument } from "@/lib/page-content";
 
 vi.mock("@/lib/data", () => ({
   authUserQuery: { queryKey: ["auth-user"], queryFn: async () => null },
@@ -83,11 +84,43 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.queryByText("Lernweg in acht Schritten")).toBeNull();
     expect(screen.queryByText("Leitbeispiel")).toBeNull();
     expect(document.querySelector(".theory-tag")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Kapitel" })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Offene Saite" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Leer" })).toBeNull();
+    expect(screen.getByTestId("interval-table").closest(".theory-table")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Übung starten" })).toBeNull();
     expect(screen.getAllByTestId("fretboard").length).toBeGreaterThan(1);
     expect(screen.getByTestId("interval-table")).toHaveTextContent("b3");
     expect(screen.getByTestId("interval-table")).toHaveTextContent("b6");
     expect(screen.getByTestId("interval-table")).toHaveTextContent("b7");
+  });
+
+  it("shows cached admin chapter titles and leads", () => {
+    const cached = defaultPageDocument("theorie");
+    cached.fields["lead"] = [{ text: "Admin-Lead aus dem Cache" }];
+    const chapter = cached.sections.find((section) => section.id === "toene");
+    if (!chapter) throw new Error("Kapitel 1 fehlt");
+    chapter.title = "Das Gitarrenbrett: Töne und Bünde";
+    chapter.blocks = [
+      {
+        id: "h-toene",
+        type: "heading",
+        level: 2,
+        spans: [{ text: "Das Gitarrenbrett: Töne und Bünde" }],
+      },
+      {
+        id: "p-toene",
+        type: "paragraph",
+        spans: [{ text: "Admin-Kapiteltext zu den Bünden" }],
+      },
+    ];
+    localStorage.setItem("gitarhub.pageContent", JSON.stringify({ theorie: cached }));
+    renderWithQuery(<TheoryPage />);
+    expect(screen.getByText("Admin-Lead aus dem Cache")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "1. Das Gitarrenbrett: Töne und Bünde" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Admin-Kapiteltext zu den Bünden")).toBeInTheDocument();
   });
 
   it("keeps b3, b6 and b7 only in the first interval table", () => {

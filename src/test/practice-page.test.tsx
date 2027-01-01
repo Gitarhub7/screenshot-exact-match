@@ -260,6 +260,7 @@ describe("Übungen page", { timeout: 20000 }, () => {
   });
 
   it("shows a dynamic Übungstab for the root exercise and keeps the backing switch", async () => {
+    vi.stubGlobal("AudioContext", class {});
     renderPage();
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Alle Übungen" })).toBeInTheDocument();
@@ -274,8 +275,16 @@ describe("Übungen page", { timeout: 20000 }, () => {
       "true",
     );
     expect(screen.getByRole("button", { name: "Backingtab" })).toBeInTheDocument();
+    const tab = screen.getByTestId("tab");
+    const tabSwitch = screen.getByRole("group", { name: "Tab-Inhalt" });
+    expect(tab.compareDocumentPosition(tabSwitch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("practice-tab-dock")).toContainElement(tabSwitch);
+    expect(screen.getByTestId("mini-player").className).toMatch(/md:left-1\/2/);
+    expect(screen.getByTestId("mini-player").className).toMatch(/md:-translate-x-1\/2/);
+    expect(screen.getByRole("button", { name: "Metronom" }).className).toMatch(/text-xs/);
     fireEvent.click(screen.getByRole("button", { name: "Übung beenden" }));
     expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it("shows the Übungstab first for a lick or solo and still allows the backing tab", async () => {

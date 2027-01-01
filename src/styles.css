@@ -275,6 +275,45 @@
   box-shadow: var(--shadow-soft);
 }
 
+.theory-table {
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 0.9rem;
+  border: 1px solid oklch(0.72 0.04 65 / 22%);
+  background: oklch(0.16 0.022 48 / 72%);
+}
+
+.theory-table table {
+  width: 100%;
+  min-width: 20rem;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.theory-table th {
+  padding: 0.65rem 0.9rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: oklch(0.86 0.04 75);
+  background: oklch(0.24 0.03 55 / 88%);
+  border-bottom: 1px solid oklch(0.72 0.04 65 / 22%);
+}
+
+.theory-table td {
+  padding: 0.55rem 0.9rem;
+  border-top: 1px solid oklch(0.72 0.04 65 / 12%);
+}
+
+.theory-table tbody tr:nth-child(even) td {
+  background: oklch(0.2 0.026 52 / 45%);
+}
+
+.theory-table td:first-child {
+  color: oklch(0.9 0.05 75);
+}
+
 .fret-marker-in {
   animation: fret-marker-in 220ms ease-out;
 }

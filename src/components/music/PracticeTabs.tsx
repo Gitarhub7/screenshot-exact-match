@@ -47,8 +47,9 @@ export const PracticeTabs = memo(function PracticeTabs({
 
   return (
     <div className="min-w-0" data-testid="tab-area" data-tab-role={active ?? ""}>
+      <TabView piece={piece} naming={naming} beat={beat} />
       {showSwitch && (
-        <div className="mb-2">
+        <div className="mt-2">
           <Segmented
             variant="switch"
             label="Tab-Inhalt"
@@ -58,7 +59,6 @@ export const PracticeTabs = memo(function PracticeTabs({
           />
         </div>
       )}
-      <TabView piece={piece} naming={naming} beat={beat} />
       <div className="mt-2">
         <TabLegend piece={piece} />
       </div>

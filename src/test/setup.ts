@@ -13,11 +13,19 @@ vi.mock("@/integrations/supabase/client", () => ({
       resetPasswordForEmail: async () => ({ error: null }),
     },
     from: () => ({
-      select: () => ({
-        eq: async () => ({ data: [], error: null }),
-        order: async () => ({ data: [], error: null }),
-        maybeSingle: async () => ({ data: null, error: null }),
-      }),
+      select: () => {
+        const result = Promise.resolve({ data: [], error: null });
+        const chain = {
+          eq: () => chain,
+          in: () => chain,
+          order: () => chain,
+          limit: () => chain,
+          maybeSingle: async () => ({ data: null, error: null }),
+          single: async () => ({ data: null, error: null }),
+          then: result.then.bind(result),
+        };
+        return chain;
+      },
       insert: async () => ({ error: null }),
       update: () => ({
         eq: () => ({

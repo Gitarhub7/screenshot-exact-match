@@ -155,7 +155,7 @@ export function StartPage() {
   if (!content || !piece) {
     return (
       <div className="min-h-screen">
-        <AppHeader compact hideSlogan />
+        <AppHeader compact />
         <main className="mx-auto max-w-3xl px-4 py-16 text-center">
           <h1 className="font-display text-3xl font-semibold">{START_HEADLINE}</h1>
           <p className="mt-3 text-muted-foreground">Die Startübung konnte nicht geladen werden.</p>
@@ -202,7 +202,7 @@ export function StartPage() {
 
   return (
     <div className="min-h-screen overflow-x-hidden pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
-      <AppHeader compact hideSlogan />
+      <AppHeader compact />
       <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 sm:px-8 sm:py-10">
         <section aria-labelledby="start-hero-heading">
           <h1

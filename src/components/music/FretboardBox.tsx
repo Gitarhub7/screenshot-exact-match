@@ -46,6 +46,9 @@ interface Props {
   resetKey?: string | number;
   allowWholeLage?: boolean;
   onLageChange?: (lage: number | null) => void;
+  /** Desktop practice: keep the tab outside the box so it can sit in view. */
+  omitTab?: boolean;
+  compactDiagrams?: boolean;
 }
 
 /** Compact practice box: fretboard, diagrams, tab, current/next on the diagrams. */
@@ -75,6 +78,8 @@ export const FretboardBox = memo(function FretboardBox({
   resetKey,
   allowWholeLage,
   onLageChange,
+  omitTab = false,
+  compactDiagrams = false,
 }: Props) {
   const mobile = useIsMobile();
   const [mobilePane, setMobilePane] = useState<"diagrams" | "tab">("diagrams");
@@ -129,6 +134,7 @@ export const FretboardBox = memo(function FretboardBox({
               labels="notes"
               naming={naming}
               targetPc={diagramTargets[diagramIndex] ?? null}
+              compact={compactDiagrams}
               {...(onSelectSegment ? { onClick: () => onSelectSegment(segment.index) } : {})}
             />
             {onEdit && editLabel && (
@@ -189,7 +195,7 @@ export const FretboardBox = memo(function FretboardBox({
       ) : (
         <div className="mt-3 space-y-3">
           {diagramsRow}
-          {tabArea}
+          {!omitTab && tabArea}
         </div>
       )}
     </div>

@@ -44,7 +44,7 @@ export function headerAuthState(input: {
   };
 }
 
-export function AppHeader({ compact = false }: { compact?: boolean; hideSlogan?: boolean }) {
+export function AppHeader({ compact = false }: { compact?: boolean }) {
   const hydrated = useHydrated();
   const { data: user, isPending: authPending } = useQuery(authUserQuery);
   const navigate = useNavigate();
