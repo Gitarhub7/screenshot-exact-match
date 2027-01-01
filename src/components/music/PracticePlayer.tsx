@@ -373,7 +373,7 @@ export function PracticePlayer({
             {!fixedForm && !startMode && (
               <CompactSelect
                 toolbar
-                className="w-[4.5rem] shrink-0"
+                className="shrink-0"
                 label="Taktart"
                 value={settings.meter}
                 onChange={(meter) => onSettings({ meter })}

@@ -288,10 +288,9 @@ export function TheoryPage() {
           )}
         />
 
-        <div className="grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
           <CompactSelect
             toolbar
-            className="min-w-0 sm:w-36"
             label="Grundton"
             value={pc}
             onChange={setPc}
@@ -488,7 +487,6 @@ export function TheoryPage() {
             <div className="mt-4">
               <CompactSelect
                 toolbar
-                className="max-w-xs"
                 label="Intervall"
                 value={intervalName}
                 onChange={setIntervalName}

@@ -123,7 +123,7 @@ export function SelectField({
         value={value}
         aria-invalid={Boolean(field.errors?.length)}
         onChange={(event) => onChange(event.target.value)}
-        className="block h-11 w-full rounded-md border border-input bg-background px-2 text-base text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
+        className="block h-11 w-max max-w-full rounded-md border border-input bg-background px-2 text-base text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
       >
         {!known && <option value={value}>{value ? `Ungültig: ${value}` : "Bitte wählen"}</option>}
         {options.map((option) => (
@@ -237,7 +237,6 @@ export function FilterBar({
 }) {
   const set = (patch: Partial<ListFilter>) => onChange({ ...filter, ...patch });
   const all = (options: Option[]) => [{ value: "", label: "Alle" }, ...options];
-  const cell = "w-[calc(50%-0.25rem)] sm:w-36";
   return (
     <div className="flex min-w-0 flex-wrap items-end gap-2 rounded-lg border border-border bg-card/80 px-3 py-2.5">
       <label className="flex w-full flex-col gap-0.5 text-[11px] text-muted-foreground lg:w-64">
@@ -251,7 +250,6 @@ export function FilterBar({
         />
       </label>
       <CompactSelect
-        className={cell}
         label="Status filtern"
         value={filter.status}
         onChange={(status) => set({ status })}
@@ -259,7 +257,6 @@ export function FilterBar({
       />
       {categories && (
         <CompactSelect
-          className="w-full sm:w-48"
           label="Kategorie filtern"
           value={filter.category}
           onChange={(category) => set({ category })}
@@ -267,21 +264,18 @@ export function FilterBar({
         />
       )}
       <CompactSelect
-        className={cell}
         label="Level filtern"
         value={filter.level}
         onChange={(level) => set({ level })}
         options={all(LEVEL_OPTIONS)}
       />
       <CompactSelect
-        className={cell}
         label="Modus filtern"
         value={filter.mode}
         onChange={(mode) => set({ mode })}
         options={all(MODE_OPTIONS)}
       />
       <CompactSelect<SortKey>
-        className={cell}
         label="Sortierung"
         value={filter.sort}
         onChange={(sort) => set({ sort })}

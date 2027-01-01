@@ -360,11 +360,11 @@ describe("practice page Lage dropdown", () => {
         </QueryClientProvider>,
       );
       const row = screen.getByRole("group", { name: "Einstellungen" });
-      expect(row).toHaveClass("xl:flex-nowrap");
+      expect(row).toHaveClass("flex", "flex-wrap");
       const bar = within(row);
       expect(bar.queryByText("Takt")).toBeNull();
       for (const name of ["Wähle eine Akkordfolge", "Tonart", "Lage"]) {
-        expect(bar.getByRole("combobox", { name })).toBeInTheDocument();
+        expect(bar.getByRole("combobox", { name })).toHaveClass("w-max", "max-w-full");
       }
       expect(bar.queryByRole("combobox", { name: "Taktart" })).toBeNull();
       expect(bar.queryByRole("combobox", { name: "Variante" })).toBeNull();

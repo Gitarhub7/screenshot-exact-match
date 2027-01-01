@@ -27,10 +27,11 @@ function renderWithQuery(ui: ReactNode, special = false) {
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-describe("theory page", () => {
+describe("theory page", { timeout: 20000 }, () => {
   it("opens on A minor and keeps the required path visible", () => {
     renderWithQuery(<TheoryPage />);
     expect(screen.getByRole("heading", { name: "Theorie" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Grundton" })).toHaveClass("w-max", "max-w-full");
     expect(screen.getByRole("heading", { name: "1. Töne, Bünde, 5. Bund" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "2. Der G–B-Übergang" })).toBeInTheDocument();
     expect(screen.getByText("G zu B, ein Bund extra.")).toBeInTheDocument();

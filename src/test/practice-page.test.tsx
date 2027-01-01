@@ -87,12 +87,16 @@ describe("Übungen page", { timeout: 20000 }, () => {
     const section = renderPage();
     expect(section("Akkordfolge")).toHaveAttribute("aria-pressed", "true");
     expect(params().getByRole("combobox", { name: "Wähle eine Akkordfolge" })).toBeInTheDocument();
+    expect(screen.getByTestId("constraints")).toHaveClass("flex", "flex-wrap");
+    for (const name of ["Wähle eine Akkordfolge", "Tonart", "Lage"]) {
+      expect(params().getByRole("combobox", { name })).toHaveClass("w-max", "max-w-full");
+    }
     expectNoteNames();
 
     fireEvent.click(section("Skala"));
     expect(section("Skala")).toHaveAttribute("aria-pressed", "true");
     for (const name of ["Grundton", "Tonleiter", "Lage", "Intervall"]) {
-      expect(params().getByRole("combobox", { name })).toBeInTheDocument();
+      expect(params().getByRole("combobox", { name })).toHaveClass("w-max", "max-w-full");
     }
     expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
@@ -109,7 +113,7 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expectNoteNames();
 
     fireEvent.click(section("Akkorde"));
-    expect(params().getByRole("combobox", { name: "Akkordtyp" })).toBeInTheDocument();
+    expect(params().getByRole("combobox", { name: "Akkordtyp" })).toHaveClass("w-max", "max-w-full");
     expect(screen.queryByRole("group", { name: "Tab-Inhalt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Übungstab" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Backingtab" })).toBeNull();
@@ -118,7 +122,7 @@ describe("Übungen page", { timeout: 20000 }, () => {
     expect(screen.getByTestId("tab-area")).toHaveAttribute("data-tab-role", "tab");
     expect(
       screen.getByText(
-        "Tipp: Ein Dreiklang reicht oft. Tiefsten Ton weglassen, ausgenommen offene Akkorde und Barré in E- und A-Form. C-, G- und D-Form-Dreiklänge sind leicht.",
+        "Tipp: Ein Dreiklang reicht oft. Bass- oder Oktavton weglassen funktioniert meist sehr gut. Barré Akkorde können als Powerchord mit Terz gespielt werden.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByTestId("tab")).toBeInTheDocument();

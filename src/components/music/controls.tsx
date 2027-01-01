@@ -7,12 +7,7 @@ import {
   formatNote,
   keyId,
 } from "@/music/core/theory";
-import {
-  GUITAR_TYPES,
-  GUITAR_TYPE_IDS,
-  type GuitarType,
-  positionLabel,
-} from "@/music/guitar/fretboard";
+import { GUITAR_TYPES, GUITAR_TYPE_IDS, type GuitarType } from "@/music/guitar/fretboard";
 import { cn } from "@/lib/utils";
 import { levelRingColor } from "@/lib/exercises";
 
@@ -219,7 +214,10 @@ export function KeyPicker({
 
 /** Shared frame for the settings row at the top of every practice section. */
 export const SETTINGS_BAR = "rounded-lg border border-border bg-card/80 px-2 py-1.5";
+export const SETTINGS_ROW = "flex min-w-0 flex-wrap items-end gap-2";
 export const SETTINGS_LABEL = "text-[11px] font-medium leading-4 text-foreground/80";
+/** Closed dropdowns follow the longest option, capped at the available width. */
+export const SELECT_FIT = "w-max max-w-full";
 
 export function LevelRing({ level }: { level: number }) {
   return (
@@ -240,8 +238,6 @@ export function CompactSelect<T extends string | number>({
   options,
   className,
   disabled = false,
-  prominent = false,
-  inline = false,
   toolbar = false,
   groupLabel,
   describedBy,
@@ -252,10 +248,6 @@ export function CompactSelect<T extends string | number>({
   options: { value: T; label: string }[];
   className?: string;
   disabled?: boolean;
-  /** Larger label and field for the main controls of a page. */
-  prominent?: boolean;
-  /** Label beside the field, for single-row toolbars. */
-  inline?: boolean;
   /** Compact field for the settings bar. */
   toolbar?: boolean;
   /** Heading shown above the options inside the open list. */
@@ -271,22 +263,20 @@ export function CompactSelect<T extends string | number>({
     <label
       className={cn(
         "flex flex-col gap-0.5 text-[11px] text-muted-foreground",
-        prominent && "min-w-0 gap-1 text-sm font-medium text-foreground/85",
-        inline && "flex-row items-center gap-2 text-xs",
+        SELECT_FIT,
         toolbar && cn("min-w-0 gap-1", SETTINGS_LABEL),
         className,
       )}
     >
-      {inline ? <span>{label}</span> : label}
+      {label}
       <select
         aria-label={label}
         aria-describedby={describedBy}
         disabled={disabled}
         className={cn(
           "h-8 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70",
-          prominent && "h-9 w-full min-w-0 px-2.5 text-sm",
-          inline && "h-8",
-          toolbar && "h-8 w-full min-w-0 truncate px-1.5",
+          SELECT_FIT,
+          toolbar && "h-8 min-w-0 px-1.5",
         )}
         value={String(value)}
         onChange={(event) => {
@@ -298,42 +288,6 @@ export function CompactSelect<T extends string | number>({
         {groupLabel ? <optgroup label={groupLabel}>{items}</optgroup> : items}
       </select>
     </label>
-  );
-}
-
-/** Every exercise shows its constraints, so the limits are always clear. */
-export function ConstraintBar({
-  keyLabel,
-  guitarType,
-  position,
-  tempo,
-  maxFret,
-}: {
-  keyLabel: string;
-  guitarType: GuitarType;
-  position: number | null;
-  tempo?: number;
-  maxFret: number;
-}) {
-  const items = [
-    ["Tonart", keyLabel],
-    ["Gitarre", GUITAR_TYPES[guitarType].label],
-    ["Lage", position === null ? "ganzes Griffbrett" : positionLabel(position)],
-    ...(tempo ? [["Tempo", `${tempo} BPM`]] : []),
-    ["Höchster Bund", String(maxFret)],
-  ];
-  return (
-    <dl
-      data-testid="constraints"
-      className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm"
-    >
-      {items.map(([name, value]) => (
-        <div key={name} className="flex items-baseline gap-1.5">
-          <dt className="text-xs text-muted-foreground">{name}</dt>
-          <dd className="font-semibold">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 

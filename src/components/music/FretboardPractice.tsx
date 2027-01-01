@@ -10,7 +10,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ChordDiagram } from "@/components/music/ChordDiagram";
-import { CompactSelect, Panel, SETTINGS_BAR, StateMessage } from "@/components/music/controls";
+import {
+  CompactSelect,
+  Panel,
+  SETTINGS_BAR,
+  SETTINGS_ROW,
+  StateMessage,
+} from "@/components/music/controls";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { FretboardExerciseCard } from "@/components/music/FretboardExerciseCard";
 import { BoardPracticeTabs } from "@/components/music/PracticeTabs";
@@ -495,10 +501,9 @@ export function FretboardPractice({
   return (
     <>
       <div data-testid="constraints" className={SETTINGS_BAR}>
-        <div className="grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
+        <div className={SETTINGS_ROW}>
           <CompactSelect
             toolbar
-            className="min-w-0 sm:w-28 sm:flex-none"
             label="Grundton"
             value={keyPc}
             onChange={changeRoot}
@@ -510,7 +515,6 @@ export function FretboardPractice({
           {view === "chords" ? (
             <CompactSelect
               toolbar
-              className="min-w-0 sm:w-48 sm:flex-none"
               label="Akkordtyp"
               value={quality}
               onChange={setQuality}
@@ -523,7 +527,17 @@ export function FretboardPractice({
             <>
               <CompactSelect
                 toolbar
-                className="min-w-0 sm:order-3 sm:w-60 sm:flex-none"
+                label="Tonleiter"
+                value={scale}
+                disabled={Boolean(active)}
+                onChange={(next) => {
+                  setScale(next);
+                  setMode(SCALES[next].family);
+                }}
+                options={scaleChoices.map((id) => ({ value: id, label: SCALES[id].label }))}
+              />
+              <CompactSelect
+                toolbar
                 label="Lage"
                 groupLabel="Handpositionen (sichtbarer Ausschnitt)"
                 value={position ?? -1}
@@ -538,19 +552,6 @@ export function FretboardPractice({
               />
               <CompactSelect
                 toolbar
-                className="min-w-0 sm:order-2 sm:w-44 sm:flex-none"
-                label="Tonleiter"
-                value={scale}
-                disabled={Boolean(active)}
-                onChange={(next) => {
-                  setScale(next);
-                  setMode(SCALES[next].family);
-                }}
-                options={scaleChoices.map((id) => ({ value: id, label: SCALES[id].label }))}
-              />
-              <CompactSelect
-                toolbar
-                className="col-span-2 min-w-0 sm:order-4 sm:col-span-1 sm:w-44"
                 label="Intervall"
                 value={intervalName}
                 disabled={Boolean(active)}

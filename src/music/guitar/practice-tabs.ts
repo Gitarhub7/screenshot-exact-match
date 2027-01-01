@@ -36,7 +36,7 @@ export const BOARD_TAB_LABELS: Record<BoardTabRole, string> = {
 
 /** Small Akkorde hint: a triad is often enough. */
 export const CHORD_TAB_HINT =
-  "Tipp: Ein Dreiklang reicht oft. Tiefsten Ton weglassen, ausgenommen offene Akkorde und Barré in E- und A-Form. C-, G- und D-Form-Dreiklänge sind leicht.";
+  "Tipp: Ein Dreiklang reicht oft. Bass- oder Oktavton weglassen funktioniert meist sehr gut. Barré Akkorde können als Powerchord mit Terz gespielt werden.";
 
 export interface BoardPracticeTab {
   role: BoardTabRole;

@@ -202,7 +202,6 @@ export function MelodyBuilder({
       <div className="flex flex-wrap items-end gap-2">
         <CompactSelect
           toolbar
-          className="w-32"
           label="Tonart"
           value={pc}
           onChange={setPc}
@@ -213,7 +212,6 @@ export function MelodyBuilder({
         />
         <CompactSelect
           toolbar
-          className="w-36"
           label="Lage"
           value={lage}
           onChange={setPosition}
@@ -225,7 +223,6 @@ export function MelodyBuilder({
         {!readOnly && (
           <CompactSelect
             toolbar
-            className="w-28"
             label="Dauer"
             value={duration}
             onChange={setDuration}
@@ -264,7 +261,6 @@ export function MelodyBuilder({
             </div>
             <CompactSelect
               toolbar
-              className="w-36"
               label="Weitere"
               value={pending && (RARE_TECHNIQUES as readonly string[]).includes(pending) ? pending : ""}
               onChange={(value) => {
@@ -423,7 +419,6 @@ export function ChordBuilder({
   return (
     <div className="space-y-4">
       <CompactSelect
-        className="w-36"
         label="Tonart"
         value={pc}
         onChange={setPc}

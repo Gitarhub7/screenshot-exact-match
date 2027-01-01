@@ -26,8 +26,10 @@ import {
   CompactSelect,
   LevelRing,
   Panel,
+  SELECT_FIT,
   SETTINGS_BAR,
   SETTINGS_LABEL,
+  SETTINGS_ROW,
   Segmented,
   StateMessage,
 } from "@/components/music/controls";
@@ -469,9 +471,9 @@ export function Workspace({
         data-testid="constraints"
         role="group"
         aria-label="Einstellungen"
-        className={`${SETTINGS_BAR} grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap xl:flex-nowrap`}
+        className={`${SETTINGS_BAR} ${SETTINGS_ROW}`}
       >
-        <div className="col-span-2 flex min-w-0 flex-col gap-0.5 sm:basis-full lg:flex-1 lg:basis-64 xl:basis-0">
+        <div className={`flex min-w-0 flex-col gap-0.5 ${SELECT_FIT}`}>
           <span aria-hidden className={SETTINGS_LABEL}>
             Akkordfolge
           </span>
@@ -496,7 +498,7 @@ export function Workspace({
           >
             <SelectTrigger
               title={progressionLabel}
-              className="h-8 min-w-0 gap-1 bg-background px-2 text-sm font-semibold"
+              className={`h-8 min-w-0 gap-1 bg-background px-2 text-sm font-semibold ${SELECT_FIT}`}
               aria-label="Wähle eine Akkordfolge"
             >
               <span className="truncate">{progressionLabel}</span>
@@ -536,7 +538,6 @@ export function Workspace({
         </div>
         <CompactSelect
           toolbar
-          className="min-w-0 sm:w-28 xl:w-[6.5rem] xl:shrink-0"
           label="Tonart"
           value={keyId(key)}
           onChange={(next) => onSearch({ k: next })}
@@ -547,7 +548,6 @@ export function Workspace({
         />
         <CompactSelect
           toolbar
-          className="min-w-0 sm:w-56 xl:w-[13rem] xl:shrink-0"
           label="Lage"
           groupLabel="Handpositionen (sichtbarer Ausschnitt)"
           value={wholeBoard ? -1 : position}

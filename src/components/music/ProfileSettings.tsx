@@ -214,7 +214,7 @@ export function ProfileSettings() {
               Takte
               <select
                 aria-label="Takte"
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground"
+                className="h-9 w-max max-w-full rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground"
                 value={loop.barsPerChord}
                 onChange={(event) =>
                   setLoop((state) => ({
@@ -231,7 +231,7 @@ export function ProfileSettings() {
               Einzähler
               <select
                 aria-label="Einzähler"
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground"
+                className="h-9 w-max max-w-full rounded-md border border-input bg-background px-2 text-sm font-semibold text-foreground"
                 value={loop.countInBars}
                 onChange={(event) =>
                   setLoop((state) => ({ ...state, countInBars: Number(event.target.value) }))

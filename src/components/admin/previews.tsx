@@ -94,7 +94,6 @@ function KeySelect({
 }) {
   return (
     <CompactSelect
-      className="w-32"
       label="Vorschau: Tonart"
       value={pc}
       onChange={onChange}
@@ -115,7 +114,6 @@ function GuitarSelect({
 }) {
   return (
     <CompactSelect
-      className="w-40"
       label="Vorschau: Gitarre"
       value={value}
       onChange={onChange}
@@ -141,7 +139,6 @@ function PositionSelect({
   }));
   return (
     <CompactSelect
-      className="w-36"
       label="Vorschau: Lage"
       value={value ?? -1}
       onChange={(next) => onChange(next === -1 ? null : next)}
@@ -506,7 +503,6 @@ export function ExercisePreview({ form }: { form: ExerciseForm }) {
         <div className="flex flex-wrap items-end gap-2">
           {onProgression && (
             <CompactSelect<Mode>
-              className="w-32"
               label="Vorschau: Modus"
               value={sampleMode}
               onChange={setSampleMode}
