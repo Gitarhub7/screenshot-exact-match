@@ -44,9 +44,10 @@ export interface NeckLayout {
 export function neckLayout(
   available: number,
   span: number,
-  options?: { hero?: boolean },
+  options?: { hero?: boolean; fit?: boolean },
 ): NeckLayout {
   const hero = options?.hero === true;
+  const fit = options?.fit === true;
   const compact = available < 560;
   const gutter = compact ? 24 : 34;
   const room = Math.max(160, available - gutter);
@@ -60,7 +61,7 @@ export function neckLayout(
   const width = hero ? room : Math.min(room, Math.max(base, span * roomy));
 
   const capacity = Math.max(1, Math.floor(room / MIN_CELL));
-  const clipped = span > capacity + 1e-6;
+  const clipped = !fit && span > capacity + 1e-6;
   const visible = clipped ? capacity : Math.max(1, span);
   const cell = width / visible;
 

@@ -109,6 +109,8 @@ interface Props {
   stageClassName?: string;
   /** Larger note dots so names stay readable on a strongly tilted board. */
   emphasis?: boolean;
+  /** Keep a short window fully visible; panning stays optional. */
+  fitWindow?: boolean;
 }
 
 /** Dark wooden fretboard, low E at the bottom. Everything shown comes from the marker list. */
@@ -130,6 +132,7 @@ export const Fretboard = memo(function Fretboard({
   onLageChange,
   stageClassName,
   emphasis = false,
+  fitWindow = false,
 }: Props) {
   const reduced = useReducedMotion();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -148,7 +151,12 @@ export const Fretboard = memo(function Fretboard({
     const stage = stageRef.current;
     if (!stage) return;
     const measure = () => {
-      const next = Math.floor(stage.clientWidth);
+      let next = stage.clientWidth;
+      for (let node = stage.parentElement; node; node = node.parentElement) {
+        const width = node.clientWidth;
+        if (width > 0) next = next > 0 ? Math.min(next, width) : width;
+      }
+      next = Math.floor(next);
       if (next > 0) setAvailable(next);
     };
     measure();
@@ -171,8 +179,10 @@ export const Fretboard = memo(function Fretboard({
   const neckEnd = (interactive ? neckMax : highFret) + 1;
 
   /** Keeps the visible slice inside the neck without rounding to whole frets. */
+  const layoutFor = (span: number) =>
+    neckLayout(available, span, { hero: emphasis, fit: fitWindow && span <= 8 });
   const fit = (next: NeckView): NeckView => {
-    const { visible } = neckLayout(available, next.span, { hero: emphasis });
+    const { visible } = layoutFor(next.span);
     return { start: clamp(next.start, neckLow, neckEnd - visible), span: next.span };
   };
   const view = fit(manual?.view ?? base);
@@ -242,14 +252,18 @@ export const Fretboard = memo(function Fretboard({
     lageTimer.current = window.setTimeout(() => gesture.current.settle(), 180);
   };
 
-  const layout = neckLayout(available, view.span, { hero: emphasis });
+  const layout = layoutFor(view.span);
   const { cell, gap, fretX, wireX, slotX, stringY, boardTop, boardBottom } = layout;
   const radius = emphasis ? Math.min(layout.radius * 1.12, 22) : layout.radius;
   const ring = emphasis ? radius + 4 : layout.ring;
   const noteSize = emphasis ? Math.min(layout.fontSize * 1.12, 20) : layout.fontSize;
   const pannable = interactive || layout.clipped;
 
-  const slotPixels = () => neckLayout(available, currentView().span, { hero: emphasis }).cell;
+  const slotPixels = () =>
+    neckLayout(available, currentView().span, {
+      hero: emphasis,
+      fit: fitWindow && currentView().span <= 8,
+    }).cell;
 
   const moveTo = (start: number) => updateView({ ...currentView(), start });
 
@@ -310,13 +324,22 @@ export const Fretboard = memo(function Fretboard({
   };
 
   const zoom = (from: NeckView, factor: number, anchor = 0.5) => {
-    const shown = neckLayout(available, from.span, { hero: emphasis }).visible;
+    const shown = neckLayout(available, from.span, {
+      hero: emphasis,
+      fit: fitWindow && from.span <= 8,
+    }).visible;
     const zoomed = zoomNeckView({ start: from.start, span: shown }, neckMax, factor, anchor);
     // Zooming out past what fits legibly means the whole neck.
-    const span = neckLayout(available, zoomed.span, { hero: emphasis }).clipped
+    const span = neckLayout(available, zoomed.span, {
+      hero: emphasis,
+      fit: fitWindow && zoomed.span <= 8,
+    }).clipped
       ? neckMax + 1
       : zoomed.span;
-    const visible = neckLayout(available, span, { hero: emphasis }).visible;
+    const visible = neckLayout(available, span, {
+      hero: emphasis,
+      fit: fitWindow && span <= 8,
+    }).visible;
     const focus = from.start + shown * anchor;
     updateView({ start: focus - visible * anchor, span });
   };
@@ -604,7 +627,7 @@ export const Fretboard = memo(function Fretboard({
   return (
     <div
       ref={stageRef}
-      className={`fretboard-stage w-full max-w-full overscroll-x-contain${stageClassName ? ` ${stageClassName}` : ""}`}
+      className={`fretboard-stage w-full min-w-0 max-w-full overscroll-x-contain${stageClassName ? ` ${stageClassName}` : ""}`}
       data-testid="fretboard"
       data-low-fret={low}
       data-high-fret={high}

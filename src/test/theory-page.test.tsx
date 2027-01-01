@@ -62,6 +62,16 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByRole("heading", { name: "7. Dreiklänge" })).toBeInTheDocument();
     expect(screen.getAllByText(/Ausgangston A auf Saite E, Bund 5/).length).toBeGreaterThan(0);
     expect(
+      screen.getByText((_, node) => node?.textContent === "A · Prime · 0 Halbtöne · Saite E · Bund 5"),
+    ).toBeInTheDocument();
+    const triadBoard = screen.getByRole("img", { name: "Am Dreiklang von Saite E" }).closest(
+      '[data-testid="fretboard"]',
+    );
+    expect(triadBoard).toHaveAttribute("data-low-fret", "1");
+    expect(triadBoard).toHaveAttribute("data-high-fret", "6");
+    expect(triadBoard?.querySelectorAll('[data-testid="fret-marker"]')).toHaveLength(3);
+    expect(triadBoard?.textContent).not.toMatch(/Zur Seite wischen/);
+    expect(
       screen.getByRole("heading", { name: "11. Licks, Solos, Improvisation" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Saiten vorwärts benennen/)).toBeInTheDocument();
@@ -153,6 +163,11 @@ describe("theory page", { timeout: 20000 }, () => {
       screen.getByRole("button", { name: "Spezialakkorde: vermindert und übermäßig" }),
     );
     expect(screen.getByRole("button", { name: "Übermäßig" })).toBeInTheDocument();
+    const dimBoard = screen.getByRole("img", { name: "Adim Dreiklang von Saite E" }).closest(
+      '[data-testid="fretboard"]',
+    );
+    expect(Number(dimBoard?.getAttribute("data-high-fret"))).toBeLessThanOrEqual(6);
+    expect(dimBoard?.querySelectorAll('[data-testid="fret-marker"]')).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "Spezielle Tonleitern" }));
     expect(screen.getByText("Harmonisch Moll")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lernweg in acht Schritten" })).toBeNull();

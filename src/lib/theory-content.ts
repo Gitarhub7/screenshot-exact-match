@@ -25,7 +25,6 @@ import { STRING_COUNT, pcAt, pitchAt, stringName } from "@/music/guitar/fretboar
 import { spellPc } from "@/music/guitar/realize";
 import type { FretMarker } from "@/music/guitar/tab";
 
-export const THEORY_CORE_CHORD_IDS = ["maj", "m", "sus2", "sus4", "power"] as const;
 export const THEORY_SPECIAL_CHORD_IDS = [
   "maj7",
   "m7",
@@ -36,7 +35,14 @@ export const THEORY_SPECIAL_CHORD_IDS = [
   "dim7",
   "add9",
 ] as const;
-export const THEORY_CHORD_IDS = [...THEORY_CORE_CHORD_IDS, ...THEORY_SPECIAL_CHORD_IDS] as const;
+export const THEORY_CHORD_IDS = [
+  "maj",
+  "m",
+  "sus2",
+  "sus4",
+  "power",
+  ...THEORY_SPECIAL_CHORD_IDS,
+] as const;
 
 export type TheoryChordId = (typeof THEORY_CHORD_IDS)[number];
 
@@ -321,18 +327,50 @@ export interface StringTriad {
   markers: FretMarker[];
 }
 
-function nearestFret(string: number, pc: number, around: number, maxFret: number): number | null {
-  let best: number | null = null;
-  let bestDistance = Number.POSITIVE_INFINITY;
+function fretsForPc(string: number, pc: number, maxFret: number): number[] {
+  const frets: number[] = [];
   for (let fret = 0; fret <= maxFret; fret++) {
-    if (pcAt(string, fret) !== pc) continue;
-    const distance = Math.abs(fret - around);
-    if (distance < bestDistance) {
-      best = fret;
-      bestDistance = distance;
+    if (pcAt(string, fret) === pc) frets.push(fret);
+  }
+  return frets;
+}
+
+/** Closed voicing: smallest fret span, then closest to the start fret. */
+function closedTriadFrets(
+  rootString: number,
+  startFret: number,
+  tones: { pc: number; name: IntervalName }[],
+  maxFret: number,
+): { string: number; fret: number; tone: { pc: number; name: IntervalName } }[] | null {
+  const strings = triadStrings(rootString).filter((string) => string !== rootString);
+  const remaining = tones.filter((tone) => tone.name !== "1");
+  if (strings.length !== 2 || remaining.length !== 2) return null;
+  const orders = [remaining, [remaining[1]!, remaining[0]!]];
+  let best: {
+    score: number;
+    placed: { string: number; fret: number; tone: { pc: number; name: IntervalName } }[];
+  } | null = null;
+  for (const order of orders) {
+    const left = fretsForPc(strings[0]!, order[0]!.pc, maxFret);
+    const right = fretsForPc(strings[1]!, order[1]!.pc, maxFret);
+    for (const fretA of left) {
+      for (const fretB of right) {
+        const frets = [startFret, fretA, fretB];
+        const span = Math.max(...frets) - Math.min(...frets);
+        const distance = frets.reduce((sum, fret) => sum + Math.abs(fret - startFret), 0);
+        const score = span * 100 + distance;
+        if (best && score >= best.score) continue;
+        best = {
+          score,
+          placed: [
+            { string: strings[0]!, fret: fretA, tone: order[0]! },
+            { string: strings[1]!, fret: fretB, tone: order[1]! },
+          ],
+        };
+      }
     }
   }
-  return best;
+  return best?.placed ?? null;
 }
 
 function triadStrings(rootString: number): number[] {
@@ -363,36 +401,22 @@ export function triadFromString(
   const key = keyFromPc(rootPc, triadMode(quality));
   const formula = THEORY_CHORDS[quality].formula;
   const tones = formulaPcs(key.tonic, formula);
-  const strings = triadStrings(rootString);
-  const placed: StringTriad["tones"] = [];
-  const used = new Set<number>();
-
-  placed.push({
-    string: rootString,
-    fret: startFret,
-    note: formatNote(key.tonic, options.naming),
-    interval: "1",
-  });
-  used.add(rootPc);
-
-  for (const string of strings) {
-    if (string === rootString) continue;
-    const remaining = tones.filter((tone) => !used.has(tone.pc));
-    let chosen: { fret: number; tone: (typeof tones)[number] } | null = null;
-    for (const tone of remaining) {
-      const fret = nearestFret(string, tone.pc, startFret, options.maxFret);
-      if (fret === null) continue;
-      if (!chosen || Math.abs(fret - startFret) < Math.abs(chosen.fret - startFret)) {
-        chosen = { fret, tone };
-      }
-    }
-    if (!chosen) return null;
-    used.add(chosen.tone.pc);
+  const placed: StringTriad["tones"] = [
+    {
+      string: rootString,
+      fret: startFret,
+      note: formatNote(key.tonic, options.naming),
+      interval: "1",
+    },
+  ];
+  const closed = closedTriadFrets(rootString, startFret, tones, options.maxFret);
+  if (!closed) return null;
+  for (const entry of closed) {
     placed.push({
-      string,
-      fret: chosen.fret,
-      note: formatNote(spellPc(chosen.tone.pc, key), options.naming),
-      interval: chosen.tone.name,
+      string: entry.string,
+      fret: entry.fret,
+      note: formatNote(spellPc(entry.tone.pc, key), options.naming),
+      interval: entry.tone.name,
     });
   }
 

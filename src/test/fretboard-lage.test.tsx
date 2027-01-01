@@ -133,6 +133,10 @@ describe("Lage windows", () => {
         const layout = neckLayout(width, high - low + 1);
         expect(layout.gutter + layout.width).toBeLessThanOrEqual(width);
         if (lage !== null) expect(layout.clipped).toBe(false);
+        const fitted = neckLayout(width, high - low + 1, { fit: true });
+        expect(fitted.clipped).toBe(false);
+        expect(fitted.visible).toBe(high - low + 1);
+        expect(fitted.gutter + fitted.width).toBeLessThanOrEqual(width);
         expect(layout.fontSize).toBeGreaterThanOrEqual(11);
         const outer = layout.ring * 1.16;
         expect(layout.stringY(5) - outer).toBeGreaterThanOrEqual(0);

@@ -120,6 +120,21 @@ describe("theory content", () => {
     expect(dMinor?.chordName).toBe("Dm");
   });
 
+  it("keeps every triad closed around the fifth fret so the diagram can fit", () => {
+    for (const quality of ["maj", "m", "dim", "aug"] as const) {
+      const triads = triadsFromEachString(quality, { naming: "international", maxFret: 15 });
+      expect(triads).toHaveLength(6);
+      for (const triad of triads) {
+        const frets = triad.tones.map((tone) => tone.fret);
+        expect(Math.max(...frets) - Math.min(...frets)).toBeLessThanOrEqual(4);
+        expect(triad.markers).toHaveLength(3);
+        expect(triad.markers.every((marker) => marker.played)).toBe(true);
+      }
+    }
+    const aDim = triadFromString(0, "dim", { naming: "international", maxFret: 15 });
+    expect(aDim?.tones.map((tone) => tone.fret).sort((a, b) => a - b)).toEqual([1, 3, 5]);
+  });
+
   it("shows the fifth-fret anchors and the G-B warp", () => {
     const table = fifthFretTable("international");
     expect(table[0]).toMatchObject({ open: "E", fifth: "A", twelfth: "E" });

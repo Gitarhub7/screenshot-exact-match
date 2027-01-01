@@ -143,6 +143,8 @@
 }
 
 .fretboard-stage {
+  min-width: 0;
+  max-width: 100%;
   perspective: 1600px;
   padding: 0.35rem 0 0.85rem;
 }
@@ -264,6 +266,7 @@
 }
 
 .theory-chapter {
+  min-width: 0;
   overflow: hidden;
   border-radius: 1rem;
   border: 1px solid oklch(0.72 0.04 65 / 20%);

@@ -123,9 +123,9 @@ function TheoryChapter({
 }) {
   const Icon = CHAPTER_ICONS[icon];
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange} className="theory-chapter">
+    <Collapsible open={open} onOpenChange={onOpenChange} className="theory-chapter min-w-0">
       <div id={id} className="scroll-mt-24">
-        <div className="flex items-start justify-between gap-3 px-3 py-3 sm:px-4">
+        <div className="flex min-w-0 items-start justify-between gap-3 px-3 py-3 sm:px-4">
           <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
             <Icon className="size-4 shrink-0 text-primary" aria-hidden />
             {index}. {title}
@@ -139,7 +139,7 @@ function TheoryChapter({
             />
           </CollapsibleTrigger>
         </div>
-        <CollapsibleContent className="border-t border-border px-3 py-3 sm:px-4">
+        <CollapsibleContent className="min-w-0 border-t border-border px-3 py-3 sm:px-4">
           {open ? children : null}
         </CollapsibleContent>
       </div>
@@ -202,7 +202,7 @@ function Board({
   legend?: "scale" | "chord" | "none";
 }) {
   return (
-    <div className="mt-4">
+    <div className="mt-4 min-w-0 max-w-full">
       <Fretboard
         markers={markers}
         lowFret={low}
@@ -386,7 +386,7 @@ export function TheoryPage() {
   return (
     <div className="min-h-screen overflow-x-hidden pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8">
       <AppHeader />
-      <main className="mx-auto w-full max-w-[90rem] min-w-0 space-y-5 px-4 py-4 sm:px-8 sm:py-8">
+      <main className="mx-auto w-full max-w-[90rem] min-w-0 space-y-5 overflow-x-hidden px-4 py-4 sm:px-8 sm:py-8">
         <PageHeader
           title={fieldText(page, "title", "Theorie")}
           lead={fieldText(
@@ -941,11 +941,11 @@ export function TheoryPage() {
           <div>
             <Points
               items={[
-                "Ein Dreiklang stapelt zwei Terzen über dem Grundton, 3 oder 4 Halbtöne.",
-                "Dur ist 0 – 4 – 7 Halbtöne. Moll ist 0 – 3 – 7 Halbtöne.",
-                "Ausgangston A auf Saite E, Bund 5, 5 Halbtöne über der leeren Saite.",
+                "Ein Dreiklang stapelt zwei Terzen über dem Grundton.",
+                "Dur: 0 – 4 – 7 Halbtöne. Moll: 0 – 3 – 7 Halbtöne.",
+                "Ausgangston A auf Saite E, Bund 5.",
                 "Terz und Quinte liegen auf den Nachbarsaiten.",
-                "Grundton auf der G-Saite: wieder ein Bund extra, 1 Halbton.",
+                "Grundton auf der G-Saite: ein Bund extra.",
               ]}
             />
             <Segmented
@@ -1384,7 +1384,7 @@ function TriadGrid({
   maxFret: number;
 }) {
   return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-2">
+    <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-2">
       {triads.map((triad) => {
         const frets = triad.tones.map((tone) => tone.fret);
         const boardLow = Math.max(0, Math.min(...frets) - 1);
@@ -1392,28 +1392,40 @@ function TriadGrid({
         return (
           <article
             key={`${triad.string}-${triad.quality}`}
-            className="rounded-xl border border-border bg-background/50 p-3"
+            className="min-w-0 max-w-full rounded-xl border border-border bg-background/50 p-3"
           >
             <h3 className="font-semibold">
               {triad.chordName} von Saite {triad.stringLabel}
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Ausgangston {triad.rootName} auf Saite {triad.stringLabel}, Bund {TRIAD_START_FRET}, 5
-              Halbtöne.{" "}
-              {triad.tones
-                .map(
-                  (tone) =>
-                    `${tone.note} (${INTERVAL_LABELS[tone.interval]}, ${intervalSemitoneHint(tone.interval)}) Saite ${stringName(tone.string, naming)} Bund ${tone.fret}`,
-                )
-                .join(" · ")}
+              Halbtöne.
             </p>
-            <div className="mt-3">
+            <ul className="mt-2 space-y-1 text-sm">
+              {triad.tones.map((tone) => (
+                <li key={`${tone.string}-${tone.fret}`} className="break-words">
+                  <span className="font-semibold">{tone.note}</span>
+                  {" · "}
+                  {INTERVAL_LABELS[tone.interval]}
+                  {" · "}
+                  {intervalSemitoneHint(tone.interval)}
+                  {" · Saite "}
+                  {stringName(tone.string, naming)}
+                  {" · Bund "}
+                  {tone.fret}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 min-w-0 max-w-full">
               <Fretboard
                 markers={triad.markers}
                 lowFret={boardLow}
                 highFret={Math.max(boardHigh, boardLow + 3)}
                 maxFret={maxFret}
                 naming={naming}
+                interactive
+                allowWholeLage
+                fitWindow
                 label={`${triad.chordName} Dreiklang von Saite ${triad.stringLabel}`}
               />
             </div>
