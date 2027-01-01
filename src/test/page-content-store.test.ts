@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultPageDocument } from "@/lib/page-content";
-import {
-  cachedPageDocument,
-  loadPageDocument,
-  writeLocalPage,
-} from "@/lib/page-content-store";
+import { cachedPageDocument, loadPageDocument, writeLocalPage } from "@/lib/page-content-store";
 
 const maybeSingle = vi.hoisted(() => vi.fn());
 
@@ -52,5 +48,8 @@ describe("page content store", () => {
     maybeSingle.mockRejectedValue(new Error("network"));
     const loaded = await loadPageDocument("theorie");
     expect(loaded.fields["lead"]?.[0]?.text).toMatch(/ohne Notenlesen/);
+    expect(loaded.sections.find((section) => section.id === "warp")?.title).toBe(
+      "Der G–B-Übergang",
+    );
   });
 });

@@ -247,8 +247,7 @@
 }
 
 .dashboard-panel {
-  background:
-    linear-gradient(180deg, oklch(0.2 0.028 52 / 94%), oklch(0.17 0.024 48 / 96%));
+  background: linear-gradient(180deg, oklch(0.2 0.028 52 / 94%), oklch(0.17 0.024 48 / 96%));
 }
 
 .dashboard-meter {
@@ -270,8 +269,7 @@
   overflow: hidden;
   border-radius: 1rem;
   border: 1px solid oklch(0.72 0.04 65 / 20%);
-  background:
-    linear-gradient(180deg, oklch(0.2 0.028 52 / 94%), oklch(0.17 0.024 48 / 96%));
+  background: linear-gradient(180deg, oklch(0.2 0.028 52 / 94%), oklch(0.17 0.024 48 / 96%));
   box-shadow: var(--shadow-soft);
 }
 
@@ -312,6 +310,113 @@
 
 .theory-table td:first-child {
   color: oklch(0.9 0.05 75);
+}
+
+.theory-area {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.theory-area-head {
+  min-width: 0;
+  padding: 0.15rem 0.15rem 0;
+}
+
+.theory-area-kicker {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: oklch(0.79 0.148 70);
+}
+
+.theory-area-head h2 {
+  margin-top: 0.15rem;
+  font-family: var(--font-display, inherit);
+  font-size: 1.35rem;
+  font-weight: 650;
+}
+
+.theory-area-head p {
+  margin-top: 0.25rem;
+  max-width: 40rem;
+  font-size: 0.9rem;
+  color: oklch(0.72 0.025 75);
+}
+
+.theory-explain {
+  max-width: 42rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.theory-merksatz {
+  margin-top: 0.85rem;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid oklch(0.79 0.148 70);
+  background: oklch(0.22 0.03 55 / 55%);
+  font-family: var(--font-display, inherit);
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.theory-exercises {
+  margin-top: 1rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid oklch(0.72 0.04 65 / 18%);
+  background: oklch(0.16 0.022 48 / 55%);
+}
+
+.theory-exercises p {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: oklch(0.79 0.148 70);
+}
+
+.theory-exercises ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.theory-exercises li {
+  border-radius: 999px;
+  border: 1px solid oklch(0.72 0.04 65 / 22%);
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.theory-area-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+@media (max-width: 640px) {
+  .theory-chapter h2 {
+    font-size: 1.02rem;
+    line-height: 1.3;
+  }
+
+  .theory-table {
+    margin-left: -0.15rem;
+    margin-right: -0.15rem;
+  }
+
+  .theory-table th,
+  .theory-table td {
+    padding: 0.5rem 0.65rem;
+  }
+
+  .theory-merksatz {
+    font-size: 0.98rem;
+  }
+
+  .theory-area-head h2 {
+    font-size: 1.2rem;
+  }
 }
 
 .fret-marker-in {

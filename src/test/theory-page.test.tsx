@@ -35,6 +35,11 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByRole("link", { name: "Übungen" })).toBeInTheDocument();
     expect(screen.getByText(/ohne Notenlesen/)).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Grundton" })).toHaveClass("w-max", "max-w-full");
+    expect(screen.getByRole("navigation", { name: "Lernbereiche" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Griffbrett$/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Tonleiter$/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Akkorde$/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Spielen$/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "1. Töne, Bünde, 5. Bund" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "2. Der G–B-Übergang" })).toBeInTheDocument();
     expect(screen.getByText("G zu B, ein Bund extra, 1 Halbton.")).toBeInTheDocument();
@@ -45,6 +50,7 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByText("überm. Quarte")).toBeInTheDocument();
     expect(screen.getByText("verm. Quinte")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "4. Tonleiter bauen" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tonleiter bauen zuklappen" })).toBeInTheDocument();
     expect(screen.getByText(/7 von 12 Tönen/)).toBeInTheDocument();
     expect(
       screen.getByText(/Halbton-Eselsbrücke Moll: 1 Halbton zwischen 2 und 3/),
@@ -63,11 +69,13 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByRole("heading", { name: "7. Dreiklänge" })).toBeInTheDocument();
     expect(screen.getAllByText(/Ausgangston A auf Saite E, Bund 5/).length).toBeGreaterThan(0);
     expect(
-      screen.getByText((_, node) => node?.textContent === "A · Prime · 0 Halbtöne · Saite E · Bund 5"),
+      screen.getByText(
+        (_, node) => node?.textContent === "A · Prime · 0 Halbtöne · Saite E · Bund 5",
+      ),
     ).toBeInTheDocument();
-    const triadBoard = screen.getByRole("img", { name: "Am Dreiklang von Saite E" }).closest(
-      '[data-testid="fretboard"]',
-    );
+    const triadBoard = screen
+      .getByRole("img", { name: "Am Dreiklang von Saite E" })
+      .closest('[data-testid="fretboard"]');
     expect(triadBoard).toHaveAttribute("data-low-fret", "1");
     expect(triadBoard).toHaveAttribute("data-high-fret", "6");
     expect(triadBoard?.querySelectorAll('[data-testid="fret-marker"]')).toHaveLength(3);
@@ -196,9 +204,9 @@ describe("theory page", { timeout: 20000 }, () => {
       screen.getByRole("button", { name: "Spezialakkorde: vermindert und übermäßig" }),
     );
     expect(screen.getByRole("button", { name: "Übermäßig" })).toBeInTheDocument();
-    const dimBoard = screen.getByRole("img", { name: "Adim Dreiklang von Saite E" }).closest(
-      '[data-testid="fretboard"]',
-    );
+    const dimBoard = screen
+      .getByRole("img", { name: "Adim Dreiklang von Saite E" })
+      .closest('[data-testid="fretboard"]');
     expect(Number(dimBoard?.getAttribute("data-high-fret"))).toBeLessThanOrEqual(6);
     expect(dimBoard?.querySelectorAll('[data-testid="fret-marker"]')).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "Spezielle Tonleitern" }));
@@ -206,15 +214,17 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.queryByRole("button", { name: "Lernweg in acht Schritten" })).toBeNull();
   });
 
-  it("reveals church modes closed when special scales are on", () => {
+  it("reveals church modes expanded when special scales are on", () => {
     renderWithQuery(<TheoryPage />, true);
     expect(screen.getByRole("heading", { name: "12. Kirchentonarten" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Dorisch" })).toBeNull();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Kirchentonarten und spezielle Tonleitern" }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Dorisch" }));
+    expect(screen.getByRole("heading", { name: "Dorisch" })).toBeInTheDocument();
     expect(screen.getByText("A · B · C · D · E · F# · G")).toBeInTheDocument();
+    expect(screen.getByText("Harmonisch Moll")).toBeInTheDocument();
+    expect(screen.getByText("Melodisch Moll")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "maj7" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Kirchentonarten und spezielle Tonleitern" }),
+    ).toBeNull();
   });
 });
 

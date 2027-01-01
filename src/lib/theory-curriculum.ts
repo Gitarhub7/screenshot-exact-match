@@ -28,6 +28,31 @@ export const THEORY_CHAPTERS = [
 export type TheoryChapterId = (typeof THEORY_CHAPTERS)[number]["id"];
 export type TheoryChapterIcon = (typeof THEORY_CHAPTERS)[number]["icon"];
 
+export const THEORY_AREAS = [
+  {
+    id: "griffbrett",
+    title: "Griffbrett",
+    lead: "Töne finden, den G–B-Übergang sehen und Abstände in Halbtönen zählen.",
+  },
+  {
+    id: "tonleiter",
+    title: "Tonleiter",
+    lead: "Dur und Moll bauen, A-Moll als Leitbeispiel lesen und Skalen in Lagen spielen.",
+  },
+  {
+    id: "akkorde",
+    title: "Akkorde",
+    lead: "Dreiklänge vom 5. Bund, Akkorde in jeder Lage, Septimen und Farbvarianten.",
+  },
+  {
+    id: "spielen",
+    title: "Spielen",
+    lead: "Vom Grundton über den Dreiklang zur Pentatonik, dann Lick, Solo und freies Spiel.",
+  },
+] as const;
+
+export type TheoryAreaId = (typeof THEORY_AREAS)[number]["id"];
+
 export const CHAPTER_EXERCISES: Record<(typeof THEORY_CHAPTERS)[number]["id"], TheoryExerciseHint> =
   {
     toene: {
