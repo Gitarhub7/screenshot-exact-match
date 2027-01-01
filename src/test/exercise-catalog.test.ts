@@ -36,12 +36,12 @@ function exercise(
 }
 
 describe("exercise catalog", () => {
-  it("keeps three categories with 30 published exercises from level 1 to 10", () => {
+  it("keeps three categories with at least 30 published exercises from level 1 to 10", () => {
     const catalog = bundledExercises();
     expect(EXERCISE_CATEGORIES).toEqual(["progression", "fretboard_scale", "fretboard_chord"]);
     for (const category of EXERCISE_CATEGORIES) {
       const entries = exercisesForCategory(catalog, category);
-      expect(entries).toHaveLength(30);
+      expect(entries.length).toBeGreaterThanOrEqual(30);
       expect(new Set(entries.map((entry) => entry.level))).toEqual(
         new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
       );
@@ -54,9 +54,23 @@ describe("exercise catalog", () => {
         expect(count).toBeLessThanOrEqual(4);
       }
     }
-    expect(exercisesForCategory(catalog, "progression")).toHaveLength(30);
-    expect(exercisesForCategory(catalog, "fretboard_scale")).toHaveLength(30);
-    expect(exercisesForCategory(catalog, "fretboard_chord")).toHaveLength(30);
+    expect(exercisesForCategory(catalog, "progression").length).toBeGreaterThanOrEqual(30);
+    expect(exercisesForCategory(catalog, "fretboard_scale").length).toBeGreaterThanOrEqual(30);
+    expect(exercisesForCategory(catalog, "fretboard_chord").length).toBeGreaterThanOrEqual(30);
+  });
+
+  it("allows more than 30 published exercises in one category", () => {
+    const extra = exercise({
+      slug: "progression-extra-31",
+      category: "progression",
+      kind: "phrasing",
+      status: "published",
+      level: 6,
+      sort_order: 9,
+    });
+    expect(exercisesForCategory([...bundledExercises(), extra], "progression").length).toBeGreaterThan(
+      30,
+    );
   });
 
   it("puts concepts before patterns and keeps free improvisation on level 10", () => {
@@ -197,7 +211,9 @@ describe("exercise catalog", () => {
   });
 
   it("loads scale and chord exercises from the bundled catalog", () => {
-    expect(fretboardExercisesFromCatalog(bundledExercises(), "fretboard_chord")).toHaveLength(30);
+    expect(
+      fretboardExercisesFromCatalog(bundledExercises(), "fretboard_chord").length,
+    ).toBeGreaterThanOrEqual(30);
     expect(
       fretboardExercisesFromCatalog(bundledExercises(), "fretboard_scale").some(
         (entry) => entry.id === "fretboard-build-scales-from-intervals",
@@ -285,5 +301,49 @@ describe("exercise catalog", () => {
         false,
       ).some((entry) => entry.slug === "fretboard-strings-up"),
     ).toBe(false);
+  });
+
+  it("shows an archived bundled exercise again after it is published", () => {
+    const restored = resolvePublishedExercises(
+      [
+        {
+          id: "restored",
+          slug: "fretboard-major-scale",
+          category: "fretboard_scale",
+          kind: "scale",
+          title: "Dur-Tonleiter in einer Lage",
+          description: "",
+          instruction: "Spiele die Dur-Tonleiter.",
+          steps: ["Grundton finden"],
+          level: 9,
+          sort_order: 9,
+          is_free: false,
+          status: "published",
+          content: { mode: "major", scale: "major", position: 0, defaultRootPc: 0 },
+          created_at: "",
+          updated_at: "",
+        },
+        {
+          id: "live",
+          slug: "remote-progression",
+          category: "progression",
+          kind: "phrasing",
+          title: "Remote",
+          description: "",
+          instruction: "Remote",
+          steps: ["Schritt"],
+          level: 1,
+          sort_order: 1,
+          is_free: true,
+          status: "published",
+          content: {},
+          created_at: "",
+          updated_at: "",
+        },
+      ],
+      false,
+    );
+    expect(restored.some((entry) => entry.slug === "fretboard-major-scale")).toBe(true);
+    expect(restored.length).toBeGreaterThan(publishedExercises(bundledExercises()).length);
   });
 });

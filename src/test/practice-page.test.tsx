@@ -140,10 +140,16 @@ describe("Übungen page", { timeout: 20000 }, () => {
 
     fireEvent.click(section("Akkordfolge"));
     expect(screen.getByText("Akkordtöne")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Grundton/ })).toHaveTextContent("Ein");
-    expect(screen.getByRole("button", { name: /^Akkordtöne/ })).toHaveTextContent("Ein");
-    expect(screen.getByRole("button", { name: /^Tonleiterton/ })).toHaveTextContent("Ein");
-    expect(screen.getByRole("button", { name: /^Grifftöne/ })).toHaveTextContent("Aus");
+    expect(screen.getByRole("button", { name: /^Grundton/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Akkordtöne/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Tonleiterton/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: /^Grifftöne/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     expect(screen.queryByRole("button", { name: /^Zielton/ })).toBeNull();
     expect(screen.getByTestId("fretboard-legend")).toHaveClass("flex-wrap");
     expect(params().queryByRole("combobox", { name: "Variante" })).toBeNull();

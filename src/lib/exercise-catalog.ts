@@ -291,6 +291,7 @@ export function exercisesForCategory(
 /**
  * Use remote published rows when the load succeeded; otherwise the bundled catalog.
  * Bundled exercises whose slug is missing from the table stay visible until they are stored.
+ * A stored row wins over the bundled default, so an archived exercise can return when it is published again.
  */
 export function resolvePublishedExercises(
   remote: readonly ExerciseRow[] | null,
@@ -300,13 +301,8 @@ export function resolvePublishedExercises(
   if (failed || remote === null) return bundled;
   const published = publishedExercises(remote);
   if (published.length === 0) return bundled;
-  const bundledRows = parseExerciseRows(bundledExercises());
-  const blocked = new Set(
-    bundledRows.filter((exercise) => exercise.status !== "published").map((exercise) => exercise.slug),
-  );
-  const live = published.filter((exercise) => !blocked.has(exercise.slug));
   const known = new Set(remote.map((row) => row.slug));
-  return sortExercises([...live, ...bundled.filter((exercise) => !known.has(exercise.slug))]);
+  return sortExercises([...published, ...bundled.filter((exercise) => !known.has(exercise.slug))]);
 }
 
 export function rankProgressionExercises(

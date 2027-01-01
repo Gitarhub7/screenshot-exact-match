@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { BookOpen, Guitar, Layers, Music2, PenLine, Target } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel, StateMessage } from "@/components/music/controls";
@@ -9,7 +10,7 @@ import { ProfileSettings } from "@/components/music/ProfileSettings";
 import { APP_NAME } from "@/config/app";
 import { useGuitar } from "@/hooks/use-guitar";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { resolveDashboardPractice } from "@/lib/dashboard";
+import { areaProgress, resolveDashboardPractice } from "@/lib/dashboard";
 import {
   authUserQuery,
   errorMessage,
@@ -20,6 +21,8 @@ import {
   templatesQuery,
   updateProfile,
 } from "@/lib/data";
+import { exercisesForCategory, fretboardExercisesFromCatalog } from "@/lib/exercise-catalog";
+import { loadCompletedFretboardExercises } from "@/lib/fretboard-exercises";
 import { nextOpenExercise, rankExercises, loadCompletedExercises } from "@/lib/exercises";
 import { progressionChordLine, progressionRomanLabel } from "@/lib/progressions";
 import { LEARNING_GOALS } from "@/lib/templates";
@@ -47,6 +50,68 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   ),
 });
 
+const AREAS = [
+  {
+    id: "akkordfolge",
+    title: "Akkordfolge",
+    text: "Zielton, Lick und Solo über echte Akkorde.",
+    image: "/dashboard/akkordfolge.jpg",
+    icon: Target,
+    search: {},
+    tone: "amber",
+  },
+  {
+    id: "skala",
+    title: "Skala",
+    text: "Töne finden, Lagen spielen, Muster verbinden.",
+    image: "/dashboard/skala.jpg",
+    icon: Layers,
+    search: { bereich: "skala" as const },
+    tone: "copper",
+  },
+  {
+    id: "akkorde",
+    title: "Akkorde",
+    text: "Griffe halten, wechseln und als Arpeggio spielen.",
+    image: "/dashboard/akkorde.jpg",
+    icon: Guitar,
+    search: { bereich: "akkorde" as const },
+    tone: "moss",
+  },
+] as const;
+
+function ProgressMeter({
+  label,
+  completed,
+  total,
+}: {
+  label: string;
+  completed: number;
+  total: number;
+}) {
+  const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+  return (
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+        <span className="font-medium">{label}</span>
+        <span className="font-mono text-muted-foreground">
+          {completed}/{total}
+        </span>
+      </div>
+      <div
+        className="dashboard-meter"
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={completed}
+      >
+        <span style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
+}
+
 function Dashboard() {
   const page = usePageContent("dashboard");
   const { data: profile } = useSuspenseQuery(profileQuery);
@@ -60,6 +125,7 @@ function Dashboard() {
   const { naming, guitarType, maxFret } = useGuitar();
   const queryClient = useQueryClient();
   const [completed, setCompleted] = useState<string[]>([]);
+  const [fretboardDone, setFretboardDone] = useState<string[]>([]);
   const [progressReady, setProgressReady] = useState(false);
   const markGuided = useMutation({
     mutationFn: () => updateProfile({ onboarded_at: new Date().toISOString() }),
@@ -73,9 +139,13 @@ function Dashboard() {
     if (authPending) return;
     let cancelled = false;
     setProgressReady(false);
-    void loadCompletedExercises(user?.id ?? null).then((ids) => {
+    void Promise.all([
+      loadCompletedExercises(user?.id ?? null),
+      loadCompletedFretboardExercises(user?.id ?? null),
+    ]).then(([practiceIds, fretboardIds]) => {
       if (cancelled) return;
-      setCompleted(ids);
+      setCompleted(practiceIds);
+      setFretboardDone(fretboardIds);
       setProgressReady(true);
     });
     return () => {
@@ -89,6 +159,14 @@ function Dashboard() {
   const practicedKeys = stats.filter((stat) => stat.dimension === "key").slice(0, 6);
   const greeting = profile.display_name ? `Hallo ${profile.display_name}` : "Dashboard";
   const ranked = useMemo(() => rankExercises(exercises), [exercises]);
+  const scaleExercises = useMemo(
+    () => fretboardExercisesFromCatalog(exercises, "fretboard_scale"),
+    [exercises],
+  );
+  const chordExercises = useMemo(
+    () => fretboardExercisesFromCatalog(exercises, "fretboard_chord"),
+    [exercises],
+  );
   const nextExercise = nextOpenExercise(ranked, new Set(completed), true);
   const practice = resolveDashboardPractice({
     templates,
@@ -99,9 +177,31 @@ function Dashboard() {
   const practiceChords = practice.progression
     ? progressionChordLine(practice.progression.content, practice.key, naming)
     : null;
+  const progressionProgress = areaProgress(
+    completed,
+    ranked.map((exercise) => exercise.id),
+  );
+  const scaleProgress = areaProgress(
+    fretboardDone,
+    scaleExercises.map((exercise) => exercise.id),
+  );
+  const chordProgress = areaProgress(
+    fretboardDone,
+    chordExercises.map((exercise) => exercise.id),
+  );
+  const areaCounts = {
+    akkordfolge: exercisesForCategory(exercises, "progression").length,
+    skala: scaleExercises.length,
+    akkorde: chordExercises.length,
+  };
+  const areaMeters = {
+    akkordfolge: progressionProgress,
+    skala: scaleProgress,
+    akkorde: chordProgress,
+  };
 
   return (
-    <>
+    <div className="dashboard-shell">
       <GuideDialog
         open={!profile.onboarded_at}
         busy={markGuided.isPending}
@@ -114,41 +214,72 @@ function Dashboard() {
         lead={fieldText(
           page,
           "lead",
-          "Drei Bereiche mit je 30 Übungen. Theorie erklärt das Griffbrett, Komposition schreibt den Tab.",
+          "Drei Bereiche mit Übungen von Level 1 bis 10. Theorie erklärt das Griffbrett, Komposition schreibt den Tab.",
         )}
       />
 
       <div className="mb-5 flex flex-wrap gap-2">
         <Button asChild className="h-11">
-          <Link to="/">Übungen</Link>
+          <Link to="/">
+            <Target /> Übungen
+          </Link>
         </Button>
         <Button asChild variant="secondary" className="h-11">
-          <Link to="/theorie">Theorie</Link>
+          <Link to="/theorie">
+            <BookOpen /> Theorie
+          </Link>
         </Button>
         <Button asChild variant="secondary" className="h-11">
-          <Link to="/komposition">Komposition</Link>
+          <Link to="/komposition">
+            <PenLine /> Komposition
+          </Link>
         </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Panel title="Akkordfolge" hint="30 Übungen · Level 1–10">
-          <p className="text-sm text-muted-foreground">Zielton, Lick und Solo über echte Akkorde.</p>
-        </Panel>
-        <Panel title="Skala" hint="30 Übungen · Level 1–10">
-          <p className="text-sm text-muted-foreground">Töne finden, Lagen spielen, Muster verbinden.</p>
-        </Panel>
-        <Panel title="Akkorde" hint="30 Übungen · Level 1–10">
-          <p className="text-sm text-muted-foreground">Griffe halten, wechseln und als Arpeggio spielen.</p>
-        </Panel>
+        {AREAS.map((area) => {
+          const Icon = area.icon;
+          const meter = areaMeters[area.id];
+          return (
+            <Link
+              key={area.id}
+              to="/"
+              search={area.search}
+              className={`dashboard-card dashboard-card-${area.tone}`}
+            >
+              <img src={area.image} alt="" className="dashboard-card-photo" />
+              <div className="dashboard-card-body">
+                <p className="flex items-center gap-2 font-display text-xl font-semibold">
+                  <Icon className="size-5 text-primary" aria-hidden />
+                  {area.title}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">{area.text}</p>
+                <p className="mt-3 text-xs font-medium tracking-wide text-primary/90">
+                  {areaCounts[area.id]} Übungen · Level 1–10
+                </p>
+                <div className="mt-3">
+                  <ProgressMeter
+                    label={`${area.title} Fortschritt`}
+                    completed={progressReady ? meter.completed : 0}
+                    total={meter.total}
+                  />
+                </div>
+              </div>
+            </Link>
+          );
+        })}
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <Panel title="Weiter üben">
+        <Panel title="Weiter üben" className="dashboard-panel">
           {authPending || !progressReady ? (
             <p className="text-sm text-muted-foreground">Übung wird geladen …</p>
           ) : nextExercise ? (
             <>
-              <p className="font-display text-2xl font-semibold">{nextExercise.title}</p>
+              <p className="flex items-center gap-2 font-display text-2xl font-semibold">
+                <Music2 className="size-5 text-primary" aria-hidden />
+                {nextExercise.title}
+              </p>
               <p className="mt-2 text-sm text-muted-foreground">
                 Level {nextExercise.level}. Die Schritte startest du auf der Übungsseite.
               </p>
@@ -161,7 +292,11 @@ function Dashboard() {
           )}
         </Panel>
 
-        <Panel title="Letzte Akkordfolge" hint="Tonart, Modus und Akkorde gehören zusammen.">
+        <Panel
+          title="Letzte Akkordfolge"
+          hint="Tonart, Modus und Akkorde gehören zusammen."
+          className="dashboard-panel"
+        >
           {practice.progression ? (
             <>
               <p className="font-display text-2xl font-semibold">
@@ -198,7 +333,7 @@ function Dashboard() {
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <Panel title="Dein Setup" hint="Diese Grenzen gelten für jede Übung.">
+        <Panel title="Dein Setup" hint="Diese Grenzen gelten für jede Übung." className="dashboard-panel">
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">Gitarre</dt>
@@ -220,11 +355,28 @@ function Dashboard() {
           </Button>
         </Panel>
 
-        <Panel title="Fortschritt">
+        <Panel title="Fortschritt" className="dashboard-panel">
+          <div className="space-y-3">
+            <ProgressMeter
+              label="Akkordfolge"
+              completed={progressReady ? progressionProgress.completed : 0}
+              total={progressionProgress.total}
+            />
+            <ProgressMeter
+              label="Skala"
+              completed={progressReady ? scaleProgress.completed : 0}
+              total={scaleProgress.total}
+            />
+            <ProgressMeter
+              label="Akkorde"
+              completed={progressReady ? chordProgress.completed : 0}
+              total={chordProgress.total}
+            />
+          </div>
           {sessions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Noch keine Übung eingetragen.</p>
+            <p className="mt-4 text-sm text-muted-foreground">Noch keine Übung eingetragen.</p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="mt-4 space-y-2 text-sm">
               {sessions.slice(0, 5).map((session) => {
                 const sessionKey = parseKeyId(session.key);
                 return (
@@ -283,6 +435,6 @@ function Dashboard() {
       <div id="profil" className="mt-8 scroll-mt-20">
         <ProfileSettings />
       </div>
-    </>
+    </div>
   );
 }

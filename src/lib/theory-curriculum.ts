@@ -11,19 +11,22 @@ export interface TheoryExerciseHint {
 }
 
 export const THEORY_CHAPTERS = [
-  { id: "toene", title: "Töne, Bünde, 5. Bund" },
-  { id: "warp", title: "Der G–B-Übergang" },
-  { id: "intervalle", title: "Intervalle" },
-  { id: "tonleiter", title: "Tonleiter bauen" },
-  { id: "tonart", title: "A-Moll" },
-  { id: "skalen", title: "Skalen spielen" },
-  { id: "dreiklaenge", title: "Dreiklänge" },
-  { id: "lagen", title: "Akkorde in allen Lagen" },
-  { id: "septimen", title: "Septakkorde und vermindert" },
-  { id: "variationen", title: "Akkordvariationen" },
-  { id: "licks", title: "Licks, Solos, Improvisation" },
-  { id: "modi", title: "Kirchentonarten" },
+  { id: "toene", title: "Töne, Bünde, 5. Bund", icon: "tones", tags: ["Griffbrett", "Anker"] },
+  { id: "warp", title: "Der G–B-Übergang", icon: "warp", tags: ["G–B", "Versatz"] },
+  { id: "intervalle", title: "Intervalle", icon: "intervals", tags: ["Halbton", "Abstand"] },
+  { id: "tonleiter", title: "Tonleiter bauen", icon: "scale", tags: ["Dur", "Moll"] },
+  { id: "tonart", title: "A-Moll", icon: "key", tags: ["Leitbeispiel"] },
+  { id: "skalen", title: "Skalen spielen", icon: "pattern", tags: ["Lage", "Pentatonik"] },
+  { id: "dreiklaenge", title: "Dreiklänge", icon: "triad", tags: ["1–3–5"] },
+  { id: "lagen", title: "Akkorde in allen Lagen", icon: "chords", tags: ["Formel"] },
+  { id: "septimen", title: "Septakkorde und vermindert", icon: "seventh", tags: ["Farbe"] },
+  { id: "variationen", title: "Akkordvariationen", icon: "variation", tags: ["Sus", "Power"] },
+  { id: "licks", title: "Licks, Solos, Improvisation", icon: "lick", tags: ["Zielton"] },
+  { id: "modi", title: "Kirchentonarten", icon: "modes", tags: ["Spezial"] },
 ] as const;
+
+export type TheoryChapterId = (typeof THEORY_CHAPTERS)[number]["id"];
+export type TheoryChapterIcon = (typeof THEORY_CHAPTERS)[number]["icon"];
 
 export const LEARNING_PATH = [
   { step: "Töne finden", chapters: "1 und 2", exercise: "Saiten vorwärts benennen" },

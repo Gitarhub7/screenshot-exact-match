@@ -1,5 +1,18 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import {
+  BookOpen,
+  ChevronDown,
+  GitBranch,
+  Guitar,
+  Layers,
+  Music2,
+  Music4,
+  Sparkles,
+  Target,
+  Triangle,
+  Waves,
+  type LucideIcon,
+} from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import {
   Accordion,
@@ -8,7 +21,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Chip, CompactSelect, PageHeader, Panel, Segmented } from "@/components/music/controls";
+import { Chip, CompactSelect, PageHeader, Segmented } from "@/components/music/controls";
 import { Fretboard, FretboardLegend } from "@/components/music/Fretboard";
 import { useGuitar } from "@/hooks/use-guitar";
 import { usePageContent } from "@/hooks/use-page-content";
@@ -18,6 +31,7 @@ import {
   CHAPTER_EXERCISES,
   LEARNING_PATH,
   THEORY_CHAPTERS,
+  type TheoryChapterIcon,
 } from "@/lib/theory-curriculum";
 import {
   CHURCH_MODE_IDS,
@@ -35,6 +49,7 @@ import {
   firstRootFret,
   formulaMarkers,
   inWindow,
+  intervalSemitoneHint,
   intervalMarkers,
   lageWindowAround,
   namedScaleSteps,
@@ -52,6 +67,7 @@ import {
   INTERVAL_LABELS,
   SCALES,
   formatNote,
+  interval,
   keyFromPc,
   notePc,
   transpose,
@@ -70,6 +86,75 @@ function Points({ items }: { items: readonly string[] }) {
         <li key={item}>{item}</li>
       ))}
     </ul>
+  );
+}
+
+const CHAPTER_ICONS: Record<TheoryChapterIcon, LucideIcon> = {
+  tones: Guitar,
+  warp: GitBranch,
+  intervals: Target,
+  scale: Music2,
+  key: BookOpen,
+  pattern: Layers,
+  triad: Triangle,
+  chords: Music4,
+  seventh: Sparkles,
+  variation: Waves,
+  lick: Music2,
+  modes: BookOpen,
+};
+
+function TheoryChapter({
+  id,
+  index,
+  title,
+  icon,
+  tags,
+  open,
+  onOpenChange,
+  children,
+}: {
+  id: string;
+  index: number;
+  title: string;
+  icon: TheoryChapterIcon;
+  tags: readonly string[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const Icon = CHAPTER_ICONS[icon];
+  return (
+    <Collapsible open={open} onOpenChange={onOpenChange} className="theory-chapter">
+      <div id={id} className="scroll-mt-24">
+        <div className="px-3 py-3 sm:px-4">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
+              <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+              {index}. {title}
+            </h2>
+            <CollapsibleTrigger
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-md"
+              aria-label={open ? `${title} zuklappen` : `${title} aufklappen`}
+            >
+              <ChevronDown
+                className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+              />
+            </CollapsibleTrigger>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {tags.map((tag) => (
+              <span key={tag} className="theory-tag">
+                {tag}
+              </span>
+            ))}
+          </div>
+        </div>
+        <CollapsibleContent className="border-t border-border px-3 py-3 sm:px-4">
+          {open ? children : null}
+        </CollapsibleContent>
+      </div>
+    </Collapsible>
   );
 }
 
@@ -216,6 +301,13 @@ export function TheoryPage() {
   const [triadQuality, setTriadQuality] = useState<TriadQuality>("m");
   const [specialTriad, setSpecialTriad] = useState<TriadQuality>("dim");
   const [openMode, setOpenMode] = useState("");
+  const [chapterJump, setChapterJump] = useState<(typeof THEORY_CHAPTERS)[number]["id"]>("toene");
+  const [openChapters, setOpenChapters] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(THEORY_CHAPTERS.map((chapter) => [chapter.id, true])),
+  );
+  const chapterOpen = (id: string) => openChapters[id] !== false;
+  const setChapterOpen = (id: string, open: boolean) =>
+    setOpenChapters((current) => ({ ...current, [id]: open }));
   const key = keyFromPc(pc, mode);
   const scale: ScaleId = mode === "major" ? "major" : "naturalMinor";
   const [low, high] = scaleWindow(maxFret);
@@ -327,22 +419,48 @@ export function TheoryPage() {
           </a>
         </div>
 
-        <nav aria-label="Kapitel" className="flex flex-wrap gap-1.5">
-          {THEORY_CHAPTERS.filter((chapter) => chapter.id !== "modi" || showSpecialModes).map(
-            (chapter, index) => (
-              <a
-                key={chapter.id}
-                href={`#${chapter.id}`}
-                className="rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-xs font-medium"
-              >
-                {index + 1}.{" "}
-                {chapter.id === "tonart"
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
+          <CompactSelect
+            toolbar
+            label="Kapitel"
+            value={chapterJump}
+            onChange={(id) => {
+              setChapterJump(id);
+              setChapterOpen(id, true);
+              document.getElementById(id)?.scrollIntoView?.({ block: "start" });
+            }}
+            options={THEORY_CHAPTERS.filter(
+              (chapter) => chapter.id !== "modi" || showSpecialModes,
+            ).map((chapter, index) => ({
+              value: chapter.id,
+              label: `${index + 1}. ${
+                chapter.id === "tonart"
                   ? `${tonicName}-${mode === "major" ? "Dur" : "Moll"}`
-                  : chapter.title}
-              </a>
-            ),
-          )}
-        </nav>
+                  : chapter.title
+              }`,
+            }))}
+          />
+          <nav aria-label="Kapitel" className="flex flex-wrap gap-1.5">
+            {THEORY_CHAPTERS.filter((chapter) => chapter.id !== "modi" || showSpecialModes).map(
+              (chapter, index) => (
+                <a
+                  key={chapter.id}
+                  href={`#${chapter.id}`}
+                  className="rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-xs font-medium"
+                  onClick={() => {
+                    setChapterJump(chapter.id);
+                    setChapterOpen(chapter.id, true);
+                  }}
+                >
+                  {index + 1}.{" "}
+                  {chapter.id === "tonart"
+                    ? `${tonicName}-${mode === "major" ? "Dur" : "Moll"}`
+                    : chapter.title}
+                </a>
+              ),
+            )}
+          </nav>
+        </div>
 
         <Fold title="Lernweg in acht Schritten">
           <ol className="grid gap-2 sm:grid-cols-2">
@@ -362,8 +480,16 @@ export function TheoryPage() {
           </ol>
         </Fold>
 
-        <Panel title="1. Töne, Bünde, 5. Bund">
-          <div id="toene">
+        <TheoryChapter
+          id="toene"
+          index={1}
+          title="Töne, Bünde, 5. Bund"
+          icon="tones"
+          tags={THEORY_CHAPTERS[0].tags}
+          open={chapterOpen("toene")}
+          onOpenChange={(open) => setChapterOpen("toene", open)}
+        >
+          <div>
             <Points
               items={[
                 "Ein Bund nach oben ist ein Halbton, zwei Bünde ein Ganzton.",
@@ -431,10 +557,18 @@ export function TheoryPage() {
               </p>
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title="2. Der G–B-Übergang">
-          <div id="warp">
+        <TheoryChapter
+          id="warp"
+          index={2}
+          title="Der G–B-Übergang"
+          icon="warp"
+          tags={THEORY_CHAPTERS[1].tags}
+          open={chapterOpen("warp")}
+          onOpenChange={(open) => setChapterOpen("warp", open)}
+        >
+          <div>
             <Points
               items={[
                 "Die meisten Nachbarsaiten liegen fünf Halbtöne auseinander.",
@@ -472,15 +606,24 @@ export function TheoryPage() {
               </p>
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title="3. Intervalle">
-          <div id="intervalle">
+        <TheoryChapter
+          id="intervalle"
+          index={3}
+          title="Intervalle"
+          icon="intervals"
+          tags={THEORY_CHAPTERS[2].tags}
+          open={chapterOpen("intervalle")}
+          onOpenChange={(open) => setChapterOpen("intervalle", open)}
+        >
+          <div>
             <Points
               items={[
                 "Ein Intervall ist der Abstand vom Grundton.",
                 "Die Zahl zählt die Buchstaben, das Vorzeichen die Halbtöne.",
                 "Auf derselben Saite ist die Bundzahl gleich der Halbtonzahl.",
+                "Kleine Terz: 3 Halbtöne. Große Terz: 4 Halbtöne. Quinte: 7 Halbtöne.",
               ]}
             />
             <div className="mt-3 overflow-x-auto">
@@ -511,12 +654,13 @@ export function TheoryPage() {
                 onChange={setIntervalName}
                 options={THEORY_INTERVALS.map((name) => ({
                   value: name,
-                  label: `${INTERVAL_LABELS[name]} (${name})`,
+                  label: `${INTERVAL_LABELS[name]} (${name}) · ${intervalSemitoneHint(name)}`,
                 }))}
               />
               <p className="mt-3 text-sm">
                 Von {tonicName} ist {INTERVAL_LABELS[intervalName]} der Ton{" "}
-                {formatNote(transpose(key.tonic, intervalName), naming)}.
+                {formatNote(transpose(key.tonic, intervalName), naming)}. Das sind{" "}
+                {intervalSemitoneHint(intervalName)} vom Grundton.
               </p>
               <Board
                 markers={intervalBoard}
@@ -527,6 +671,10 @@ export function TheoryPage() {
                 label={`Intervall ${INTERVAL_LABELS[intervalName]} von ${tonicName}`}
                 legend="chord"
               />
+              <p className="mt-2 text-sm text-muted-foreground">
+                Griffbrett: {INTERVAL_LABELS[intervalName]} liegt {interval(intervalName).semitones}{" "}
+                Bünde über dem Grundton, wenn beide Töne auf derselben Saite sitzen.
+              </p>
             </div>
             <ExerciseHint chapter="intervalle" />
             <Fold title="Fortgeschritten: Intervalle über die Saiten">
@@ -560,16 +708,27 @@ export function TheoryPage() {
               />
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title="4. Tonleiter bauen">
-          <div id="tonleiter">
+        <TheoryChapter
+          id="tonleiter"
+          index={4}
+          title="Tonleiter bauen"
+          icon="scale"
+          tags={THEORY_CHAPTERS[3].tags}
+          open={chapterOpen("tonleiter")}
+          onOpenChange={(open) => setChapterOpen("tonleiter", open)}
+        >
+          <div>
             <Points
               items={[
                 "Eine Tonleiter ist eine feste Folge aus Ganz- und Halbtönen.",
-                "Die Stufen heißen 1 bis 7.",
+                "Die Stufen heißen 1 bis 7. Nach der 7 kommt wieder die 1.",
                 "Dur: 1 – 2 – 3 – 4 – 5 – 6 – 7 mit 2 2 1 2 2 2 1.",
                 "Natürliches Moll: 1 – 2 – b3 – 4 – 5 – b6 – b7 mit 2 1 2 2 1 2 2.",
+                "Dur und Moll nutzen 7 von 12 Tönen.",
+                "Halbton-Eselsbrücke Moll: zwischen 2 und 3 sowie zwischen 5 und 6.",
+                "Halbton-Eselsbrücke Dur: zwischen 3 und 4 sowie zwischen 7 und 8.",
               ]}
             />
             <p className="mt-3 font-display text-xl font-semibold">{steps.notes.join(" · ")}</p>
@@ -603,8 +762,7 @@ export function TheoryPage() {
               <p className="text-sm">
                 Wer den Grundton kennt, zählt die Formel in Halbtönen ab: 2 = 2, b3 = 3, 3 = 4, 4 =
                 5, 5 = 7, b6 = 8, 6 = 9, b7 = 10, 7 = 11. Dieselbe Zählung gilt auf einer Saite und,
-                mit dem G–B-Versatz, über die Saiten. In Dur liegen die Halbtöne zwischen 3 und 4
-                sowie zwischen 7 und 8. In Moll zwischen 2 und 3 sowie zwischen 5 und 6.
+                mit dem G–B-Versatz, über die Saiten.
               </p>
             </Fold>
             <Fold title="Spezielle Tonleitern">
@@ -631,10 +789,18 @@ export function TheoryPage() {
               </div>
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title={`5. ${tonicName}-${mode === "major" ? "Dur" : "Moll"}`}>
-          <div id="tonart">
+        <TheoryChapter
+          id="tonart"
+          index={5}
+          title={`${tonicName}-${mode === "major" ? "Dur" : "Moll"}`}
+          icon="key"
+          tags={THEORY_CHAPTERS[4].tags}
+          open={chapterOpen("tonart")}
+          onOpenChange={(open) => setChapterOpen("tonart", open)}
+        >
+          <div>
             <Points
               items={
                 mode === "minor"
@@ -704,10 +870,18 @@ export function TheoryPage() {
               </p>
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title="6. Skalen spielen">
-          <div id="skalen">
+        <TheoryChapter
+          id="skalen"
+          index={6}
+          title="Skalen spielen"
+          icon="pattern"
+          tags={THEORY_CHAPTERS[5].tags}
+          open={chapterOpen("skalen")}
+          onOpenChange={(open) => setChapterOpen("skalen", open)}
+        >
+          <div>
             <Points
               items={[
                 "Eine Lage ist ein Handbereich von etwa vier Bünden.",
@@ -745,10 +919,18 @@ export function TheoryPage() {
               </p>
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title="7. Dreiklänge">
-          <div id="dreiklaenge">
+        <TheoryChapter
+          id="dreiklaenge"
+          index={7}
+          title="Dreiklänge"
+          icon="triad"
+          tags={THEORY_CHAPTERS[6].tags}
+          open={chapterOpen("dreiklaenge")}
+          onOpenChange={(open) => setChapterOpen("dreiklaenge", open)}
+        >
+          <div>
             <Points
               items={[
                 "Ein Dreiklang stapelt zwei Terzen über dem Grundton.",
@@ -814,10 +996,18 @@ export function TheoryPage() {
               </ul>
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title="8. Akkorde in allen Lagen">
-          <div id="lagen">
+        <TheoryChapter
+          id="lagen"
+          index={8}
+          title="Akkorde in allen Lagen"
+          icon="chords"
+          tags={THEORY_CHAPTERS[7].tags}
+          open={chapterOpen("lagen")}
+          onOpenChange={(open) => setChapterOpen("lagen", open)}
+        >
+          <div>
             <Points
               items={[
                 "Ein Akkord ist dieselbe Formel überall, wo der Grundton liegt.",
@@ -869,10 +1059,18 @@ export function TheoryPage() {
               </p>
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title="9. Septakkorde und vermindert">
-          <div id="septimen">
+        <TheoryChapter
+          id="septimen"
+          index={9}
+          title="Septakkorde und vermindert"
+          icon="seventh"
+          tags={THEORY_CHAPTERS[8].tags}
+          open={chapterOpen("septimen")}
+          onOpenChange={(open) => setChapterOpen("septimen", open)}
+        >
+          <div>
             <Points
               items={[
                 "Ein Septakkord setzt eine dritte Terz auf den Dreiklang.",
@@ -939,10 +1137,18 @@ export function TheoryPage() {
               </p>
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title="10. Akkordvariationen">
-          <div id="variationen">
+        <TheoryChapter
+          id="variationen"
+          index={10}
+          title="Akkordvariationen"
+          icon="variation"
+          tags={THEORY_CHAPTERS[9].tags}
+          open={chapterOpen("variationen")}
+          onOpenChange={(open) => setChapterOpen("variationen", open)}
+        >
+          <div>
             <Points
               items={[
                 "Variationen behalten den Grundton und tauschen die Farbe.",
@@ -1001,10 +1207,18 @@ export function TheoryPage() {
               />
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
-        <Panel title="11. Licks, Solos, Improvisation">
-          <div id="licks">
+        <TheoryChapter
+          id="licks"
+          index={11}
+          title="Licks, Solos, Improvisation"
+          icon="lick"
+          tags={THEORY_CHAPTERS[10].tags}
+          open={chapterOpen("licks")}
+          onOpenChange={(open) => setChapterOpen("licks", open)}
+        >
+          <div>
             <Points
               items={[
                 "Zuerst der Grundton, dann der Dreiklang 1 – 3 – 5.",
@@ -1045,11 +1259,19 @@ export function TheoryPage() {
               </p>
             </Fold>
           </div>
-        </Panel>
+        </TheoryChapter>
 
         {showSpecialModes && (
-          <Panel title="12. Kirchentonarten">
-            <div id="modi">
+          <TheoryChapter
+            id="modi"
+            index={12}
+            title="Kirchentonarten"
+            icon="modes"
+            tags={THEORY_CHAPTERS[11].tags}
+            open={chapterOpen("modi")}
+            onOpenChange={(open) => setChapterOpen("modi", open)}
+          >
+            <div>
               <Fold title="Kirchentonarten und spezielle Tonleitern">
                 <p className="text-sm">
                   Jede Kirchentonart ist die Dur-Leiter, gelesen von einer anderen Stufe. Ionisch
@@ -1109,7 +1331,7 @@ export function TheoryPage() {
               </Fold>
               <ExerciseHint chapter="modi" />
             </div>
-          </Panel>
+          </TheoryChapter>
         )}
       </main>
     </div>

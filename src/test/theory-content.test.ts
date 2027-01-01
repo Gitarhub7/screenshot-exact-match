@@ -6,6 +6,7 @@ import {
   THEORY_DEFAULT_PC,
   diatonicTriads,
   fifthFretTable,
+  intervalSemitoneHint,
   namedScaleSteps,
   triadFromString,
   triadsFromEachString,
@@ -44,6 +45,12 @@ describe("theory content", () => {
       "Ganzton",
       "Ganzton",
     ]);
+  });
+
+  it("counts fifth, minor third and major third in half steps", () => {
+    expect(intervalSemitoneHint("5")).toBe("7 Halbtöne");
+    expect(intervalSemitoneHint("b3")).toBe("3 Halbtöne");
+    expect(intervalSemitoneHint("3")).toBe("4 Halbtöne");
   });
 
   it("lists the requested chord formulas", () => {

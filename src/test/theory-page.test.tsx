@@ -38,7 +38,13 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.getByRole("heading", { name: "2. Der G–B-Übergang" })).toBeInTheDocument();
     expect(screen.getByText("G zu B, ein Bund extra.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "3. Intervalle" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Kapitel" })).toBeInTheDocument();
+    expect(screen.getByText(/Kleine Terz: 3 Halbtöne/)).toBeInTheDocument();
+    expect(screen.getByText(/Quinte: 7 Halbtöne/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "4. Tonleiter bauen" })).toBeInTheDocument();
+    expect(screen.getByText(/7 von 12 Tönen/)).toBeInTheDocument();
+    expect(screen.getByText(/Halbton-Eselsbrücke Moll: zwischen 2 und 3/)).toBeInTheDocument();
+    expect(screen.getByText(/Halbton-Eselsbrücke Dur: zwischen 3 und 4/)).toBeInTheDocument();
     expect(screen.getAllByText("A · B · C · D · E · F · G").length).toBeGreaterThan(0);
     expect(
       screen.getByText("Ganzton – Halbton – Ganzton – Ganzton – Halbton – Ganzton – Ganzton"),
@@ -59,6 +65,19 @@ describe("theory page", { timeout: 20000 }, () => {
     expect(screen.queryByText("Lernweg in acht Schritten", { selector: "li" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Übung starten" })).toBeNull();
     expect(screen.getAllByTestId("fretboard").length).toBeGreaterThan(1);
+  });
+
+  it("collapses a chapter and keeps the heading visible", () => {
+    renderWithQuery(<TheoryPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Intervalle zuklappen" }));
+    expect(screen.getByRole("heading", { name: "3. Intervalle" })).toBeInTheDocument();
+    expect(screen.queryByText(/Kleine Terz: 3 Halbtöne/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Intervalle aufklappen" }));
+    expect(screen.getByText(/Kleine Terz: 3 Halbtöne/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Kapitel" }), {
+      target: { value: "tonleiter" },
+    });
+    expect(screen.getByRole("heading", { name: "4. Tonleiter bauen" })).toBeInTheDocument();
   });
 
   it("keeps advanced and special material closed until opened", () => {

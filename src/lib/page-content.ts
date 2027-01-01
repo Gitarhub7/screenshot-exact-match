@@ -256,7 +256,7 @@ export function defaultPageDocument(page: PageId): PageDocument {
     },
     dashboard: {
       title: "Dashboard",
-      lead: "Drei Bereiche mit je 30 Übungen. Theorie erklärt das Griffbrett, Komposition schreibt den Tab.",
+      lead: "Drei Bereiche mit Übungen von Level 1 bis 10. Theorie erklärt das Griffbrett, Komposition schreibt den Tab.",
     },
     profil: {
       title: "Profil",

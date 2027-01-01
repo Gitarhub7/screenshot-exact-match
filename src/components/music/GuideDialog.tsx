@@ -11,8 +11,8 @@ import {
 
 const POINTS = [
   {
-    title: "Drei Bereiche, je 30 Übungen",
-    text: "Akkordfolge, Skala und Akkorde. Level 1 bis 10, immer vom Griffbrett aus.",
+    title: "Drei Bereiche, Level 1 bis 10",
+    text: "Akkordfolge, Skala und Akkorde. Der Katalog darf wachsen, immer vom Griffbrett aus.",
   },
   {
     title: "Basics reichen",

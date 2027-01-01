@@ -91,6 +91,14 @@ export const THEORY_INTERVALS: readonly IntervalName[] = [
   "7",
 ];
 
+export function semitoneLabel(semitones: number): string {
+  return semitones === 1 ? "1 Halbton" : `${semitones} Halbtöne`;
+}
+
+export function intervalSemitoneHint(name: IntervalName): string {
+  return semitoneLabel(interval(name).semitones);
+}
+
 export const INTERVAL_SEMITONES: { semitones: number; name: IntervalName; number: string }[] = [
   { semitones: 0, name: "1", number: "1" },
   { semitones: 1, name: "b2", number: "b2" },

@@ -27,7 +27,7 @@ describe("guide dialog", () => {
     const onContinue = vi.fn();
     render(<GuideDialog open onContinue={onContinue} />);
     expect(screen.getByRole("heading", { name: "So übst du auf Gitarhub" })).toBeInTheDocument();
-    expect(screen.getByText("Drei Bereiche, je 30 Übungen")).toBeInTheDocument();
+    expect(screen.getByText("Drei Bereiche, Level 1 bis 10")).toBeInTheDocument();
     expect(screen.getByText(/Notenlesen brauchst du nicht/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Zum Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Übungen" })).toHaveAttribute("href", "/");

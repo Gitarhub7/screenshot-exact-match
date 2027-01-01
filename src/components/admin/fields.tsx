@@ -324,7 +324,10 @@ export function RowActions({
     <div className="flex flex-wrap gap-1">
       {action("Bearbeiten", onEdit, false, true)}
       {action("Duplizieren", onDuplicate)}
-      {status !== "published" &&
+      {status === "archived" &&
+        canPublish &&
+        action("Zurückholen", () => onStatus("published"))}
+      {status === "draft" &&
         canPublish &&
         action("Veröffentlichen", () => onStatus("published"))}
       {status !== "draft" && action("Als Entwurf", () => onStatus("draft"))}

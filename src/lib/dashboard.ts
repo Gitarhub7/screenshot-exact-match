@@ -10,6 +10,17 @@ export function keyInMode(key: Key | null | undefined, mode: Mode): Key {
   return keyFromPc(pc, mode);
 }
 
+export function areaProgress(doneIds: readonly string[], exerciseIds: readonly string[]) {
+  const done = new Set(doneIds);
+  const total = exerciseIds.length;
+  const completed = exerciseIds.filter((id) => done.has(id)).length;
+  return {
+    completed,
+    total,
+    ratio: total === 0 ? 0 : completed / total,
+  };
+}
+
 export function resolveDashboardPractice(options: {
   templates: Template[];
   sessions: PracticeSession[];
