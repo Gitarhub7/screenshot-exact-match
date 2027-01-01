@@ -421,7 +421,6 @@ export function Workspace({
   const [boardLow, boardHigh] = lageWindow(wholeBoard ? null : position, maxFret);
   const chordChanged = Object.keys(overrides).length > 0 || Object.keys(rootOverrides).length > 0;
   const selectValue = openSaved ? `saved:${openSaved.id}` : (template?.template.id ?? "");
-  const editing = editChord === null ? undefined : content.chords[editChord];
 
   const markDone = async (exercise: RankedExercise) => {
     const next = [...completed, exercise.id];
@@ -896,7 +895,7 @@ export function Workspace({
                   setEditChord(null);
                 }}
               >
-                Zurück zur Variante{editing ? "" : ""}
+                Zurück zur Variante
               </Button>
             </DialogFooter>
           )}

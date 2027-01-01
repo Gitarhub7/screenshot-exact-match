@@ -31,6 +31,7 @@ import {
   type SavedComposition,
 } from "@/lib/saved-compositions";
 import { LEARNING_GOALS } from "@/lib/templates";
+import { THEORY_AREAS, visibleTheoryChapters } from "@/lib/theory-curriculum";
 import { usePageContent } from "@/hooks/use-page-content";
 import { fieldText } from "@/lib/page-content";
 import { pageContentQuery } from "@/lib/page-content-store";
@@ -228,24 +229,6 @@ function Dashboard() {
         )}
       />
 
-      <div className="mb-5 flex flex-wrap gap-2">
-        <Button asChild className="h-11">
-          <Link to="/">
-            <Target /> Übungen
-          </Link>
-        </Button>
-        <Button asChild variant="secondary" className="h-11">
-          <Link to="/theorie">
-            <BookOpen /> Theorie
-          </Link>
-        </Button>
-        <Button asChild variant="secondary" className="h-11">
-          <Link to="/komposition">
-            <PenLine /> Komposition
-          </Link>
-        </Button>
-      </div>
-
       <Panel title="Eigene Bibliothek" hint="Gespeicherte Licks, Solos und Akkorde aus der Komposition." className="mb-5 dashboard-panel">
         {library.length === 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -284,7 +267,6 @@ function Dashboard() {
               search={area.search}
               className={`dashboard-card dashboard-card-${area.tone}`}
             >
-              <img src={area.image} alt="" className="dashboard-card-photo" />
               <div className="dashboard-card-body">
                 <p className="flex items-center gap-2 font-display text-xl font-semibold">
                   <Icon className="size-5 text-primary" aria-hidden />
@@ -302,9 +284,43 @@ function Dashboard() {
                   />
                 </div>
               </div>
+              <img src={area.image} alt="" className="dashboard-card-photo" />
             </Link>
           );
         })}
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <Link to="/theorie" className="dashboard-card dashboard-card-amber">
+          <div className="dashboard-card-body">
+            <p className="flex items-center gap-2 font-display text-xl font-semibold">
+              <BookOpen className="size-5 text-primary" aria-hidden />
+              Theorie
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Griffbrett, Tonleiter, Akkorde und Spielen in kurzen Kapiteln.
+            </p>
+            <p className="mt-3 text-xs font-medium tracking-wide text-primary/90">
+              {visibleTheoryChapters(false).length} Kapitel · {THEORY_AREAS.length} Lernbereiche
+            </p>
+          </div>
+          <img src="/dashboard/theorie.jpg" alt="" className="dashboard-card-photo" />
+        </Link>
+        <Link to="/komposition" className="dashboard-card dashboard-card-copper">
+          <div className="dashboard-card-body">
+            <p className="flex items-center gap-2 font-display text-xl font-semibold">
+              <PenLine className="size-5 text-primary" aria-hidden />
+              Komposition
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Eigene Licks, Solos und Akkorde schreiben und in der Bibliothek öffnen.
+            </p>
+            <p className="mt-3 text-xs font-medium tracking-wide text-primary/90">
+              {library.length} gespeicherte Tabs
+            </p>
+          </div>
+          <img src="/dashboard/komposition.jpg" alt="" className="dashboard-card-photo" />
+        </Link>
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">

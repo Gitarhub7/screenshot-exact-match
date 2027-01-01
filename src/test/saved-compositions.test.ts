@@ -23,10 +23,21 @@ describe("saved compositions", () => {
     const drafts = {
       lick: { title: "Abendlick", content: emptyLickContent("lick") },
       solo: { title: "Eigenes Solo", content: emptyLickContent("solo") },
-      akkord: { title: "Eigenes Akkord", content: emptyChordContent() },
+      akkord: {
+        title: "Eigenes Akkord",
+        content: emptyChordContent(),
+        sequence: {
+          title: "Eigene Akkordfolge",
+          keyId: "C",
+          content: { mode: "major" as const, chords: [{ root: "1" as const, quality: "maj" as const }] },
+          barsPerChord: 1 as const,
+          bpm: 90,
+        },
+      },
     };
     writeCompositionDrafts(owner, drafts);
     expect(readCompositionDrafts(owner, drafts).lick.title).toBe("Abendlick");
+    expect(readCompositionDrafts(owner, drafts).akkord.sequence?.keyId).toBe("C");
 
     const saved = saveComposition(owner, {
       kind: "lick",

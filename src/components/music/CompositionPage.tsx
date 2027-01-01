@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AppHeader } from "@/components/AppHeader";
 import { ChordBuilder, MelodyBuilder } from "@/components/music/PhraseBuilder";
@@ -6,12 +6,23 @@ import { CompactSelect, PageHeader, Panel, Segmented } from "@/components/music/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useGuitar } from "@/hooks/use-guitar";
-import { emptyChordContent, emptyLickContent } from "@/music/core/builder";
+import { emptyChordContent, emptyLickContent, originalKeyOf } from "@/music/core/builder";
 import { usePageContent } from "@/hooks/use-page-content";
 import { fieldText } from "@/lib/page-content";
 import { authUserQuery } from "@/lib/data";
-import { bundledTemplates } from "@/lib/bundled-templates";
 import { progressionChordLine } from "@/lib/progressions";
+import {
+  addSequenceChord,
+  basisChords,
+  chordSpecFromContent,
+  chordSpecLabel,
+  OWN_SEQUENCE_MAX,
+  OWN_SEQUENCE_MIN,
+  removeLastSequenceChord,
+  replaceSequenceChord,
+  sequenceKey,
+  sequencePracticeHref,
+} from "@/lib/own-progression";
 import {
   loadSavedProgressions,
   persistProgression,
@@ -28,14 +39,12 @@ import {
   type ChordDraft,
   type CompositionDrafts,
   type CompositionKind,
-  type LinkedProgression,
+  type OwnSequenceDraft,
   type SavedComposition,
 } from "@/lib/saved-compositions";
-import { progressionTemplates } from "@/lib/templates";
-import { encodeProgression } from "@/lib/workspace-params";
 import type { ChordContent, LickContent } from "@/music/core/content";
-import { progressionFromSymbols } from "@/music/core/progression";
-import { keyId, parseKeyId } from "@/music/core/theory";
+import { clampBpm, type ChordSpec } from "@/music/core/progression";
+import { formatKey, keyId, parseKeyId } from "@/music/core/theory";
 
 export interface CompositionSearch {
   art?: CompositionKind;
@@ -56,6 +65,18 @@ function kindLabel(kind: CompositionKind): string {
   return "Lick";
 }
 
+function newSequence(content: ChordContent): OwnSequenceDraft {
+  const stored = originalKeyOf(content);
+  const key = sequenceKey(keyId(stored), stored.mode);
+  return {
+    title: "Eigene Akkordfolge",
+    keyId: keyId(key),
+    content: { mode: key.mode, chords: [chordSpecFromContent(content, key)] },
+    barsPerChord: 1,
+    bpm: 90,
+  };
+}
+
 export function CompositionPage({ search }: { search?: CompositionSearch }) {
   const { naming, maxFret, guitarType, showSpecialModes } = useGuitar();
   const page = usePageContent("komposition");
@@ -67,10 +88,10 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
   const [activeId, setActiveId] = useState<string | undefined>(search?.id);
   const [draftState, setDraftState] = useState("Entwurf bereit");
   const [savedProgressions, setSavedProgressions] = useState<SavedProgression[]>([]);
-  const [newProgressionTitle, setNewProgressionTitle] = useState("");
-  const [newProgressionChords, setNewProgressionChords] = useState("Am F C G");
-  const [progressionError, setProgressionError] = useState<string | null>(null);
-  const catalog = useMemo(() => progressionTemplates(bundledTemplates()), []);
+  const [selectedChord, setSelectedChord] = useState(0);
+  const [basisChoice, setBasisChoice] = useState("current");
+  const [sequenceError, setSequenceError] = useState<string | null>(null);
+  const holdDraftState = useRef(false);
 
   useEffect(() => {
     const fallback = emptyDrafts();
@@ -89,7 +110,7 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
     setDrafts((current) => {
       if (item.kind === "akkord" && item.chord) {
         const akkord: ChordDraft = { title: item.title, content: item.chord };
-        if (item.progression) akkord.progression = item.progression;
+        if (current.akkord.sequence) akkord.sequence = current.akkord.sequence;
         return { ...current, akkord };
       }
       if (item.lick) {
@@ -102,6 +123,10 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       writeCompositionDrafts(ownerId, drafts);
+      if (holdDraftState.current) {
+        holdDraftState.current = false;
+        return;
+      }
       setDraftState("Entwurf automatisch gespeichert");
     }, 250);
     return () => window.clearTimeout(timer);
@@ -126,7 +151,6 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
             kind,
             title: drafts.akkord.title,
             chord: drafts.akkord.content,
-            ...(drafts.akkord.progression ? { progression: drafts.akkord.progression } : {}),
           }
         : {
             ...(activeId ? { id: activeId } : {}),
@@ -146,7 +170,7 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
     setDrafts((current) => {
       if (item.kind === "akkord" && item.chord) {
         const akkord: ChordDraft = { title: item.title, content: item.chord };
-        if (item.progression) akkord.progression = item.progression;
+        if (current.akkord.sequence) akkord.sequence = current.akkord.sequence;
         return { ...current, akkord };
       }
       if (!item.lick) return current;
@@ -154,86 +178,144 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
     });
   };
 
-  const progressionOptions = [
-    { value: "", label: "Keine Folge" },
-    ...savedProgressions.map((entry) => ({
-      value: `saved:${entry.id}`,
-      label: `${entry.title} · eigene Folge`,
-    })),
-    ...catalog.map((entry) => ({
-      value: `template:${entry.template.id}`,
-      label: entry.template.title,
-    })),
-  ];
+  const sequence = drafts.akkord.sequence;
+  const sequenceKeyValue = sequence
+    ? sequenceKey(sequence.keyId, sequence.content.mode)
+    : sequenceKey(keyId(originalKeyOf(drafts.akkord.content)), drafts.akkord.content.mode);
+  const libraryChords = library.filter((item) => item.kind === "akkord" && item.chord);
 
-  const applyProgressionChoice = (value: string) => {
-    if (!value) {
-      setDrafts((current) => {
-        const akkord = { ...current.akkord };
-        delete akkord.progression;
-        return { ...current, akkord };
-      });
-      return;
+  const basisOptions = useMemo(() => {
+    const options = [
+      {
+        value: "current",
+        label: `Aktueller Akkord · ${chordSpecLabel(
+          chordSpecFromContent(drafts.akkord.content, sequenceKeyValue),
+          sequenceKeyValue,
+          naming,
+        )}`,
+      },
+      ...libraryChords.map((item) => ({
+        value: `lib:${item.id}`,
+        label: `${item.title} · ${chordSpecLabel(
+          chordSpecFromContent(item.chord!, sequenceKeyValue),
+          sequenceKeyValue,
+          naming,
+        )}`,
+      })),
+      ...basisChords(sequenceKeyValue.mode).map((spec, index) => ({
+        value: `basis:${index}`,
+        label: chordSpecLabel(spec, sequenceKeyValue, naming),
+      })),
+    ];
+    return options;
+  }, [drafts.akkord.content, libraryChords, naming, sequenceKeyValue]);
+
+  const chosenSpec = (): ChordSpec | null => {
+    if (basisChoice === "current") {
+      return chordSpecFromContent(drafts.akkord.content, sequenceKeyValue);
     }
-    const [source, id] = value.split(":");
-    if (source === "saved") {
-      const entry = savedProgressions.find((item) => item.id === id);
-      if (!entry) return;
-      const progression: LinkedProgression = {
-        title: entry.title,
-        keyId: entry.keyId,
-        content: entry.content,
-        savedId: entry.id,
-      };
-      setDrafts((current) => ({ ...current, akkord: { ...current.akkord, progression } }));
-      return;
+    if (basisChoice.startsWith("lib:")) {
+      const item = libraryChords.find((entry) => entry.id === basisChoice.slice(4));
+      return item?.chord ? chordSpecFromContent(item.chord, sequenceKeyValue) : null;
     }
-    const entry = catalog.find((item) => item.template.id === id);
-    if (!entry) return;
-    const parsed = parseKeyId(entry.content.mode === "major" ? "C" : "Am");
-    const progression: LinkedProgression = {
-      title: entry.template.title,
-      keyId: parsed ? keyId(parsed) : "Am",
-      content: entry.content,
-    };
-    setDrafts((current) => ({ ...current, akkord: { ...current.akkord, progression } }));
+    if (basisChoice.startsWith("basis:")) {
+      return basisChords(sequenceKeyValue.mode)[Number(basisChoice.slice(6))] ?? null;
+    }
+    return null;
   };
 
-  const createProgression = async () => {
-    const result = progressionFromSymbols(newProgressionChords, naming);
-    if (!result.ok) {
-      setProgressionError(result.error);
+  const patchSequence = (patch: Partial<OwnSequenceDraft>) => {
+    setDrafts((current) => {
+      const existing = current.akkord.sequence ?? newSequence(current.akkord.content);
+      return { ...current, akkord: { ...current.akkord, sequence: { ...existing, ...patch } } };
+    });
+    setSequenceError(null);
+  };
+
+  const startSequence = () => {
+    setDrafts((current) => ({
+      ...current,
+      akkord: { ...current.akkord, sequence: newSequence(current.akkord.content) },
+    }));
+    setSelectedChord(0);
+    setBasisChoice("current");
+    setSequenceError(null);
+  };
+
+  const applyReplace = () => {
+    if (!sequence) return;
+    const spec = chosenSpec();
+    if (!spec) return;
+    patchSequence({ content: replaceSequenceChord(sequence.content, selectedChord, spec) });
+  };
+
+  const applyAdd = () => {
+    if (!sequence) return;
+    const spec = chosenSpec();
+    if (!spec) return;
+    if (sequence.content.chords.length >= OWN_SEQUENCE_MAX) {
+      setSequenceError("Maximal acht Akkorde pro Folge.");
       return;
     }
-    const titleText = newProgressionTitle.trim() || progressionChordLine(result.value.content, result.value.key, naming);
+    patchSequence({ content: addSequenceChord(sequence.content, spec) });
+    setSelectedChord(sequence.content.chords.length);
+  };
+
+  const saveSequence = async () => {
+    if (!sequence) return;
+    if (sequence.content.chords.length < OWN_SEQUENCE_MIN) {
+      setSequenceError("Gib mindestens zwei Akkorde ein.");
+      return;
+    }
+    const titleText =
+      sequence.title.trim() ||
+      progressionChordLine(sequence.content, sequenceKeyValue, naming);
     try {
       const saved = await persistProgression(user?.id, {
         title: titleText,
-        content: result.value.content,
-        keyId: keyId(result.value.key),
+        content: sequence.content,
+        keyId: sequence.keyId,
       });
       setSavedProgressions(await loadSavedProgressions(user?.id));
-      const progression: LinkedProgression = {
-        title: saved.title,
-        keyId: saved.keyId,
-        content: saved.content,
-        savedId: saved.id,
-      };
-      setDrafts((current) => ({ ...current, akkord: { ...current.akkord, progression } }));
-      setProgressionError(null);
+      holdDraftState.current = true;
+      patchSequence({ title: saved.title, savedId: saved.id, keyId: saved.keyId });
+      setDraftState("Akkordfolge gespeichert");
     } catch (cause) {
-      setProgressionError(cause instanceof Error ? cause.message : "Die Akkordfolge konnte nicht angelegt werden.");
+      setSequenceError(
+        cause instanceof Error ? cause.message : "Die Akkordfolge konnte nicht gespeichert werden.",
+      );
     }
   };
 
-  const linked = drafts.akkord.progression;
-  const progressionChoice = !linked
-    ? ""
-    : linked.savedId
-      ? `saved:${linked.savedId}`
-      : `template:${catalog.find((entry) => entry.template.title === linked.title)?.template.id ?? ""}`;
-  const practiceHref = linked
-    ? `/?c=${encodeURIComponent(encodeProgression(linked.content))}&k=${encodeURIComponent(linked.keyId)}`
+  const openSavedSequence = (entry: SavedProgression) => {
+    const parsed = parseKeyId(entry.keyId);
+    const mode = entry.content.mode;
+    const key = parsed ? sequenceKey(entry.keyId, mode) : sequenceKey(mode === "major" ? "C" : "Am", mode);
+    setDrafts((current) => ({
+      ...current,
+      akkord: {
+        ...current.akkord,
+        sequence: {
+          title: entry.title,
+          keyId: keyId(key),
+          content: entry.content,
+          barsPerChord: current.akkord.sequence?.barsPerChord ?? 1,
+          bpm: current.akkord.sequence?.bpm ?? 90,
+          savedId: entry.id,
+        },
+      },
+    }));
+    setSelectedChord(0);
+    setSequenceError(null);
+  };
+
+  const practiceHref = sequence
+    ? sequencePracticeHref({
+        content: sequence.content,
+        keyId: sequence.keyId,
+        bpm: sequence.bpm,
+        barsPerChord: sequence.barsPerChord,
+      })
     : "/";
 
   return (
@@ -294,52 +376,148 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
                 }
               />
               <div className="space-y-3 rounded-lg border border-border p-3">
-                <p className="text-sm font-semibold">Akkordfolge</p>
-                <CompactSelect
-                  label="Akkordfolge verwenden"
-                  value={progressionChoice}
-                  onChange={applyProgressionChoice}
-                  options={progressionOptions}
-                />
-                {linked && (
-                  <p className="text-sm">
-                    Verknüpft: {linked.title} ·{" "}
-                    {progressionChordLine(
-                      linked.content,
-                      parseKeyId(linked.keyId) ?? { tonic: { letter: 5, acc: 0 }, mode: linked.content.mode },
-                      naming,
-                    )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">Individuelle Akkordfolge</p>
+                  <Button className="h-11" variant="secondary" onClick={startSequence}>
+                    Neu
+                  </Button>
+                </div>
+                {!sequence ? (
+                  <p className="text-sm text-muted-foreground">
+                    Starte eine neue Folge aus dem eigenen Akkord. Die Tonart bleibt fest, Übungen
+                    folgen dieser Tonart.
                   </p>
+                ) : (
+                  <div className="space-y-3">
+                    <label className="block text-sm">
+                      Name der Folge
+                      <Input
+                        aria-label="Name der Folge"
+                        className="mt-1 h-11"
+                        value={sequence.title}
+                        onChange={(event) => patchSequence({ title: event.target.value })}
+                      />
+                    </label>
+                    <p className="text-sm">
+                      Tonart fest: {formatKey(sequenceKeyValue, naming)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Übungen werden in diese Tonart transponiert.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <CompactSelect
+                        label="Modus"
+                        value={sequence.content.mode}
+                        onChange={(mode) => {
+                          const nextKey = sequenceKey(sequence.keyId, mode);
+                          patchSequence({
+                            keyId: keyId(nextKey),
+                            content: { ...sequence.content, mode },
+                          });
+                        }}
+                        options={[
+                          { value: "major", label: "Dur" },
+                          { value: "minor", label: "Moll" },
+                        ]}
+                      />
+                      <CompactSelect
+                        label="Takte"
+                        value={sequence.barsPerChord}
+                        onChange={(bars) => patchSequence({ barsPerChord: bars === 2 ? 2 : 1 })}
+                        options={[
+                          { value: 1, label: "1 Takt" },
+                          { value: 2, label: "2 Takte" },
+                        ]}
+                      />
+                      <label className="text-sm">
+                        BPM
+                        <Input
+                          aria-label="BPM"
+                          className="mt-1 h-11 w-24"
+                          type="number"
+                          min={40}
+                          max={220}
+                          value={sequence.bpm}
+                          onChange={(event) =>
+                            patchSequence({ bpm: clampBpm(Number(event.target.value) || 90) })
+                          }
+                        />
+                      </label>
+                    </div>
+                    <ol className="flex flex-wrap gap-2">
+                      {sequence.content.chords.map((chord, index) => (
+                        <li key={`${chord.root}-${chord.quality}-${index}`}>
+                          <Button
+                            type="button"
+                            variant={selectedChord === index ? "default" : "secondary"}
+                            className="h-10"
+                            aria-pressed={selectedChord === index}
+                            onClick={() => setSelectedChord(index)}
+                          >
+                            {chordSpecLabel(chord, sequenceKeyValue, naming)}
+                          </Button>
+                        </li>
+                      ))}
+                    </ol>
+                    <CompactSelect
+                      label="Basis"
+                      value={basisChoice}
+                      onChange={setBasisChoice}
+                      options={basisOptions}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <Button className="h-11" variant="secondary" onClick={applyReplace}>
+                        Ersetzen
+                      </Button>
+                      <Button className="h-11" variant="secondary" onClick={applyAdd}>
+                        Addieren
+                      </Button>
+                      <Button
+                        className="h-11"
+                        variant="ghost"
+                        onClick={() =>
+                          patchSequence({ content: removeLastSequenceChord(sequence.content) })
+                        }
+                      >
+                        Letzten Akkord entfernen
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button className="h-11" onClick={() => void saveSequence()}>
+                        Akkordfolge speichern
+                      </Button>
+                      <Button asChild variant="secondary" className="h-11">
+                        <a href={practiceHref}>Übungen öffnen</a>
+                      </Button>
+                    </div>
+                    {sequenceError && <p className="text-sm text-destructive">{sequenceError}</p>}
+                  </div>
                 )}
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild variant="secondary" className="h-11">
-                    <a href={practiceHref}>Akkordfolge öffnen</a>
-                  </Button>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                  <label className="text-sm">
-                    Name der neuen Folge
-                    <Input
-                      aria-label="Name der neuen Folge"
-                      className="mt-1 h-11"
-                      value={newProgressionTitle}
-                      onChange={(event) => setNewProgressionTitle(event.target.value)}
-                    />
-                  </label>
-                  <label className="text-sm">
-                    Akkorde
-                    <Input
-                      aria-label="Akkorde der neuen Folge"
-                      className="mt-1 h-11"
-                      value={newProgressionChords}
-                      onChange={(event) => setNewProgressionChords(event.target.value)}
-                    />
-                  </label>
-                  <Button className="h-11 self-end" variant="secondary" onClick={() => void createProgression()}>
-                    Akkordfolge anlegen
-                  </Button>
-                </div>
-                {progressionError && <p className="text-sm text-destructive">{progressionError}</p>}
+                {savedProgressions.length > 0 && (
+                  <ul className="space-y-2">
+                    {savedProgressions.slice(0, 6).map((entry) => (
+                      <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm">
+                          {entry.title}
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {progressionChordLine(
+                              entry.content,
+                              sequenceKey(entry.keyId, entry.content.mode),
+                              naming,
+                            )}
+                          </span>
+                        </span>
+                        <Button
+                          variant="secondary"
+                          className="h-10"
+                          onClick={() => openSavedSequence(entry)}
+                        >
+                          Öffnen
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           ) : (
@@ -372,10 +550,7 @@ export function CompositionPage({ search }: { search?: CompositionSearch }) {
                 >
                   <div>
                     <p className="font-medium">{item.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {kindLabel(item.kind)}
-                      {item.progression ? ` · ${item.progression.title}` : ""}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{kindLabel(item.kind)}</p>
                   </div>
                   <div className="flex gap-2">
                     <Button variant="secondary" className="h-10" onClick={() => openItem(item)}>

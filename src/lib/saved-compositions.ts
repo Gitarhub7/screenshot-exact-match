@@ -4,7 +4,7 @@ import {
   parseProgressionContent,
 } from "@/music/core/content";
 import type { ChordContent, LickContent } from "@/music/core/content";
-import type { ProgressionContent } from "@/music/core/progression";
+import { clampBpm, type ProgressionContent } from "@/music/core/progression";
 
 export type CompositionKind = "lick" | "solo" | "akkord";
 
@@ -33,10 +33,19 @@ export interface MelodyDraft {
   content: LickContent;
 }
 
+export interface OwnSequenceDraft {
+  title: string;
+  keyId: string;
+  content: ProgressionContent;
+  barsPerChord: 1 | 2;
+  bpm: number;
+  savedId?: string;
+}
+
 export interface ChordDraft {
   title: string;
   content: ChordContent;
-  progression?: LinkedProgression;
+  sequence?: OwnSequenceDraft;
 }
 
 export interface CompositionDrafts {
@@ -192,6 +201,26 @@ function parseMelodyDraft(value: unknown, fallback: MelodyDraft): MelodyDraft {
   };
 }
 
+function parseOwnSequence(value: unknown): OwnSequenceDraft | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const record = value as Record<string, unknown>;
+  const content = parseProgressionContent(record["content"]);
+  if (typeof record["title"] !== "string" || typeof record["keyId"] !== "string" || !content) {
+    return undefined;
+  }
+  const sequence: OwnSequenceDraft = {
+    title: record["title"],
+    keyId: record["keyId"],
+    content,
+    barsPerChord: record["barsPerChord"] === 2 ? 2 : 1,
+    bpm: clampBpm(typeof record["bpm"] === "number" ? record["bpm"] : 90),
+  };
+  if (typeof record["savedId"] === "string" && record["savedId"].trim()) {
+    sequence.savedId = record["savedId"].trim();
+  }
+  return sequence;
+}
+
 function parseChordDraft(value: unknown, fallback: ChordDraft): ChordDraft {
   if (!value || typeof value !== "object") return fallback;
   const record = value as Record<string, unknown>;
@@ -201,8 +230,8 @@ function parseChordDraft(value: unknown, fallback: ChordDraft): ChordDraft {
     title: typeof record["title"] === "string" ? record["title"] : fallback.title,
     content,
   };
-  const progression = parseLinkedProgression(record["progression"]);
-  if (progression) draft.progression = progression;
+  const sequence = parseOwnSequence(record["sequence"]);
+  if (sequence) draft.sequence = sequence;
   return draft;
 }
 
